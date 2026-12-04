@@ -71,7 +71,7 @@ export function mount(stage, ctx) {
   add(stage,
     el('header', { class: 'mode-head' }, el('div', { class: 'mode-title' },
       el('h1', {}, 'Piosenki'),
-      el('p', { class: 'mode-sub' }, 'Wklej akordy piosenki, którą chcesz śpiewać. Rozpiszę je na numery, przeniosę pod twój głos i zagram z tobą, część po części.'))),
+      el('p', { class: 'mode-sub' }, 'Wklej akordy piosenki, którą chcesz grać. Rozpiszę je na numery i zagram z tobą, część po części, sam albo z zespołem.'))),
     el('div', { class: 'songs' }, listBox, card));
 
   const strip = el('div', { class: 'gstrip' });
@@ -519,7 +519,7 @@ export function mount(stage, ctx) {
           guesses.map((g, i) => el('option', { value: i, selected: i === (m.keyPick || 0) }, i === 0 ? 'pewna' : `może ${keyName(g.key, true)}?`))) : null),
         el('span', { class: 'key-now' }, ' → grasz w ', el('b', {}, keyName(key, true)), m.shift ? ` (${m.shift > 0 ? '+' : ''}${m.shift})` : ''),
         shiftBtn(-1), shiftBtn(1), m.shift ? el('button', { class: 'pick small', onclick: () => { m.shift = 0; store.save(); renderCard(); } }, 'oryginał') : null),
-      voiceRow(a),
+      // 1.28: no voice range (the goal is the piano, not singing); −½ / +½ above still moves the key
       el('div', { class: 'chips-row sec-row' },
         el('div', { class: 'seg-ctl small', role: 'radiogroup', 'aria-label': 'Pokazuj' },
           [['names', 'Nazwy'], ['nums', 'Numery'], ['both', 'Oba']].map(([v, t]) => el('button', { class: st.show === v ? 'on' : '', role: 'radio', 'aria-checked': String(st.show === v), onclick: () => { st.show = v; store.save(); renderCard(); } }, t))),

@@ -220,11 +220,13 @@ export function mount(stage, ctx) {
     baseMarks: () => [],
     onFeedback: (fb) => showFeedback(fb),
   });
+  guide.onDetour = () => store.learn({ comps: ['M6'], ok: true, ctx: 'guide' });   // 1.28: practising a hard spot well is a skill too
   const reviews = reviewBar({ itemId: () => (item ? item.id : null), go: (v, x) => ctx.go && ctx.go(v, x), rerender: () => render(), way: () => st.guideWay });
   function countPass(res) {
     if (!item) return null;
     // 1.26: evidence for the learner model (quiet): the progression, the way to play it, the time
-    store.learn({ comps: [...progTags(prog()), ...wayTags(st.way), ...(RHYTHM_TAGS[st.rhythm] || []), ...(res.way === 'tempo' ? ['R1'] : [])], ok: res.done === res.total && (res.clean == null || res.clean === res.total),
+    const formTags = steps().some((x) => x && x.k === 'sec' && /wstęp|intro|zakończ|tag|wyjście|amen|koda/i.test(x.label || '')) ? ['A4'] : [];
+    store.learn({ comps: [...progTags(prog()), ...wayTags(st.way), ...(RHYTHM_TAGS[st.rhythm] || []), ...formTags, ...(res.way === 'tempo' ? ['R1'] : [])], ok: res.done === res.total && (res.clean == null || res.clean === res.total),
       help: res.way === 'wait' || (res.fadeUsed || 0) < 2, ctx: 'guide', axis: 'R', key: keyName(key) });
     const r = M.recordPass(item.id, { ...res, day: store.today() });
     store.save();

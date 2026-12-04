@@ -21,7 +21,7 @@ import * as nuty from './modes/nuty.js';
 import * as progresje from './modes/progresje.js';
 import * as teoria from './modes/teoria.js';
 import { dueCells } from './cells.js';
-import { HELP } from './help.js';
+import { HELP, HELP_GROUPS } from './help.js';
 import { getKey, onKeyChange } from './key.js';
 import { keyName, nameInKey } from './theory.js';
 import { identify } from './chords.js';
@@ -70,6 +70,7 @@ let plan = null;          // today's planned blocks
 let run = null;           // running plan session
 let lastNoteAt = 0;
 let playSec = 0;
+const READING = new Set(['start', 'umiem', 'mapa', 'help', 'settings', 'home']);
 const FREE_VIEWS = new Set(['start', 'umiem', 'nowe', 'wolne', 'home', 'help', 'settings']);   // here playing is free playing            // 1.26 (W-24): playing time since the last body check
 let lastEndAt = 0;           // the last Esc / C60 (a second one within 2 s leaves the mode)
 let insight = null;
@@ -105,7 +106,7 @@ function layout() {
         el('div', { class: 'nav-group nav-group-nuty' }, 'Z nutami'),
         navItem('nuty', MODES.nuty.title, MODES.nuty.color, 'nav-nuty'),
         el('div', { class: 'nav-sep' }),
-        navItem('home', 'Plan dnia', 'var(--c-plan)')),
+        navItem('home', 'Dziennik', 'var(--c-plan)')),
       el('div', { class: 'rail-foot' },
         navItem('mapa', 'Co gdzie jest', 'var(--ink-3)'),
         navItem('help', 'Jak to działa', 'var(--ink-3)'),
@@ -207,7 +208,7 @@ async function showPhone() {
 }
 
 function navItem(id, label, color, extra = '') {
-  const lvl = MODE_IDS.includes(id) ? store.mode(id).level.toFixed(1) : '';
+  const lvl = '';   // 1.28: no old exercise levels in the menu (they read like grades); levels stay on the exercise pages
   const fresh = NEW_IN.includes(id) && !(store.data.settings.seenNew || {})[id];   // 1.27: "nowe" until opened once
   return el('button', { class: `nav-item ${extra} ${view === id ? 'active' : ''} ${fresh ? 'is-new' : ''}`, 'data-view': id, style: { '--c': color }, onclick: () => go(id) },
     el('span', { class: 'swatch' }), el('span', { class: 'nav-label' }, label), lvl ? el('span', { class: 'nav-lvl' }, lvl) : null, fresh ? el('span', { class: 'nav-new' }, 'nowe') : null);
@@ -233,6 +234,7 @@ function go(id, ctxExtra = {}) {
   setDock(null);
   view = id;
   document.body.dataset.view = id;
+  document.body.classList.toggle('reading', READING.has(id));   // 1.28: pages to read get the room; the keys shrink
   if (NEW_IN.includes(id)) {   // opened once: the "nowe" mark goes
     const seen = store.data.settings.seenNew || (store.data.settings.seenNew = {});
     if (!seen[id]) { seen[id] = true; store.save(); document.querySelectorAll(`.nav-item[data-view="${id}"]`).forEach((n) => { n.classList.remove('is-new'); n.querySelector('.nav-new')?.remove(); }); }
@@ -292,7 +294,11 @@ function renderHome(stage) {
     el('div', { class: 'home' },
       el('section', { class: 'hero' },
         el('p', { class: 'hello' }, `${greeting()}, Miki.`),
-        el('h1', { class: 'hero-title' }, `Dzisiejsze ${total} minut`),
+        el('h1', { class: 'hero-title' }, 'Dziennik'),
+        el('p', { class: 'muted' }, 'Co grałeś i jak idzie. Co zagrać, podpowiada ekran Wróć do muzyki.'),
+        // 1.28: the old prescribed session is still here, folded: a plan when you want one, never a curriculum
+        el('details', { class: 'plan-opt', open: !!store.data.settings.planOpen, ontoggle: (e) => { if (store.data.settings.planOpen !== e.target.open) { store.data.settings.planOpen = e.target.open; store.save(); } } },
+        el('summary', {}, `Sesja ćwiczeń, gdy chcesz plan (${total} minut)`),
         el('div', { class: 'plan-strip', role: 'list' }, plan.map((b, i) => el('div', {
           class: 'seg', role: 'listitem', style: { flex: String(b.minutes), '--c': MODES[b.mode].color }, title: b.why,
         }, el('b', {}, MODES[b.mode].title), el('span', {}, `${b.minutes} min`)))),
@@ -303,7 +309,7 @@ function renderHome(stage) {
           el('button', { class: 'btn', onclick: () => { buildPlan(true); go('home'); } }, 'Ułóż inaczej'),
           el('label', { class: 'field inline' }, el('span', {}, 'Czas'),
             el('select', { onchange: (e) => { store.data.settings.planMinutes = Number(e.target.value); store.save(); buildPlan(); go('home'); } },
-              [20, 30, 45].map((m) => el('option', { value: m, selected: m === store.data.settings.planMinutes }, `${m} min`)))))),
+              [20, 30, 45].map((m) => el('option', { value: m, selected: m === store.data.settings.planMinutes }, `${m} min`))))))),
       el('section', { class: 'side' },
         p2Panel(),
         el('div', { class: 'panel' },
@@ -623,7 +629,7 @@ function clickRow(row, s) {
 
 function renderHelp(stage) {
   add(stage, el('header', { class: 'mode-head' }, el('div', { class: 'mode-title' }, el('h1', {}, 'Jak to działa'), el('p', { class: 'mode-sub' }, 'Krótko o każdym trybie i o tym, co robią przyciski. Kliknij temat, żeby go rozwinąć.'))),
-    el('div', { class: 'help' }, HELP.map(([title, body, color]) => el('details', { class: 'help-item', style: { '--c': color } }, el('summary', {}, title), el('div', { html: body })))));
+    el('div', { class: 'help' }, HELP_GROUPS.flatMap(([g, from, to]) => [el('h2', { class: 'help-group' }, g), ...HELP.slice(from, to).map(([title, body, color]) => el('details', { class: 'help-item', style: { '--c': color } }, el('summary', {}, title), el('div', { html: body })))])));
 }
 
 // --- events -------------------------------------------------------------------------------------------------
@@ -771,6 +777,8 @@ function pedalTick() {
   if (!verdicts.length) return;
   const day = store.dayRec();
   for (const v of verdicts) day[`pedal_${v.kind}`] = (day[`pedal_${v.kind}`] || 0) + 1;
+  // 1.28: the pedal is a competency too (it had no evidence before)
+  for (const v of verdicts) store.learn({ comps: ['T5'], ok: v.kind === 'good', ctx: FREE_VIEWS.has(view) ? 'free' : 'guide' });
   const last = verdicts[verdicts.length - 1];
   pedalMsg = { kind: last.kind, text: VERDICT_TEXT[last.kind], until: Date.now() + 4000 };
   renderWhat();

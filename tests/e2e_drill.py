@@ -228,7 +228,7 @@ def main():
             ok("latency measured in settings", "ms" in pg.inner_text(".lat-msg"), pg.inner_text(".lat-msg"))
 
             # --- Plan dnia: today's series -------------------------------------------------------------------
-            pg.click("nav >> text=Plan dnia")
+            pg.click(".nav-item[data-view=home]")
             pg.wait_for_timeout(400)
             ok("home: series today", "Serie dziś" in pg.inner_text(".home") and "Siłownia akordów" in pg.inner_text(".series-list"))
             ok("home: cold start", "Zimny start" in pg.inner_text(".home") and "Echo" in pg.inner_text(".cold-list"), pg.inner_text(".cold-list") if pg.locator(".cold-list").count() else "")

@@ -52,8 +52,9 @@ test('suggestions: at most three, as music, from the edge; a cold check after a 
 
 test('history import, free play with preview and forgetting, one due list', () => {
   const m = emptyModel();
-  importHistory(m, { modes: { akordy: { hist: [{ d: '2026-12-01', ok: true }, { d: '2026-12-02', ok: true }] } }, mastery: { 'major0|prog|hymn': { stage: 3, last: '2026-12-02' } } }, '2026-12-04');
+  importHistory(m, { modes: { akordy: { level: 6.7, hist: [{ d: '2026-12-01', ok: true }, { d: '2026-12-02', ok: true }] }, dynamika: { level: 1.1, hist: [{ d: '2026-12-01', ok: true }, { d: '2026-12-02', ok: true }] } }, mastery: { 'major0|prog|hymn': { stage: 3, last: '2026-12-02' } } }, '2026-12-04');
   assert.ok(level(m, 'K1') >= 3 && level(m, 'H4') >= 3 && m.imported);
+  assert.equal(level(m, 'T4'), 2);   // 1.28: a low exercise level is progress with help, not yours yet
   const notes = [];
   for (let i = 0; i < 16; i++) { notes.push([48, i * 0.5, 0.4, 60 + (i % 4) * 12]); if (i % 4 === 0) notes.push([64, i * 0.5, 0.4, 70], [67, i * 0.5 + 0.01, 0.4, 70], [72, i * 0.5 + 0.02, 0.4, 70]); }
   const r = readPhrase({ start: 100, dur: 8, notes });
@@ -111,5 +112,21 @@ test('1.27: free play skips the minutes spent in exercises; 1.26 models start cl
   assert.equal(addFreePlay(m, '2026-12-04', [{ start: 1100, dur: 8, notes }]), 1);     // free
   const old = { v: 1, ev: { R1: { n: 3, ok: 3, solo: 3, ctx: { free: 3 }, keys: {}, axes: {} } }, free: [{}], freeDone: {}, imported: true };
   migrate(old, '2026-12-04', 5000);
-  assert.ok(old.v === 2 && !old.free.length && !old.ev.R1.ctx.free && old.freeDone['2026-12-04'] === 5000);
+  assert.ok(old.v === 3 && !old.free.length && !Object.keys(old.ev).length && !old.imported && old.freeDone['2026-12-04'] === 5000);
+});
+
+test('1.28: every competency can get evidence or is never suggested; the pedal counts', async () => {
+  const L = await import('../web/js/learner.js');
+  const fs = await import('node:fs');
+  const src = fs.readdirSync('../web/js').concat(fs.readdirSync('../web/js/modes').map((f) => 'modes/' + f))
+    .filter((f) => f.endsWith('.js') && f !== 'competencies.js').map((f) => fs.readFileSync('../web/js/' + f, 'utf8')).join('\n')
+    .replace(/export const NO_SOURCE.*\n/, '');
+  for (const c of COMPS) {
+    const fed = new RegExp(`['"]${c.id}['"]`).test(src);
+    assert.ok(fed || L.NO_SOURCE.has(c.id), `no evidence for ${c.id}`);
+  }
+  const m = emptyModel();
+  for (const id of COMPS.map((c) => c.id)) assert.ok(!frontier(m).some((c) => L.NO_SOURCE.has(c.id)), id);
+  addEvidence(m, { comps: ['T5'], ok: true, ctx: 'free' });
+  assert.ok(level(m, 'T5') >= 1);
 });

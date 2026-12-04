@@ -325,9 +325,10 @@ def main():
 
                 # Home again + plan run
                 user.set("off")
-                page.click("nav >> text=Plan dnia")
+                page.click(".nav-item[data-view=home]")
                 page.wait_for_timeout(500)
                 page.screenshot(path=str(shots / "21-home-after.png"))
+                page.locator(".plan-opt > summary").click()   # 1.28: the session plan is folded in Dziennik
                 page.get_by_role("button", name="Zacznij", exact=True).click()
                 page.wait_for_timeout(1500)
                 page.screenshot(path=str(shots / "22-run.png"))

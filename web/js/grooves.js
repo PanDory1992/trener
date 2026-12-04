@@ -149,7 +149,7 @@ export const GROOVES = [
     bass: [[0, 'R', 8], [8, '5', 6], [14, 'app', 2]],
     comp: [[0, 3, 'C', 62], [6, 3, 'C', 58]] },
   { id: 'folk', name: 'Akustyczny pop (bicie gitary)', meter: '4/4', beats: 4, grid: 16, tempo: 100, range: [76, 128], swing: 0, color: 'triads', suggest: { major: 'hymn', minor: 'mollPop' },
-    why: 'Pianino gra jak gitara biciem „dół, dół-góra, góra-dół-góra”, perkusja lekko, z rimshotem zamiast werbla. Najlepszy styl do śpiewania: rytm jest wyraźny, ale zostawia miejsce na głos. Ed Sheeran, Dawid Podsiadło.',
+    why: 'Pianino gra jak gitara biciem „dół, dół-góra, góra-dół-góra”, perkusja lekko, z rimshotem zamiast werbla. Rytm jest wyraźny, ale zostawia miejsce na melodię prawej ręki. Ed Sheeran, Dawid Podsiadło.',
     drums: { 36: 'X.......X.......', 37: '....x.......x...', 42: 'o.o.o.o.o.o.o.o.' },
     bass: [[0, 'R', 6], [6, 'R', 2], [8, '5', 6], [14, 'app', 2]],
     comp: [[0, 4, 'C', 68], [4, 2, 'C', 62], [6, 2, 'C', 50], [10, 2, 'C', 52], [12, 2, 'C', 62], [14, 2, 'C', 50]] },

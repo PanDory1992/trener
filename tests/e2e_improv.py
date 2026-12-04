@@ -106,7 +106,7 @@ def main():
             pg.get_by_role("button", name="Stop").click()
 
             # --- help and home -------------------------------------------------------------------------------
-            pg.click("nav >> text=Plan dnia")
+            pg.click(".nav-item[data-view=home]")
             pg.wait_for_timeout(400)
             ok("home: cold start lists Improwizacja", "Improwizacja" in pg.inner_text(".cold-list") if pg.locator(".cold-list").count() else False)
             b.close()

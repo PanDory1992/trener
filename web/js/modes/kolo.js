@@ -154,6 +154,7 @@ export function mount(stage, ctx) {
     baseMarks: () => base(),
     onFeedback: (fb) => showFeedback(fb),
   });
+  guide.onDetour = () => store.learn({ comps: ['M6'], ok: true, ctx: 'guide' });   // 1.28: practising a hard spot well is a skill too
   guide.smart = st.smart;
 
   // --- "umiem": progress per card item -----------------------------------------------------------

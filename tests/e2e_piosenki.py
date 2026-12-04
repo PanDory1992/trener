@@ -109,24 +109,8 @@ def main():
             ok("+½ → B♭-dur, chart spelled there", "B♭-dur" in kr and "Gm" in pg.inner_text(".song-chart"), kr)
             pg.get_by_role("button", name="oryginał").click()
 
-            # --- voice fit ------------------------------------------------------------------------------------
-            pg.locator(".voice-row button").nth(0).click()
-            user.hit(45, 70)
-            time.sleep(0.3)
-            user.hit(67, 70)
-            pg.wait_for_timeout(400)
-            pg.locator(".voice-row button").nth(1).click()
-            user.hit(57, 70)
-            time.sleep(0.3)
-            user.hit(76, 70)          # melody A3–E5: too high for A2–G4 → move down
-            pg.wait_for_timeout(500)
-            vr = pg.inner_text(".voice-row")
-            ok("voice and melody set, advice shown", "A2–G4" in vr and "za wysoko" in vr and "Najlepiej" in vr and "oktawę niżej" in vr, vr.replace("\n", " "))
-            pg.locator(".voice-row .pick.on").click()
-            pg.wait_for_timeout(300)
-            kr = pg.inner_text(".key-row")
-            vr = pg.inner_text(".voice-row")
-            ok("advice applied", "grasz w" in kr and "(+" in kr and "Teraz pasuje, śpiewasz oktawę niżej" in vr, (kr + " | " + vr).replace("\n", " "))
+            # --- 1.28: no voice range any more (the goal is the piano, not singing) ----------------------------------
+            ok("no voice row", pg.locator(".voice-row").count() == 0)
             pg.screenshot(path=str(shots / "p2-voice.png"))
 
             # --- paste a song ----------------------------------------------------------------------------------

@@ -98,7 +98,7 @@ export const BANK_META = {
 // New in 1.18. [id, family, level, name, numerals, mood, why, songs]
 export const NEW_PROGRESSIONS = [
   // --- to sing over -------------------------------------------------------------------------------------------
-  ['twoChords', 'podstawy', 1, 'Dwa akordy do śpiewu', 'I*2 V*2', 'najprościej', 'Dom i napięcie, nic więcej. Setki piosenek ludowych tak wyglądają. Cała uwaga idzie w głos i rytm prawej ręki.', ['piosenki ludowe, kołysanki']],
+  ['twoChords', 'podstawy', 1, 'Dwa akordy', 'I*2 V*2', 'najprościej', 'Dom i napięcie, nic więcej. Setki piosenek ludowych tak wyglądają. Cała uwaga idzie w melodię i rytm prawej ręki.', ['piosenki ludowe, kołysanki']],
   ['prechorus', 'pop', 2, 'Przed refrenem: w górę', 'ii iii IV V', 'narastająco', 'Bas wspina się krok po kroku, a każdy akord jest wyżej od poprzedniego. Napięcie rośnie aż do 5, które otwiera drzwi do refrenu.', []],
   ['deceptiveLoop', 'pop', 1, 'Pętla zwodnicza', 'I IV V vi', 'z niespodzianką', 'Po 5 ucho czeka na dom, a przychodzi 6m, jego smutny krewny. To kadencja zwodnicza zamknięta w pętlę, dlatego się nie kończy.', []],
   ['someone', 'ballada', 3, 'Ballada z basem w dół', 'I V/7 vi IV', 'wzruszająco', 'To pop-hymn, ale 5 stoi na swojej tercji. Bas schodzi gamą: 1, 7, 6, 4. Prawa ręka prawie się nie rusza, a melodia basu sama opowiada.', ['Someone Like You']],

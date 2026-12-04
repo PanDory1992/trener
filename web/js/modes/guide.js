@@ -411,6 +411,7 @@ export class Guide {
     this.keyboard.mark(this.lightLevel() >= 2 ? [] : this.baseMarks());
     if (this.saved) {   // the end of a detour: back to the whole thing
       const sv = this.saved; this.saved = null;
+      if (this.onDetour) try { this.onDetour(); } catch (err) { console.error(err); }
       this.load(sv.steps);
       this.onStatus(sv.say || 'Objazd zrobiony. Wracasz do całości: Graj ze mną.', 'good');
       return;

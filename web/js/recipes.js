@@ -9,7 +9,7 @@ const isChord = (s) => s && s.k === 'chord' && !s.skip;
 // at: null (whole progression) · { deg: [d, a] } the first chord on that degree · { last: true } · { nth: k } the k-th chord (0-based)
 export const RECIPES = [
   { id: 'ballada', name: 'Ballada', level: 1, mode: 'major', groove: 'ballada', tempo: 70,
-    idea: 'Cztery najprostsze akordy, a potem trzy ruchy, po których brzmią jak z płyty. Wszystko zostawia miejsce na głos.',
+    idea: 'Cztery najprostsze akordy, a potem trzy ruchy, po których brzmią jak z płyty. Wszystko zostawia miejsce na melodię.',
     start: 'I V vi IV', startSay: 'Szkielet: pop-hymn. Dom, napięcie, smutny krewny, wyjście. Zagraj i nad nim prawą ręką prostą melodię.',
     steps: [
       { move: 'basKrokiem', at: null, say: 'Lewa nie skacze. 5 staje na swojej tercji, bas schodzi gamą: 1, 7, 6. Posłuchaj, jak bas sam śpiewa.' },

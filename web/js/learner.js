@@ -11,7 +11,7 @@ import { COMPS, COMP } from './competencies.js';
 export const LEVEL_WORDS = ['', 'zaczynasz', 'z pomocą', 'sam', 'z zespołem', 'w różnych tonacjach'];
 const PLAY_CTX = new Set(['band', 'jam', 'song', 'free']);
 
-export function emptyModel() { return { v: 2, ev: {}, free: [], freeDone: {}, busy: {}, imported: false }; }
+export function emptyModel() { return { v: 3, ev: {}, free: [], freeDone: {}, busy: {}, imported: false }; }
 
 /**
  * 1.27: times when you played inside an exercise, with the band or with "Graj ze mną" (busy[day] = [[t0, t1], ...],
@@ -30,11 +30,15 @@ export const isBusy = (model, day, t0, t1, pad = 3) => ((model.busy || {})[day] 
 
 /** Models from 1.26 counted exercises as free play: forget that once and start clean from now. */
 export function migrate(model, day, nowSec) {
-  if ((model.v || 1) >= 2) return model;
-  dropFreePlay(model);
-  model.freeDone = { ...(model.freeDone || {}), [day]: nowSec };
-  model.busy = model.busy || {};
-  model.v = 2;
+  if ((model.v || 1) < 2) {
+    dropFreePlay(model);
+    model.freeDone = { ...(model.freeDone || {}), [day]: nowSec };
+    model.busy = model.busy || {};
+    model.v = 2;
+  }
+  if (model.v < 3) {   // 1.28: the import from old records was too generous: start the model again (it is one day old)
+    model.ev = {}; model.free = []; model.imported = false; model.v = 3;
+  }
   return model;
 }
 
@@ -80,9 +84,12 @@ export function level(model, id) {
 /** Yours for good: on your own, in music, in more than one place, and still there after a week. */
 export const mastered = (model, id) => level(model, id) >= 5 && !!(model.ev[id] && model.ev[id].cold);
 
+/** 1.28: no exercise or detector shows these yet (posture through MIDI, a whole piece by ear): never suggested. */
+export const NO_SOURCE = new Set(['T1', 'S6']);
+
 /** Competencies whose groundwork is in place and that are not yours yet (soft prerequisites). */
 export function frontier(model) {
-  return COMPS.filter((c) => level(model, c.id) < 3 && c.pre.every((p) => level(model, p) >= 2))
+  return COMPS.filter((c) => !NO_SOURCE.has(c.id) && level(model, c.id) < 3 && c.pre.every((p) => level(model, p) >= 2))
     .map((c) => ({ c, score: (level(model, c.id) > 0 ? 2 : 0) + (c.star ? 1 : 0) + (model.ev[c.id] ? 0.5 : 0) }))
     .sort((a, b) => b.score - a.score || a.c.id.localeCompare(b.c.id))
     .map((x) => x.c);
@@ -127,7 +134,7 @@ export function canPlay(model) {
 // --- W-29: automatic tags: what a piece of content trains ---------------------------------------------------------
 
 const WAY_TAGS = { prawa: ['K1', 'K2'], bas: ['A2', 'K1'], oktawa: ['A2', 'T3'], kwinta: ['A2', 'K5'], gospel: ['K4', 'T3'], shell: ['K3'], rootless: ['K3', 'H2'] };
-const MODE_TAGS = { echo: ['S1', 'R2'], dynamika: ['T4', 'M5'], akordy: ['K1', 'K2'], docelowe: ['I3', 'I6'], ucho: ['S1'], aksak: ['R6', 'R1'], improv: ['I1', 'R5', 'I4'], palce: ['T2', 'O1'], fiszki: ['M4'], nuty: ['C2', 'C3'] };
+const MODE_TAGS = { echo: ['S1', 'R2'], dynamika: ['T4', 'M5'], akordy: ['K1', 'K2'], docelowe: ['I3', 'I6'], ucho: ['S1'], aksak: ['R6', 'R1'], improv: ['I1', 'R5', 'I4', 'I5'], palce: ['T2', 'O1'], fiszki: ['M4'], nuty: ['C2', 'C3'] };
 const MODE_AXIS = { echo: 'U', ucho: 'U', dynamika: 'R', akordy: 'R', docelowe: 'M', aksak: 'R', improv: 'M', palce: 'R', fiszki: 'R', nuty: 'W' };
 const TOPIC_TAGS = { numery: ['O2'], akord: ['H1'], tonacja: ['O3'], ruch: ['H3', 'H4'], uklad: ['K2', 'K3'], nad: ['I2', 'H2'], rytm: ['R2', 'R3'], akomp: ['A1', 'K5'] };
 
@@ -169,7 +176,9 @@ export function importHistory(model, data, today) {
   for (const [mode, rec] of Object.entries(data.modes || {})) {
     const comps = modeTags(mode);
     if (!comps.length || !rec || !Array.isArray(rec.hist)) continue;
-    for (const h of rec.hist.slice(-20)) addEvidence(model, { comps, ok: !!h.ok, ctx: 'drill', axis: modeAxis(mode), day: h.d || today });
+    // 1.28: a passed exercise at a low level is progress with help, not "on your own": only from level 4 up it counts as yours
+    const own = (Number(rec.level) || 1) >= 4;
+    for (const h of rec.hist.slice(-20)) addEvidence(model, { comps, ok: !!h.ok, help: !own, ctx: 'drill', axis: modeAxis(mode), day: h.d || today });
   }
   for (const [id, r] of Object.entries(data.mastery || {})) {
     if (!r || typeof r !== 'object') continue;

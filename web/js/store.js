@@ -12,7 +12,7 @@ export const MODES = {
   kolo: { title: 'Koło tonacji', long: 'Koło tonacji', color: 'var(--c-kolo)', blurb: 'Gamy, akordy i ich przewroty w każdej tonacji, pokazane na klawiszach.' },
   teoria: { title: 'Teoria', long: 'Teoria w ośmiu myślach', color: 'var(--c-teoria)', blurb: 'Numery, akord, tonacja, ruch, układ, dźwięki nad akordem, rytm i akompaniament: każda myśl z laboratorium.' },
   progresje: { title: 'Progresje', long: 'Progresje akordów', color: 'var(--c-prog)', blurb: 'Jak akordy idą po sobie: biblioteka, warsztat, ruchy, przepisy, gry i album komórek.' },
-  piosenki: { title: 'Piosenki', long: 'Piosenki', color: 'var(--c-song)', blurb: 'Twoje piosenki jako akordy i numery, pod twój głos.' },
+  piosenki: { title: 'Piosenki', long: 'Piosenki', color: 'var(--c-song)', blurb: 'Twoje piosenki jako akordy i numery, z zespołem albo sam.' },
   jam: { title: 'Jam', long: 'Jam z zespołem', color: 'var(--c-jam)', blurb: 'Ja gram zespół, ty swoją partię, w dowolnym stylu.' },
   palce: { title: 'Palce', long: 'Palce: palcowanie', color: 'var(--c-palce)', blurb: 'Pozycje, palce na zawołanie, równość palców, kciuk i gamy.' },
   home: { title: 'Plan dnia', long: 'Plan dnia', color: 'var(--c-plan)', blurb: 'Gotowa sesja, gdy nie chcesz wybierać.' },
@@ -22,7 +22,7 @@ export const MODES = {
   docelowe: { title: 'Nuty docelowe', long: 'Gra w nuty docelowe', color: 'var(--c-cel)', blurb: 'Improwizujesz, trafiając w akordy.' },
   ucho: { title: 'Ze słuchu', long: 'Znajdź ze słuchu', color: 'var(--c-ucho)', blurb: 'Gram melodię, ty ją znajdujesz.' },
   aksak: { title: 'Aksak', long: 'Aksak: rytmy bałkańskie', color: 'var(--c-aksak)', blurb: 'Nieparzyste metrum: 7/8, 9/8, 11/8.' },
-  improv: { title: 'Improwizacja', long: 'Improwizacja: lewa gra, prawa śpiewa', color: 'var(--c-improv)', blurb: 'Zespół gra pętlę, lewa jest basem, prawa improwizuje według jednej zasady.' },
+  improv: { title: 'Improwizacja', long: 'Improwizacja: lewa trzyma, prawa opowiada', color: 'var(--c-improv)', blurb: 'Zespół gra pętlę, lewa jest basem, prawa improwizuje według jednej zasady.' },
   fiszki: { title: 'Fiszki', long: 'Fiszki dla rąk', color: 'var(--c-fiszki)', blurb: 'Powtórki tego, co ma zostać w palcach.' },
   nuty: { title: 'Nuty', long: 'Nuty (Spartito)', color: 'var(--c-nuty)', blurb: 'Twoje granie zapisane nutami i czytanie nut. Osobno od reszty Trenera.' },
   wolne: { title: 'Dla przyjemności', long: 'Granie dla przyjemności', color: 'var(--c-plan)', blurb: 'Grasz, co chcesz.' },
@@ -161,8 +161,8 @@ export function recordScores(id, names, scores, passed) {
 export function learner() {
   let m = data.modes.learner;
   if (!m || !m.ev) m = data.modes.learner = emptyModel();
-  if (!m.imported) importHistory(m, data, today());
   migrate(m, today(), Date.now() / 1000);
+  if (!m.imported) importHistory(m, data, today());
   return m;
 }
 /** 1.27: a note played inside an exercise (not free playing): remembered so free-play analysis skips it. */

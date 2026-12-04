@@ -19,7 +19,7 @@ import { LH, RH } from '../improv.js';
 import { BANK } from '../progbank.js';
 
 /** Where the news is: menu ids that get a "nowe" mark until opened. */
-export const NEW_IN = ['start', 'umiem', 'mapa', 'progresje', 'jam', 'echo', 'settings'];
+export const NEW_IN = ['start', 'umiem', 'mapa', 'progresje', 'jam', 'echo', 'settings', 'home', 'help'];
 
 /** What changed on 4.12 (versions 1.23–1.27), by place. [where (menu id), what, preset?] */
 export const NEWS = [
@@ -35,6 +35,10 @@ export const NEWS = [
   ['akordy', 'Akordy pisane poprawnie (Fm7 = F A♭ C E♭), numery dźwięków w mollu bez znaków zapytania.'],
   ['settings', 'Ustawienia: swobodna gra (co Trener z niej wziął, „Usuń”), przypomnienie o ciele, Scena (duże napisy, kolory rąk).'],
   ['kolo', 'Esc albo C60 najpierw zatrzymuje granie; drugi raz w ciągu 2 sekund: Wróć do muzyki.'],
+  ['home', 'Plan dnia to teraz Dziennik: co grałeś i jak idzie. Gotowa sesja ćwiczeń jest zwinięta, otwierasz ją, gdy chcesz plan.'],
+  ['help', 'Jak to działa: tematy w tych samych grupach co menu (Na start, Graj, Zrozum, Ćwicz i słuchaj, Inne).'],
+  ['piosenki', 'Piosenki bez ustawiania głosu; −½ / +½ dalej przenosi tonację. Strefy rąk w Graj ze mną.'],
+  ['start', 'Strony do czytania (start, Co gdzie jest, pomoc, ustawienia, Dziennik) mają więcej miejsca: klawiatura na dole jest niższa.'],
 ];
 
 function counts() {
@@ -78,7 +82,7 @@ function sections(c) {
     ['Słuch', [['ucho', 'Ze słuchu', 'Melodia ze słuchu. Gry słuchu są też w Progresjach → Trening.']]],
     ['Inne', [
       ['nuty', 'Nuty', 'Na żywo, czytanie, Zeszyt (twoje granie nutami), Śpiewnik.'],
-      ['home', 'Plan dnia', 'Statystyki dnia, serie, zimny start, pedał, dynamika.'],
+      ['home', 'Dziennik', 'Co grałeś: tydzień, serie, zimny start, pedał, dynamika; zwinięty plan sesji, gdy chcesz.'],
       ['settings', 'Ustawienia', 'Klik, czułość, swobodna gra, Scena, przypomnienie o ciele.'],
     ]],
   ];

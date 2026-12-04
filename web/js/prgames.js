@@ -60,7 +60,7 @@ export function slyszBasGrade(plan, answers) {
     const d = a == null ? null : mod12(a - plan.bass[miss]);
     tip = a == null ? `Przy ${c.name} nie było basu. Graj lewą poniżej środkowego C.`
       : d === 7 || d === 5 ? `Przy ${c.name} zagrałeś kwintę akordu zamiast basu. Bas jest niżej, „pod” akordem.`
-      : `Przy ${c.name} bas to ${plan.chords[miss].bassPc != null ? c.name.split('/')[1] : c.root.name}. Zaśpiewaj go, zanim zagrasz.`;
+      : `Przy ${c.name} bas to ${plan.chords[miss].bassPc != null ? c.name.split('/')[1] : c.root.name}. Zanuć go w głowie, zanim zagrasz.`;
   }
   return { score, ok, tip };
 }

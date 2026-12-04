@@ -251,7 +251,7 @@ def main():
             fz = pg.inner_text(".p2-rev") if pg.locator(".p2-rev").count() else ""
             ok("Fiszki: the lapsed scale shows under 'Następne' (tomorrow)", "jutro" in fz and "gama C-dur prawą ręką" in fz, fz.replace("\n", " | ")[:200])
             pg.screenshot(path=str(shots / "p2-08-fiszki.png"))
-            pg.click("nav >> text=Plan dnia")
+            pg.click(".nav-item[data-view=home]")
             pg.wait_for_timeout(1200)
             home = pg.inner_text(".p2-home")
             ok("Plan dnia: reviews panel with Kostka", "Powtórki z Koła" in home and "Kostka" in home, home.replace("\n", " | "))
@@ -262,7 +262,7 @@ def main():
                 pg.locator("#p2-endtip").get_by_role("button", name="Otwórz").click()
                 pg.wait_for_timeout(500)
                 ok("the tip opens the Koło (or Progresje for a progression)", pg.locator(".kolo").count() == 1 or pg.locator(".view-progresje").count() == 1)
-            pg.click("nav >> text=Plan dnia")
+            pg.click(".nav-item[data-view=home]")
             pg.wait_for_timeout(900)
             ok("the tip is proposed once a day", pg.locator("#p2-endtip").count() == 0)
 
@@ -379,7 +379,7 @@ def main():
                 ph.wait_for_timeout(300)
                 vis = ph.evaluate("(() => { const b = [...document.querySelectorAll('.play-row .btn.primary')][0]; const r = b.getBoundingClientRect(); return !!b.closest('#dockbar') && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth })()")
                 ok(f"phone {orient}: Gama play button always on screen (in the play bar)", vis)
-                for v in ["Jam", "Plan dnia", "Fiszki"]:
+                for v in ["Jam", "Dziennik", "Fiszki"]:
                     ph.locator(".menu-btn").tap()
                     ph.wait_for_timeout(300)
                     ph.locator(".rail").get_by_text(v, exact=True).tap()

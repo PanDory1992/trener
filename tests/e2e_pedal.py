@@ -91,7 +91,7 @@ def main():
                 bus.note(False, n, 0, 0, 0)
             pedal(False)
             pg.wait_for_timeout(500)
-            pg.click("nav >> text=Plan dnia")
+            pg.click(".nav-item[data-view=home]")
             pg.wait_for_timeout(800)
             home = pg.inner_text(".home")
             ok("week card", "Twoja dynamika w tym tygodniu" in home and "Zakres" in home and "Zadanie" in home, home[-600:].replace("\n", " | "))

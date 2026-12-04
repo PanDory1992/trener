@@ -134,6 +134,7 @@ export function mount(stage, ctx) {
     let rec2 = null;
     if (counts) {
       rec2 = drill.counted(scores, g.passed, g.tip, { cold: !debt });
+      if (opt.phrases) store.learn({ comps: ['I7'], ok: !!g.passed, ctx: 'drill', axis: 'U' });   // 1.28: style vocabulary
       if (m.tested.includes('rytm')) { rec.speed = [...(rec.speed || []), [m.tempo, g.scores.rytm]].slice(-120); store.save(); }
     }
     let decision = coach.after(g.passed);

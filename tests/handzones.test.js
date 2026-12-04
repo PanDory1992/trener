@@ -45,3 +45,11 @@ test('silent bars: your own time against the click', () => {
   assert.ok(even.steady && /trzymasz tempo sam/.test(even.line));
   assert.equal(silentDrift({ hits, times, idx, beat, silent: () => false }), null);
 });
+
+test('a part of the chord (the bass alone) keeps the whole chord’s zones', async () => {
+  const { handsOf } = await import('../web/js/handzones.js');
+  const z = zoneSpec([36], [], { lh: [36, 43], rh: [60, 64, 67] });
+  assert.equal(noteKey(z, 48), 'L0');
+  assert.ok(!z.keys.has(noteKey(z, 60)));            // the bass played by the right hand does not count
+  assert.deepEqual(handsOf([[36, 'L'], [60, 'R'], [64, 'R'], [60, 'R']]), { lh: [36], rh: [60, 64] });
+});

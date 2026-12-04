@@ -27,6 +27,7 @@ export const WAYS = {
 };
 
 const pcOf = (n) => ((n % 12) + 12) % 12;
+const SHIFTS = [0, 12, -12];   // a zoned step may be played an octave up or down, both hands together
 
 /**
  * steps: [{ notes: [midi], marks: [{note,text,sub,tone}], label, sub, small, beats, exact }]
@@ -75,23 +76,49 @@ export class Guide {
   prepare(steps) {
     // 1.24: a step with lh / rh is judged in hand zones (handzones.js): the bass in the left hand, the chord in its register
     return steps.map((s) => {
-      const zones = !s.exact && (s.lh || s.rh) ? zoneSpec(s.lh || [], s.rh || []) : null;
+      const zones = !s.exact && (s.lh || s.rh) ? zoneSpec(s.lh || [], s.rh || [], s.frame) : null;
       const pcs = zones ? new Set(zones.keys) : new Set(s.notes.map((n) => (s.exact ? n : pcOf(n))));
       return { ...s, zones, pcs, found: new Set(), state: '' };
     });
   }
 
-  /** What a played note fills in step s: a zone key ('L0'), the exact note, or the pitch class. null: out of register. */
-  keyOf(s, note) { return s.zones ? noteKey(s.zones, note) : s.exact ? note : pcOf(note); }
+  /**
+   * What a played note fills in step s: tags for s.found, empty when it does not belong. A zoned step accepts the
+   * whole picture moved an octave up or down (both hands together): the tag carries that shift ('12|L9').
+   */
+  match(s, note) {
+    if (!s.zones) { const k = s.exact ? note : pcOf(note); return s.pcs.has(k) ? [k] : []; }
+    return SHIFTS.map((o) => [o, noteKey(s.zones, note - o)]).filter(([, k]) => k && s.pcs.has(k)).map(([o, k]) => `${o}|${k}`);
+  }
+
+  /** Every note of the step found (a zoned step: all under one shift). */
+  full(s) {
+    if (!s.zones) return s.found.size >= s.pcs.size;
+    return SHIFTS.some((o) => [...s.pcs].every((k) => s.found.has(`${o}|${k}`)));
+  }
+
+  /** The keys of step s the held notes fill, under the shift that fills the most. */
+  heldKeys(s) {
+    if (!s.zones) return new Set([...this.held].map((n) => (s.exact ? n : pcOf(n))));
+    let best = new Set();
+    for (const o of SHIFTS) {
+      const ks = new Set([...this.held].map((n) => noteKey(s.zones, n - o)).filter((k) => k && s.pcs.has(k)));
+      if (ks.size > best.size) best = ks;
+    }
+    return best;
+  }
 
   /** W-09: one sentence after a wrong note in Prowadzę / Bez świateł: what you played and what is still missing. */
   wrongText(s, note) {
     const names = new Map(s.marks.filter((m) => m.text).map((m) => [pcOf(m.note), m.text]));
     const flats = [...names.values()].some((n) => /♭/.test(n));
     const name = (pc) => names.get(pc) || pcName(pc, flats);
-    const held = new Set([...this.held].map((n) => this.keyOf(s, n)));
+    const held = this.heldKeys(s);
     const missing = [...new Set([...s.pcs].filter((k) => !held.has(k)).map((k) => name(typeof k === 'string' ? Number(k.slice(1)) : pcOf(k))))];
-    return wrongWords(s.zones, note, { names, foreign: (pc) => pcName(pc, flats), chord: s.chord || '', missing });
+    // the zones as you placed your hands (an octave up or down), for "za wysoko" / "nie tą ręką"
+    const o = s.zones ? (SHIFTS.find((x) => noteKey(s.zones, note - x)) || 0) : 0;
+    const spec = s.zones ? { ...s.zones, split: s.zones.split + o, lo: s.zones.lo + o, hi: s.zones.hi + o } : null;
+    return wrongWords(spec, note, { names, foreign: (pc) => pcName(pc, flats), chord: s.chord || '', missing });
   }
 
   /** Keep going after a pass? With Pętla, or while walking through keys. */
@@ -360,7 +387,7 @@ export class Guide {
 
   closeTempoStep(k) {
     const s = this.steps[k];
-    if (!s.state) s.state = s.found.size >= s.pcs.size ? (s.wrong ? 'part' : 'done') : s.found.size ? 'part' : 'miss';
+    if (!s.state) s.state = this.full(s) ? (s.wrong ? 'part' : 'done') : s.found.size ? 'part' : 'miss';
   }
 
   finish() {
@@ -410,15 +437,16 @@ export class Guide {
     if (!e.on || !this.running || this.i < 0) return;
     const s = this.steps[this.i];
     if (!s) return;
-    const pc = this.keyOf(s, e.note);
+    const tags = this.match(s, e.note);
     if (this.way === 'show') return;
     if (this.way === 'tempo') {
       const tl = this.timeline;
       const j = tl ? tl.idx.indexOf(this.i) : -1;
       const t = this.onset(e);
-      if (s.pcs.has(pc)) {
-        s.found.add(pc); this.keyboard.flash(e.note, 'good');
-        if (s.found.size >= s.pcs.size && !s.state && !s.wrong) { s.state = 'done'; this.renderStrip(); }
+      if (tags.length) {
+        for (const g of tags) s.found.add(g);
+        this.keyboard.flash(e.note, 'good');
+        if (this.full(s) && !s.state && !s.wrong) { s.state = 'done'; this.renderStrip(); }
         if (j >= 0) this.noteHit(this.i, e, t, tl.times[j][0]);
         this.log.push({ k: this.i, note: e.note, t });
       } else {
@@ -427,10 +455,10 @@ export class Guide {
         if (tl && j >= 0 && j + 1 < tl.idx.length) { nxK = tl.idx[j + 1]; nxStart = tl.times[j + 1][0]; }
         else if (this.nextTimeline) { nxK = this.nextTimeline.idx[0]; nxStart = this.nextTimeline.times[0][0]; wrap = true; }
         const nx = nxK >= 0 ? (wrap && this.pending ? this.pending : this.steps)[nxK] : null;
-        const npc = nx ? this.keyOf(nx, e.note) : null;
-        if (nx && tl && nxStart - bus.now() < tl.beat * 0.3 && nx.pcs.has(npc)) {
-          if (wrap) { if (!this.early.has(nxK)) this.early.set(nxK, new Set()); this.early.get(nxK).add(npc); }
-          else nx.found.add(npc);
+        const ntags = nx ? this.match(nx, e.note) : [];
+        if (nx && tl && nxStart - bus.now() < tl.beat * 0.3 && ntags.length) {
+          if (wrap) { if (!this.early.has(nxK)) this.early.set(nxK, new Set()); for (const g of ntags) this.early.get(nxK).add(g); }
+          else for (const g of ntags) nx.found.add(g);
           this.keyboard.flash(e.note, 'good');
           this.noteHit(nxK, e, t, nxStart, wrap);
           (wrap ? this.logNext : this.log).push({ k: nxK, note: e.note, t });
@@ -445,7 +473,7 @@ export class Guide {
       return;
     }
     // wait / dark
-    if (!s.pcs.has(pc)) {
+    if (!tags.length) {
       this.keyboard.flash(e.note, 'bad');
       this.misses++;
       this.passMisses++;
@@ -455,9 +483,9 @@ export class Guide {
       return;
     }
     this.keyboard.flash(e.note, 'good');
-    const heldPcs = new Set([...this.held].map((n) => this.keyOf(s, n)));
+    const heldPcs = this.heldKeys(s);
     const complete = [...s.pcs].every((p) => heldPcs.has(p));
-    if (!complete) { s.found.add(pc); return; }
+    if (!complete) { for (const g of tags) s.found.add(g); return; }
     s.state = this.misses ? 'part' : 'done';
     this.misses = 0;
     if (this.i + 1 >= this.steps.length) {

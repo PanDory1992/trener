@@ -1,5 +1,6 @@
 // Piosenki: your songs as chords → numbers in a key that fits your voice, played with you section by section,
 // with "kroki do niej": what from the Koło is inside (family, borrowed chords, known progressions).
+import { handsOf } from '../handzones.js';
 import * as bus from '../bus.js';
 import { cellsInSteps } from '../cells.js';
 import { setKey } from '../key.js';
@@ -215,7 +216,7 @@ export function mount(stage, ctx) {
       const dur = beatsList[ci];
       if (pat.id === 'blok') {
         const notes = [root, ...v];
-        steps.push({ notes, chord: c.name, marks: chordMarks(c, notes, fn), label: c.name, sub: numberOf(skey, move(raw)), beats: dur, vel: 58, ci, fn });
+        steps.push({ notes, lh: [root], rh: v, chord: c.name, marks: chordMarks(c, notes, fn), label: c.name, sub: numberOf(skey, move(raw)), beats: dur, vel: 58, ci, fn });
         return;
       }
       // the pattern repeated over the chord's length (cut where the chord ends)
@@ -224,16 +225,18 @@ export function mount(stage, ctx) {
         for (const [b, what] of pat.ev) {
           if (off + b >= dur) continue;
           const n = what === 'R' ? [root] : what === '5' ? [root + 7] : what === 'C' ? v : [v[Number(what.slice(1)) % v.length]];
+          const h = what === 'R' || what === '5' ? 'L' : 'R';
           if (!byBeat.has(off + b)) byBeat.set(off + b, []);
-          byBeat.get(off + b).push(...n);
+          byBeat.get(off + b).push(...n.map((x) => [x, h]));
         }
       }
       const beats = [...byBeat.keys()].sort((a, b) => a - b);
       beats.forEach((b, j) => {
-        const notes = [...new Set(byBeat.get(b))];
+        const notes = [...new Set(byBeat.get(b).map(([x]) => x))];
+        const hands = handsOf(byBeat.get(b));
         const nextB = j + 1 < beats.length ? beats[j + 1] : dur;
         const names = notes.map((x) => { const t = c.tones.find((tt) => tt.pc === ((x % 12) + 12) % 12); return t ? t.name : ''; });
-        steps.push({ notes, chord: c.name, marks: chordMarks(c, notes, fn), label: j === 0 ? c.name : names.length > 2 ? c.name : names.join(' '), sub: j === 0 ? numberOf(skey, move(raw)) : notes.length === 1 ? 'bas' : '', beats: nextB - b, vel: 56, exact: true, ci, fn });
+        steps.push({ notes, chord: c.name, marks: chordMarks(c, notes, fn), label: j === 0 ? c.name : names.length > 2 ? c.name : names.join(' '), sub: j === 0 ? numberOf(skey, move(raw)) : notes.length === 1 ? 'bas' : '', beats: nextB - b, vel: 56, ...hands, frame: { lh: [root, root + 7], rh: v }, ci, fn });
       });
     });
     return steps;

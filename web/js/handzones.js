@@ -8,10 +8,14 @@ const pcOf = (n) => ((n % 12) + 12) % 12;
 /**
  * Zones of one step. lh, rh: midi notes. split: the first note of the right hand's zone, halfway between the hands
  * (no left hand: everything is the right hand's). The zones reach one octave past the written notes.
+ * frame { lh, rh }: the whole chord, for the zones of a step that holds only a part of it.
  * Returns null when the step has no hands to judge.
  */
-export function zoneSpec(lh = [], rh = []) {
+export function zoneSpec(lh = [], rh = [], frame = null) {
   if (!lh.length && !rh.length) return null;
+  // frame: the whole chord's hands, when this step is only a part of it (the bass alone, one note of an arpeggio)
+  const keys = new Set([...lh.map((n) => `L${pcOf(n)}`), ...rh.map((n) => `R${pcOf(n)}`)]);
+  if (frame && (frame.lh || []).length + (frame.rh || []).length) { lh = frame.lh || []; rh = frame.rh || []; }
   const maxL = lh.length ? Math.max(...lh) : null;
   const minR = rh.length ? Math.min(...rh) : null;
   let split;
@@ -20,7 +24,6 @@ export function zoneSpec(lh = [], rh = []) {
   else split = Math.floor((maxL + minR) / 2) + 1;
   const lo = lh.length ? Math.min(...lh) - 12 : minR - 12;
   const hi = rh.length ? Math.max(...rh) + 12 : maxL + 12;
-  const keys = new Set([...lh.map((n) => `L${pcOf(n)}`), ...rh.map((n) => `R${pcOf(n)}`)]);
   return { split, lo, hi, keys };
 }
 
@@ -55,4 +58,11 @@ export function wrongWords(spec, note, { names = new Map(), foreign = (pc) => St
     if (!spec.keys.has(`${z}${pc}`) && spec.keys.has(`${other}${pc}`)) return `${name} zagrane ${HAND[z]} ręką, a tu ma być ${HAND_TO[other]}.${rest}`;
   }
   return `${name} nie należy do ${chord || 'tego akordu'}.${rest}`;
+}
+
+/** [[note, 'L'|'R'], …] (a pattern's notes with their hand) → { lh, rh } without repeats. */
+export function handsOf(pairs = []) {
+  const lh = [...new Set(pairs.filter(([, h]) => h === 'L').map(([n]) => n))];
+  const rh = [...new Set(pairs.filter(([, h]) => h !== 'L').map(([n]) => n))];
+  return { lh, rh };
 }

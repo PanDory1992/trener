@@ -125,6 +125,18 @@ def main():
                 pg.locator(".jam-actions").get_by_role("button", name="■ Stop", exact=True).click()
                 pg.wait_for_timeout(300)
 
+            # --- 1.25: after Stop (never during), a few words on how you played with the band ----------------------
+            pg.locator(".jam-actions").get_by_role("button", name="Start", exact=True).click()
+            pg.wait_for_timeout(3000)
+            ok("nothing said while playing", pg.locator(".jam-after p").count() == 0)
+            for i in range(20):
+                user.hit(48 if i % 2 == 0 else 64, 70, 0.15)
+                time.sleep(0.25)
+            pg.locator(".jam-actions").get_by_role("button", name="■ Stop", exact=True).click()
+            pg.wait_for_timeout(400)
+            aft = pg.inner_text(".jam-after") if pg.locator(".jam-after").count() else ""
+            ok("after Stop: Po jamie", "Po jamie" in aft and pg.locator(".jam-after p").count() >= 1, aft.replace("\n", " | "))
+
             # --- 1.23: a style pack sets everything at once; Esc stops first and only a second Esc leaves --------------
             pg.select_option(".jam-pack", "manouche")
             pg.wait_for_timeout(300)

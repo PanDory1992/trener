@@ -929,6 +929,8 @@ body.compact .key-row, body.compact .voice-row { font-size: 14px; }
 .jam-chal { margin: 10px 0 0; font-size: 15px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 4px 14px; min-width: 0; }
 .jam-chal:empty { display: none; }
 .jam-chal b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.jam-after { margin: 10px 0 0; max-width: 80ch; }
+.jam-after p { margin: 2px 0; }
 .jam-chal .lap { color: var(--ink-3); }
 .jb-turn { display: inline-block; margin: 0 0 8px; padding: 3px 12px; border-radius: 999px; font: 700 15px var(--display); }
 .jb-turn.you { background: var(--good); color: #15122a; }

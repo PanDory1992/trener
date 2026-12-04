@@ -1,5 +1,6 @@
 // Koło tonacji: pick a key on the circle of fifths, then open its cards:
 // Gama, Akordy, Progresje, Akompaniament. Each card: Pokaż / Graj ze mną / Dlaczego / next doors.
+import { handsOf } from '../handzones.js';
 import * as bus from '../bus.js';
 import { getKey, setKey } from '../key.js';
 import * as store from '../store.js';
@@ -653,16 +654,18 @@ export function mount(stage, ctx) {
       const byBeat = new Map();
       for (const [b, what, d] of pat.ev) {
         const n = what === 'R' ? [root] : what === '5' ? [root + 7] : what === 'C' ? v : [v[Number(what.slice(1)) % v.length]];
+        const h = what === 'R' || what === '5' ? 'L' : 'R';
         if (!byBeat.has(b)) byBeat.set(b, []);
-        byBeat.get(b).push(...n);
+        byBeat.get(b).push(...n.map((x) => [x, h]));
       }
       const beats = [...byBeat.keys()].sort((a, b) => a - b);
       beats.forEach((b, j) => {
-        const notes = [...new Set(byBeat.get(b))];
+        const notes = [...new Set(byBeat.get(b).map(([x]) => x))];
+        const hands = handsOf(byBeat.get(b));
         const nextB = j + 1 < beats.length ? beats[j + 1] : pat.beats;
         // every step says what to play, so it can be read without lights
         const names = notes.map((x) => { const t = c.tones.find((tt) => tt.pc === ((x % 12) + 12) % 12); return t ? t.name : ''; });
-        steps.push({ notes, marks: chordMarks(c, notes, { sub: false, fn: meta.fn }), chord: c.name, label: j === 0 ? c.number : names.length > 2 ? c.name : names.join(' '), sub: j === 0 ? c.name : notes.length === 1 ? 'bas' : '', beats: nextB - b, vel: 56, exact: true, ...meta, change: j === 0 && meta.change });
+        steps.push({ notes, marks: chordMarks(c, notes, { sub: false, fn: meta.fn }), chord: c.name, label: j === 0 ? c.number : names.length > 2 ? c.name : names.join(' '), sub: j === 0 ? c.name : notes.length === 1 ? 'bas' : '', beats: nextB - b, vel: 56, ...hands, frame: { lh: [root, root + 7], rh: v }, ...meta, change: j === 0 && meta.change });
       });
     }
     useItem(`akomp|${pat.id}|${prog.id}`);

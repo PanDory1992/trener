@@ -18,6 +18,7 @@ import { setClick } from '../click.js';
 import { ROLE_TONE } from './kolo.js';
 import { fnOf, fnClass, fnColor } from '../colors.js';
 import { WindowTally, thirdPc } from '../feedback.js';
+import { afterJam } from '../detectors.js';
 
 export const id = 'jam';
 const TRAIL = 28;
@@ -94,6 +95,9 @@ export function mount(stage, ctx) {
   const dockDyn = el('span', { class: 'jam-dock-dyn' });   // style and tempo, rebuilt with the controls
   const board = el('div', { class: 'jam-board' });
   const chalBox = el('div', { class: 'jam-chal', 'aria-live': 'polite' });
+  // 1.25 (W-10): your notes on the band's grid while it plays; read by detectors.js after Stop, never during
+  const afterBox = el('div', { class: 'jam-after' });
+  let perf = [], perfOpen = new Map(), perfGrid = null;
   const chalSel = el('select', { 'aria-label': 'Wyzwanie', onchange: (e) => {
     st.chal = e.target.value; store.save(); chalReset(); renderChal();
     if (running && st.chal === 'qa') toast('Pytanie–odpowiedź zabrzmi od następnego okrążenia.');
@@ -112,7 +116,7 @@ export function mount(stage, ctx) {
     el('header', { class: 'mode-head' }, el('div', { class: 'mode-title' },
       el('h1', {}, 'Jam'),
       el('p', { class: 'mode-sub' }, 'Wybierz styl i akordy. Ja gram zespół, ty swoją partię. Nikt cię nie ocenia, po prostu grasz.'))),
-    quick, customBox, controlsWrap, board, chalBox,
+    quick, customBox, controlsWrap, board, chalBox, afterBox,
 
     below);
 
@@ -475,6 +479,7 @@ export function mount(stage, ctx) {
 
   async function start() {
     stop(true);
+    perf = []; perfOpen = new Map(); perfGrid = null; fill(afterBox);
     const token = runToken;
     const o = opts();
     manual = { key: false, tempo: false };
@@ -650,6 +655,7 @@ export function mount(stage, ctx) {
     startBtn.classList.remove('running');
     if (was) bus.stop();
     if (!silent && alive) idleBoard();
+    if (was && !silent && alive) showAfter();
   }
 
   function countChallenge(e) {
@@ -666,6 +672,27 @@ export function mount(stage, ctx) {
       tally.ctLaps.set(w.c.lap, l);
     }
     if (st.chal === 'ct') renderChal();
+  }
+
+  /** One of your notes placed on the band's grid (beats from the first lap, the lap's own tempo). */
+  function perfNote(e) {
+    const t = (typeof e.ts === 'number' && Math.abs(e.ts - bus.now()) < 5 ? e.ts : bus.now()) - (Number(store.data.settings.latencyMs) || 0) / 1000;
+    if (!e.on) {
+      const r = perfOpen.get(e.note);
+      if (r) { r.dur = (t - r.t) / r.beatSec; perfOpen.delete(e.note); }
+      return;
+    }
+    const w = where(t);
+    if (!w || perf.length > 4000) return;
+    const c = w.c;
+    const r = { b: c.barOffset * c.groove.beats + w.rel / c.tm.beat, dur: null, note: e.note, vel: e.vel, t, beatSec: c.tm.beat };
+    perf.push(r); perfOpen.set(e.note, r);
+    perfGrid = { beats: c.groove.beats, swing: c.groove.swing || 0, beatSec: c.tm.beat, pompe: c.groove.id === 'manouche' };
+  }
+  function showAfter() {
+    if (!perfGrid || perf.length < 12) { fill(afterBox); return; }
+    const lines = afterJam(perf, perfGrid);
+    fill(afterBox, lines.length ? [el('span', { class: 'fb-head' }, 'Po jamie'), ...lines.map((l) => el('p', {}, l))] : null);
   }
 
   // --- trail ---------------------------------------------------------------------------------------------------------
@@ -689,10 +716,11 @@ export function mount(stage, ctx) {
   return {
     onNote(e) {
       if (e.on) held.add(e.note); else held.delete(e.note);
-      if (!e.on) return;
+      if (!e.on) { if (running) perfNote(e); return; }
       played.push({ pc: e.note % 12, t: performance.now() / 1000 }); if (played.length > 300) played.shift();
       pushTrail(e); heard.push({ t: performance.now() / 1000, v: e.vel || 64 }); if (heard.length > 40) heard.shift();
       if (running) countChallenge(e);
+      if (running) perfNote(e);
     },
     pilotLabels: ['Start / Stop', 'Od nowa', 'Światła wł./wył.', 'Stop', 'Koniec'],
     onPilot(a) {

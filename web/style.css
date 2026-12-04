@@ -1544,3 +1544,25 @@ body.compact .th-form, body.compact .th-aform { grid-template-columns: repeat(2,
 body.scena .gstep b { font-size: 26px; }
 body.scena .gstep i, body.scena .gstep small { font-size: 16px; }
 body.scena .status, body.scena .pr-status, body.scena .status-wrap { font-size: 22px; }
+
+/* 1.27: Co gdzie jest, "nowe" in the menu */
+.nav-new { margin-left: auto; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: #f0a04b; color: #15122a; border-radius: 999px; padding: 1px 6px; }
+.nav-item.is-new .nav-lvl { display: none; }
+.st-news { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.st-news p { margin: 0; flex: 1 1 420px; }
+.mapa { max-width: 1050px; }
+.mp-sec { margin: 0 0 26px; }
+.mp-sec h2 { font-size: 17px; margin: 0 0 10px; color: var(--ink-2); }
+.mp-news { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.mp-news li { display: grid; grid-template-columns: 170px 1fr; gap: 12px; align-items: start; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.mp-news ul { margin: 0; padding-left: 18px; }
+.mp-news ul li { display: list-item; border: 0; padding: 2px 0; }
+.mp-news li .btn { justify-self: start; }
+.mp-group { margin: 0 0 14px; }
+.mp-group h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); margin: 0 0 4px; }
+.mp-row { display: grid; grid-template-columns: 190px 1fr; gap: 12px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.mp-go { background: none; border: none; padding: 0; text-align: left; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; }
+.mp-go:hover { text-decoration: underline; }
+.mp-go.is-new::after { content: 'nowe'; margin-left: 6px; font-size: 10px; font-weight: 700; text-transform: uppercase; background: #f0a04b; color: #15122a; border-radius: 999px; padding: 1px 6px; vertical-align: 2px; }
+.mp-row span, .mp-news span { color: var(--ink-2); font-size: 14px; }
+@media (max-width: 700px) { .mp-news li, .mp-row { grid-template-columns: 1fr; gap: 2px; } }

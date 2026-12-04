@@ -11,7 +11,32 @@ import { COMPS, COMP } from './competencies.js';
 export const LEVEL_WORDS = ['', 'zaczynasz', 'z pomocą', 'sam', 'z zespołem', 'w różnych tonacjach'];
 const PLAY_CTX = new Set(['band', 'jam', 'song', 'free']);
 
-export function emptyModel() { return { v: 1, ev: {}, free: [], freeDone: {}, imported: false }; }
+export function emptyModel() { return { v: 2, ev: {}, free: [], freeDone: {}, busy: {}, imported: false }; }
+
+/**
+ * 1.27: times when you played inside an exercise, with the band or with "Graj ze mną" (busy[day] = [[t0, t1], ...],
+ * seconds since 1970, gaps up to 15 s merged). Free-play analysis skips them, so the same notes do not count twice.
+ */
+export function markBusy(model, day, t) {
+  const b = model.busy || (model.busy = {});
+  for (const d of Object.keys(b)) if (d < day && Object.keys(b).length > 2) delete b[d];
+  const w = b[day] || (b[day] = []);
+  const last = w[w.length - 1];
+  if (last && t - last[1] <= 15) last[1] = Math.max(last[1], t);
+  else w.push([t, t]);
+  if (w.length > 400) w.splice(0, w.length - 400);
+}
+export const isBusy = (model, day, t0, t1, pad = 3) => ((model.busy || {})[day] || []).some(([a, b]) => t0 <= b + pad && t1 >= a - pad);
+
+/** Models from 1.26 counted exercises as free play: forget that once and start clean from now. */
+export function migrate(model, day, nowSec) {
+  if ((model.v || 1) >= 2) return model;
+  dropFreePlay(model);
+  model.freeDone = { ...(model.freeDone || {}), [day]: nowSec };
+  model.busy = model.busy || {};
+  model.v = 2;
+  return model;
+}
 
 const daysBetween = (a, b) => Math.round((new Date(`${b}T12:00`) - new Date(`${a}T12:00`)) / 86400000);
 
@@ -200,8 +225,9 @@ export function addFreePlay(model, day, phrases = []) {
   let n = 0;
   for (const ph of phrases) {
     if (!(ph.start > done)) continue;
-    const r = readPhrase(ph);
     model.freeDone[day] = Math.max(model.freeDone[day] || 0, ph.start);
+    if (isBusy(model, day, ph.start, ph.start + (ph.dur || 0))) continue;   // played inside an exercise: already counted there
+    const r = readPhrase(ph);
     if (!r) continue;
     n++;
     for (const c of r.comps) addEvidence(model, { comps: [c.id], ok: c.ok, ctx: 'free', axis: 'M', day });

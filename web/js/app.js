@@ -37,8 +37,10 @@ import { measureLatency } from './modes/common.js';
 import { coldTrend } from './drill.js';
 import { mount as startMount, mountUmiem, RESUMABLE } from './modes/start.js';
 import { dropFreePlay } from './learner.js';
+import * as mapa from './modes/mapa.js';
+import { NEW_IN } from './modes/mapa.js';
 
-const ENGINES = { start: { mount: startMount }, umiem: { mount: mountUmiem }, echo, dynamika, akordy, docelowe, ucho, aksak, improv, fiszki, wolne, kolo, jam, piosenki, palce, nuty, progresje, teoria };
+const ENGINES = { start: { mount: startMount }, umiem: { mount: mountUmiem }, mapa, echo, dynamika, akordy, docelowe, ucho, aksak, improv, fiszki, wolne, kolo, jam, piosenki, palce, nuty, progresje, teoria };
 const MAIN = ['kolo', 'teoria', 'progresje', 'piosenki', 'jam'];
 const NAV = ['palce', 'echo', 'dynamika', 'akordy', 'docelowe', 'ucho', 'aksak', 'improv', 'fiszki'];
 // 1.26 (W-26): the menu by what you want to do: play, understand, practise, listen
@@ -67,7 +69,8 @@ let instance = null;
 let plan = null;          // today's planned blocks
 let run = null;           // running plan session
 let lastNoteAt = 0;
-let playSec = 0;            // 1.26 (W-24): playing time since the last body check
+let playSec = 0;
+const FREE_VIEWS = new Set(['start', 'umiem', 'nowe', 'wolne', 'home', 'help', 'settings']);   // here playing is free playing            // 1.26 (W-24): playing time since the last body check
 let lastEndAt = 0;           // the last Esc / C60 (a second one within 2 s leaves the mode)
 let insight = null;
 let weekRep = null;              // /api/week: dynamics this week vs the last one
@@ -104,6 +107,7 @@ function layout() {
         el('div', { class: 'nav-sep' }),
         navItem('home', 'Plan dnia', 'var(--c-plan)')),
       el('div', { class: 'rail-foot' },
+        navItem('mapa', 'Co gdzie jest', 'var(--ink-3)'),
         navItem('help', 'Jak to działa', 'var(--ink-3)'),
         navItem('settings', 'Ustawienia', 'var(--ink-3)'))),
     el('main', { class: 'main' },
@@ -204,8 +208,9 @@ async function showPhone() {
 
 function navItem(id, label, color, extra = '') {
   const lvl = MODE_IDS.includes(id) ? store.mode(id).level.toFixed(1) : '';
-  return el('button', { class: `nav-item ${extra} ${view === id ? 'active' : ''}`, 'data-view': id, style: { '--c': color }, onclick: () => go(id) },
-    el('span', { class: 'swatch' }), el('span', { class: 'nav-label' }, label), lvl ? el('span', { class: 'nav-lvl' }, lvl) : null);
+  const fresh = NEW_IN.includes(id) && !(store.data.settings.seenNew || {})[id];   // 1.27: "nowe" until opened once
+  return el('button', { class: `nav-item ${extra} ${view === id ? 'active' : ''} ${fresh ? 'is-new' : ''}`, 'data-view': id, style: { '--c': color }, onclick: () => go(id) },
+    el('span', { class: 'swatch' }), el('span', { class: 'nav-label' }, label), lvl ? el('span', { class: 'nav-lvl' }, lvl) : null, fresh ? el('span', { class: 'nav-new' }, 'nowe') : null);
 }
 
 function refreshNav() {
@@ -228,6 +233,10 @@ function go(id, ctxExtra = {}) {
   setDock(null);
   view = id;
   document.body.dataset.view = id;
+  if (NEW_IN.includes(id)) {   // opened once: the "nowe" mark goes
+    const seen = store.data.settings.seenNew || (store.data.settings.seenNew = {});
+    if (!seen[id]) { seen[id] = true; store.save(); document.querySelectorAll(`.nav-item[data-view="${id}"]`).forEach((n) => { n.classList.remove('is-new'); n.querySelector('.nav-new')?.remove(); }); }
+  }
   if (RESUMABLE.includes(id)) { const m = store.data.modes.start || (store.data.modes.start = {}); if (!m.last || m.last.view !== id) { m.last = { view: id, at: Date.now() }; store.save(); } }
   menu(false);
   const vt = document.getElementById('viewtitle');
@@ -653,6 +662,7 @@ function onBus(e) {
         day.notes = (day.notes || 0) + 1;
         lastNoteAt = now;
         if (day.notes % 25 === 0) store.save();
+        if (!FREE_VIEWS.has(view)) store.busyNote(now / 1000);   // 1.27: notes in a mode are not free playing
         updateTodayPill();
       } else keyboard.release(e.note, 'you');
       instance && instance.onNote && instance.onNote(e);

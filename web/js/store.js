@@ -3,10 +3,11 @@ import { api, getJSON, saveData } from './bus.js';
 import { nextLevel, prefs } from './music.js';
 import { applyScores, axesOf } from './drill.js';
 import { setClick } from './click.js';
-import { emptyModel, addEvidence, importHistory, modeTags, modeAxis } from './learner.js';
+import { emptyModel, addEvidence, importHistory, modeTags, modeAxis, migrate, markBusy } from './learner.js';
 
 export const MODES = {
   start: { title: 'Wróć do muzyki', long: 'Wróć do muzyki', color: 'var(--c-plan)', blurb: 'Wejścia w muzykę, propozycje i to, co do powtórki.' },
+  mapa: { title: 'Co gdzie jest', long: 'Co gdzie jest', color: 'var(--ink-3)', blurb: 'Co nowego i co jest w całym Trenerze.' },
   umiem: { title: 'Co już umiem', long: 'Co już umiem zagrać', color: 'var(--c-plan)', blurb: 'Zdania o tym, co już grasz.' },
   kolo: { title: 'Koło tonacji', long: 'Koło tonacji', color: 'var(--c-kolo)', blurb: 'Gamy, akordy i ich przewroty w każdej tonacji, pokazane na klawiszach.' },
   teoria: { title: 'Teoria', long: 'Teoria w ośmiu myślach', color: 'var(--c-teoria)', blurb: 'Numery, akord, tonacja, ruch, układ, dźwięki nad akordem, rytm i akompaniament: każda myśl z laboratorium.' },
@@ -161,7 +162,13 @@ export function learner() {
   let m = data.modes.learner;
   if (!m || !m.ev) m = data.modes.learner = emptyModel();
   if (!m.imported) importHistory(m, data, today());
+  migrate(m, today(), Date.now() / 1000);
   return m;
+}
+/** 1.27: a note played inside an exercise (not free playing): remembered so free-play analysis skips it. */
+let busySaved = 0;
+export function busyNote(t = Date.now() / 1000) {
+  try { markBusy(learner(), today(), t); if (t - busySaved > 20) { busySaved = t; save(); } } catch (err) { console.error(err); }
 }
 /** One piece of evidence (see learner.addEvidence); quiet, saved with the next save. */
 export function learn(ev) {

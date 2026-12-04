@@ -98,3 +98,18 @@ test('style phrases, ear games, intro and ending recipes', () => {
   const C = ALL_KEYS.find((k) => k.mode === 'major' && k.tonicPc === 0);
   for (const id of ['wstep', 'jazzWstep', 'vampKoniec']) assert.ok(runRecipe(RECIPES.find((r) => r.id === id), C).length >= 3, id);
 });
+
+test('1.27: free play skips the minutes spent in exercises; 1.26 models start clean once', async () => {
+  const { markBusy, isBusy, migrate } = await import('../web/js/learner.js');
+  const m = emptyModel();
+  const notes = [];
+  for (let i = 0; i < 16; i++) notes.push([48 + (i % 5), i * 0.5, 0.4, 70]);
+  markBusy(m, '2026-12-04', 1000); markBusy(m, '2026-12-04', 1010); markBusy(m, '2026-12-04', 1040);
+  assert.deepEqual(m.busy['2026-12-04'], [[1000, 1010], [1040, 1040]]);
+  assert.ok(isBusy(m, '2026-12-04', 1005, 1013) && !isBusy(m, '2026-12-04', 1020, 1030));
+  assert.equal(addFreePlay(m, '2026-12-04', [{ start: 1002, dur: 8, notes }]), 0);     // inside an exercise
+  assert.equal(addFreePlay(m, '2026-12-04', [{ start: 1100, dur: 8, notes }]), 1);     // free
+  const old = { v: 1, ev: { R1: { n: 3, ok: 3, solo: 3, ctx: { free: 3 }, keys: {}, axes: {} } }, free: [{}], freeDone: {}, imported: true };
+  migrate(old, '2026-12-04', 5000);
+  assert.ok(old.v === 2 && !old.free.length && !old.ev.R1.ctx.free && old.freeDone['2026-12-04'] === 5000);
+});

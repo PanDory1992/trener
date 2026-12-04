@@ -8,7 +8,7 @@ import { el, fill, toast } from '../ui.js';
 import { STYLE_PACKS } from '../style-packs.js';
 import { suggestions, canPlay, addFreePlay, dueList, level, LEVEL_WORDS } from '../learner.js';
 import { COMPS, DOMAINS } from '../competencies.js';
-import { reviewList, openFor } from '../suggest.js';
+import { reviewBar, dailyReviews, allReviews } from '../reviewbar.js';
 import { dueCells } from '../cells.js';
 import { dueCards } from '../music.js';
 import { MODES } from '../store.js';
@@ -30,11 +30,13 @@ export function mount(stage, ctx) {
   const freeBox = el('div', { class: 'st-free' });
 
   // W-17: everything due today, from every corner of Trener
-  const reviews = reviewList(store.data.mastery || {}, { today, songs: store.data.songs || [] }).slice(0, 6)
-    .map((r) => { const o = openFor(r.info, { review: true }); return { title: r.title, go: o ? [o.view, o.preset] : ['kolo', null] }; });
+  // 1.29: the one place for reviews; at most 5 a day, the oldest first, the rest waits
+  const walker = reviewBar({ itemId: () => null, go: (v, x) => ctx.go && ctx.go(v, x || {}), rerender: () => ctx.go && ctx.go('start'), way: () => 'tempo' });
+  const revToday = dailyReviews();
+  const revWaiting = allReviews().length - revToday.length;
   const album = ((store.data.modes.progresje || {}).album) || {};
   const debts = Object.entries(store.data.modes || {}).filter(([id, r]) => DEBT_NAME[id] && r && Array.isArray(r.debts) && r.debts.length).map(([id]) => ({ mode: id, title: DEBT_NAME[id] }));
-  const due = dueList({ reviews, cells: dueCells(album, today).length, cards: dueCards(store.data.cards || [], today).length, debts });
+  const due = dueList({ reviews: [], cells: dueCells(album, today).length, cards: dueCards(store.data.cards || [], today).length, debts });
 
   const sug = suggestions(model, { today });
   const mine = ((store.data.modes.jam || {}).saved || []).slice(0, 6);
@@ -54,9 +56,11 @@ export function mount(stage, ctx) {
           mine.map((s, i) => el('button', { class: 'st-door mine', onclick: () => ctx.go && ctx.go('jam', { preset: { saved: i } }) }, el('b', {}, s.name), el('span', {}, 'Twoje'))))),
       sug.length ? el('section', { class: 'st-sec' }, el('h2', {}, 'Może teraz'),
         el('div', { class: 'st-sug' }, sug.map((x) => goBtn(ctx, x.text, x.go, `btn st-sug-${x.kind}`)))) : null,
-      due.length ? el('section', { class: 'st-sec' }, el('h2', {}, `Do powtórki dziś (${due.length})`),
-        el('div', { class: 'st-due' }, due.slice(0, 4).map((d) => goBtn(ctx, d.text, d.go, 'btn small'))),
-        due.length > 4 ? el('p', { class: 'muted' }, `I jeszcze ${due.length - 4}. Wszystko w Planie dnia.`) : null) : null,
+      revToday.length || due.length ? el('section', { class: 'st-sec st-due-sec' }, el('h2', {}, 'Do powtórki dziś'),
+        revToday.length ? el('p', {}, el('button', { class: 'btn primary p2-due', title: revToday.map((x) => x.prompt).join('\n'), onclick: () => walker.start(revToday) }, `Zagraj powtórki (${revToday.length})`),
+          el('span', { class: 'muted' }, ' po jednym przejściu bez świateł: ', revToday.map((x) => x.title).join(', '), '.')) : null,
+        revWaiting > 0 ? el('p', { class: 'muted' }, `Najwyżej 5 powtórek dziennie. ${revWaiting} czeka na kolejne dni, najdawniejsze pójdą pierwsze.`) : null,
+        due.length ? el('div', { class: 'st-due' }, due.map((d) => goBtn(ctx, d.text, d.go, 'btn small'))) : null) : null,
       el('section', { class: 'st-sec' }, freeBox),
       el('p', {}, el('button', { class: 'btn ghost', onclick: () => ctx.go && ctx.go('umiem') }, 'Co już umiem zagrać →'))));
 

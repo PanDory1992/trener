@@ -22,24 +22,12 @@ export function mount(stage, ctx) {
   M.bind(store.data);
   // "umiem" from the Koło and Piosenki comes back here too: one pass without lights after 1, 2, 4, 7, 15, 30 days
   const reviews = reviewBar({ itemId: () => null, go: (v, x) => ctx.go && ctx.go(v, x), rerender: () => list(), way: () => 'tempo' });
+  // 1.29: the reviews from Koło, Progresje and Piosenki are played from Wróć do muzyki (one place, at most 5 a day)
   function umiemSection() {
-    const t = store.today();
     const due = reviews.due();
-    const songs = allSongs();
-    const later = M.upcomingReviews(t).map((x) => ({ ...x, info: parseItem(x.id, { songs }) })).filter((x) => x.info).slice(0, 8);
-    if (!due.length && !later.length) return null;
-    const when = (d) => { const n = M.daysBetween(t, d); return n === 1 ? 'jutro' : `za ${n} ${plural(n, 'dzień', 'dni', 'dni')}`; };
     return el('section', { class: 'p2-rev' },
-      el('h2', {}, `Z Koła i Piosenek: do powtórki ${due.length}`),
-      due.length ? el('div', { class: 'actions' }, el('button', { class: 'btn primary', onclick: () => reviews.start(due) }, `Zagraj powtórki (${due.length})`)) : el('p', { class: 'muted' }, 'Na dziś nic. Następne niżej.'),
-      due.map((x, k) => el('div', { class: 'p2-rev-row' },
-        el('span', { class: 'rv-title' }, x.prompt, el('small', {}, x.lapsed ? 'Ostatnio się posypało. Jedno czyste przejście przywraca „umiem”.' : 'Jedno przejście W tempie bez świateł albo „Bez świateł”.')),
-        el('span', { class: 'rv-due' }, 'dziś'),
-        el('button', { class: 'btn tiny', onclick: () => reviews.start(due.slice(k).concat(due.slice(0, k))) }, 'Zagraj'))),
-      later.length ? el('p', { class: 'muted' }, 'Następne:') : null,
-      later.map((x) => el('div', { class: 'p2-rev-row' },
-        el('span', { class: 'rv-title' }, itemTitle(x.info), el('small', {}, playPrompt(x.info))),
-        el('span', { class: 'rv-due' }, when(x.due)), el('span'))));
+      el('p', {}, due.length ? `Powtórki z Koła, Progresji i Piosenek na dziś: ${due.length}. ` : 'Powtórki z Koła, Progresji i Piosenek: na dziś nic. ',
+        el('button', { class: 'btn small', onclick: () => ctx.go && ctx.go('start') }, 'Wróć do muzyki →')));
   }
 
   function list() {

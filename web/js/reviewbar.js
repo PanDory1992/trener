@@ -6,11 +6,17 @@ import * as M from './mastery.js';
 import { el } from './ui.js';
 import { STARTERS } from './songs.js';
 import {
-  parseItem, playPrompt, openFor, reviewList, startWalk, walk, walkCurrent, walkResult, walkNext, walkStop, walkSummary,
+  parseItem, playPrompt, openFor, reviewList, capDaily, startWalk, walk, walkCurrent, walkResult, walkNext, walkStop, walkSummary,
 } from './suggest.js';
 
 export const allSongs = () => [...(store.data.songs || []), ...STARTERS];
 let walkEnd = null;      // summary after the last review (shown once)
+
+/** 1.29: today's reviews, at most DAILY_REVIEWS (minus those already played today); { list, waiting } */
+export function dailyReviews() {
+  return capDaily(allReviews(), (store.data.days[store.today()] || {}).reviews);
+}
+export const allReviews = () => reviewList(store.data.mastery || {}, { today: store.today(), songs: allSongs() });
 
 /**
  * page: { itemId() → id of the thing on the card, go(view, extra), rerender(), way() → 'tempo'|'dark' }
@@ -31,9 +37,9 @@ export function reviewBar(page) {
     else { walkEnd = { ...walkSummary(), day: store.today() }; page.rerender(); }
   }
   function start(list) { walkEnd = null; const first = startWalk(list.map((x) => x.id)); if (first) open(first); }
-  function note(id, rv) { if (!rv) return; walkResult(id, rv.ok); lastReview = { id, ...rv }; }
+  function note(id, rv) { if (!rv) return; walkResult(id, rv.ok); const d = store.dayRec(); d.reviews = (d.reviews || 0) + 1; lastReview = { id, ...rv }; }
   const reviewingNow = () => { const id = page.itemId(); return !!id && walkCurrent() === id && M.isDue(M.get(id), store.today()); };
-  const due = () => reviewList(store.data.mastery || {}, { today: store.today(), songs: allSongs() });
+  const due = () => dailyReviews();
 
   function banner() {
     const id = page.itemId();

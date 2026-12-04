@@ -47,7 +47,7 @@ def main():
             pg.goto("http://127.0.0.1:47810/")
             pg.wait_for_timeout(1500)
             pg.keyboard.press("l")
-            pg.click("nav >> text=Nuty docelowe")
+            pg.click(".nav-item[data-view=cwicz]"); pg.wait_for_timeout(300); pg.click(".cw-tile[data-view=docelowe]")
             pg.wait_for_timeout(400)
             pg.get_by_role("button", name="Start", exact=True).click()
             reached = None

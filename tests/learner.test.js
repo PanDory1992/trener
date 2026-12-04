@@ -130,3 +130,13 @@ test('1.28: every competency can get evidence or is never suggested; the pedal c
   addEvidence(m, { comps: ['T5'], ok: true, ctx: 'free' });
   assert.ok(level(m, 'T5') >= 1);
 });
+
+test('1.29: at most 5 reviews a day, the oldest first; the played ones count', async () => {
+  const { capDaily, DAILY_REVIEWS } = await import('../web/js/suggest.js');
+  const list = Array.from({ length: 24 }, (_, i) => ({ id: i }));
+  assert.equal(DAILY_REVIEWS, 5);
+  assert.deepEqual(capDaily(list).map((x) => x.id), [0, 1, 2, 3, 4]);
+  assert.equal(capDaily(list, 3).length, 2);
+  assert.equal(capDaily(list, 9).length, 0);
+  assert.equal(capDaily(list.slice(0, 2)).length, 2);
+});

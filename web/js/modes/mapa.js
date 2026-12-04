@@ -19,7 +19,7 @@ import { LH, RH } from '../improv.js';
 import { BANK } from '../progbank.js';
 
 /** Where the news is: menu ids that get a "nowe" mark until opened. */
-export const NEW_IN = ['start', 'umiem', 'mapa', 'progresje', 'jam', 'echo', 'settings', 'home', 'help'];
+export const NEW_IN = ['cwicz', 'start', 'umiem', 'mapa', 'progresje', 'jam', 'echo', 'settings', 'home', 'help'];
 
 /** What changed on 4.12 (versions 1.23–1.27), by place. [where (menu id), what, preset?] */
 export const NEWS = [
@@ -38,6 +38,8 @@ export const NEWS = [
   ['home', 'Plan dnia to teraz Dziennik: co grałeś i jak idzie. Gotowa sesja ćwiczeń jest zwinięta, otwierasz ją, gdy chcesz plan.'],
   ['help', 'Jak to działa: tematy w tych samych grupach co menu (Na start, Graj, Zrozum, Ćwicz i słuchaj, Inne).'],
   ['piosenki', 'Piosenki bez ustawiania głosu; −½ / +½ dalej przenosi tonację. Strefy rąk w Graj ze mną.'],
+  ['cwicz', 'Ćwiczenia: jedna pozycja w menu z kafelkami (Palce, Echo, Echo dynamiki, Siłownia, Nuty docelowe, Aksak, Improwizacja, Fiszki). Menu ma 14 pozycji zamiast 22.'],
+  ['start', 'Wszystkie powtórki w jednym miejscu: Wróć do muzyki → Zagraj powtórki. Najwyżej 5 dziennie, najdawniejsze pierwsze. Kostki już nie ma.'],
   ['start', 'Strony do czytania (start, Co gdzie jest, pomoc, ustawienia, Dziennik) mają więcej miejsca: klawiatura na dole jest niższa.'],
 ];
 
@@ -69,7 +71,7 @@ function sections(c) {
       ['teoria', 'Teoria', `${c.topics} myśli, każda z laboratorium i zadaniem „Zagraj”.`],
       ['kolo', 'Koło tonacji', 'Gama, akordy i akompaniament w każdej tonacji, z Graj ze mną.'],
     ]],
-    ['Ćwicz', [
+    ['Ćwicz (w menu: Ćwiczenia)', [
       ['palce', 'Palce', 'Rozgrzewka i palcowanie.'],
       ['echo', 'Echo', `Powtórz motyw; frazy ${c.phrases} stylów.`],
       ['dynamika', 'Echo dynamiki', 'Siła i długość dźwięku.'],

@@ -64,7 +64,7 @@ def main():
             pg.goto("http://127.0.0.1:47810/")
             pg.wait_for_timeout(1500)
             ok("nav group: Ćwicz (1.26)", pg.locator(".nav-group", has_text="Ćwicz").count() == 1)
-            pg.click("nav >> text=Palce")
+            pg.click(".nav-item[data-view=cwicz]"); pg.wait_for_timeout(300); pg.click(".cw-tile[data-view=palce]")
             pg.wait_for_timeout(500)
             mark = pg.evaluate("document.querySelector(\".key[data-note='64'] .key-mark\").innerText")
             ok("finger numbers on the keys (E = 3)", mark.startswith("3"), repr(mark))
@@ -184,11 +184,11 @@ def main():
             ok("contrary two octaves counted", r.get("stage") == 1, str(r))
             pg.screenshot(path=str(shots / "p4-contra.png"))
 
-            # --- 6. a Palce item in today's reviews: Koło → Do powtórki → Palce, one pass without lights -----------
-            pg.click("nav >> text=Koło")
+            # --- 6. a Palce item in today's reviews: Wróć do muzyki → Zagraj powtórki → Palce, one pass without lights -----------
+            pg.click(".nav-item[data-view=start]")
             pg.wait_for_timeout(800)
             due = pg.locator(".p2-due")
-            ok("Koło counts the Palce review", due.count() == 1 and "1" in due.inner_text(), due.inner_text() if due.count() else "none")
+            ok("Wróć do muzyki counts the Palce review", due.count() == 1 and "(1)" in due.inner_text(), due.inner_text() if due.count() else "none")
             due.click()
             pg.wait_for_timeout(800)
             ban = pg.inner_text(".palce-card .p2-review") if pg.locator(".palce-card .p2-review").count() else ""
@@ -222,7 +222,7 @@ def main():
             ph.wait_for_timeout(1200)
             ph.evaluate("document.querySelector('.menu-btn').click()")
             ph.wait_for_timeout(300)
-            ph.click("nav >> text=Palce")
+            ph.click(".nav-item[data-view=cwicz]"); ph.wait_for_timeout(300); ph.click(".cw-tile[data-view=palce]")
             ph.wait_for_timeout(600)
             ph.screenshot(path=str(shots / "p5-phone.png"))
             b.close()

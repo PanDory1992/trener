@@ -30,24 +30,26 @@ import { setClick, clickEvents, CLICK_CH, PADS } from './click.js';
 import { clickPatternSelect } from './modes/common.js';
 import { loopButton } from './loopui.js';
 import { toggleLoop, loopOn } from './loop.js';
-import { pickDice, hints, firstNewToday } from './suggest.js';
-import { reviewBar, allSongs } from './reviewbar.js';
+import { firstNewToday } from './suggest.js';
+import { allSongs } from './reviewbar.js';
 import { createPedalCoach, VERDICT_TEXT } from './pedalcoach.js';
 import { measureLatency } from './modes/common.js';
 import { coldTrend } from './drill.js';
 import { mount as startMount, mountUmiem, RESUMABLE } from './modes/start.js';
 import { dropFreePlay } from './learner.js';
 import * as mapa from './modes/mapa.js';
+import * as cwicz from './modes/cwicz.js';
+import { DRILLS } from './modes/cwicz.js';
 import { NEW_IN } from './modes/mapa.js';
 
-const ENGINES = { start: { mount: startMount }, umiem: { mount: mountUmiem }, mapa, echo, dynamika, akordy, docelowe, ucho, aksak, improv, fiszki, wolne, kolo, jam, piosenki, palce, nuty, progresje, teoria };
+const ENGINES = { start: { mount: startMount }, umiem: { mount: mountUmiem }, mapa, cwicz, echo, dynamika, akordy, docelowe, ucho, aksak, improv, fiszki, wolne, kolo, jam, piosenki, palce, nuty, progresje, teoria };
 const MAIN = ['kolo', 'teoria', 'progresje', 'piosenki', 'jam'];
 const NAV = ['palce', 'echo', 'dynamika', 'akordy', 'docelowe', 'ucho', 'aksak', 'improv', 'fiszki'];
 // 1.26 (W-26): the menu by what you want to do: play, understand, practise, listen
 const NAV_GROUPS = [
   ['Graj', ['piosenki', 'progresje', 'jam']],
   ['Zrozum', ['teoria', 'kolo', 'umiem']],
-  ['Ćwicz', ['palce', 'echo', 'dynamika', 'akordy', 'docelowe', 'aksak', 'improv', 'fiszki']],
+  ['Ćwicz', ['cwicz']],   // 1.29: one page with tiles instead of 8 entries
   ['Słuch', ['ucho']],
 ];
 const ZOOM = { kolo: [36, 84], jam: [36, 84], piosenki: [36, 84], palce: [36, 84], progresje: [36, 84], teoria: [33, 86] };
@@ -70,8 +72,8 @@ let plan = null;          // today's planned blocks
 let run = null;           // running plan session
 let lastNoteAt = 0;
 let playSec = 0;
-const READING = new Set(['start', 'umiem', 'mapa', 'help', 'settings', 'home']);
-const FREE_VIEWS = new Set(['start', 'umiem', 'nowe', 'wolne', 'home', 'help', 'settings']);   // here playing is free playing            // 1.26 (W-24): playing time since the last body check
+const READING = new Set(['start', 'umiem', 'mapa', 'cwicz', 'help', 'settings', 'home']);
+const FREE_VIEWS = new Set(['start', 'umiem', 'cwicz', 'nowe', 'wolne', 'home', 'help', 'settings']);   // here playing is free playing            // 1.26 (W-24): playing time since the last body check
 let lastEndAt = 0;           // the last Esc / C60 (a second one within 2 s leaves the mode)
 let insight = null;
 let weekRep = null;              // /api/week: dynamics this week vs the last one
@@ -210,13 +212,14 @@ async function showPhone() {
 function navItem(id, label, color, extra = '') {
   const lvl = '';   // 1.28: no old exercise levels in the menu (they read like grades); levels stay on the exercise pages
   const fresh = NEW_IN.includes(id) && !(store.data.settings.seenNew || {})[id];   // 1.27: "nowe" until opened once
-  return el('button', { class: `nav-item ${extra} ${view === id ? 'active' : ''} ${fresh ? 'is-new' : ''}`, 'data-view': id, style: { '--c': color }, onclick: () => go(id) },
+  return el('button', { class: `nav-item ${extra} ${navOn(id) ? 'active' : ''} ${fresh ? 'is-new' : ''}`, 'data-view': id, style: { '--c': color }, onclick: () => go(id) },
     el('span', { class: 'swatch' }), el('span', { class: 'nav-label' }, label), lvl ? el('span', { class: 'nav-lvl' }, lvl) : null, fresh ? el('span', { class: 'nav-new' }, 'nowe') : null);
 }
 
+const navOn = (id) => id === view || (id === 'cwicz' && DRILLS.includes(view));
 function refreshNav() {
   for (const b of document.querySelectorAll('.nav-item')) {
-    b.classList.toggle('active', b.dataset.view === view);
+    b.classList.toggle('active', navOn(b.dataset.view));
     const id = b.dataset.view;
     const lv = b.querySelector('.nav-lvl');
     if (lv && MODE_IDS.includes(id)) lv.textContent = store.mode(id).level.toFixed(1);
@@ -311,7 +314,6 @@ function renderHome(stage) {
             el('select', { onchange: (e) => { store.data.settings.planMinutes = Number(e.target.value); store.save(); buildPlan(); go('home'); } },
               [20, 30, 45].map((m) => el('option', { value: m, selected: m === store.data.settings.planMinutes }, `${m} min`))))))),
       el('section', { class: 'side' },
-        p2Panel(),
         el('div', { class: 'panel' },
           el('h2', {}, 'Fiszki'),
           el('p', { class: 'big-num' }, String(due)),
@@ -427,26 +429,7 @@ function pedalPanel() {
 }
 
 // --- Prio 2: Kostka, powtórki z Koła, podpowiedzi, "na koniec" ---------------------------------------------------
-const homeReviews = reviewBar({ itemId: () => null, go: (v, x) => go(v, x || {}), rerender: () => { if (view === 'home') go('home'); }, way: () => 'tempo' });
-function rollDice() {
-  const d = pickDice(store.data.mastery || {}, { exclude: store.mode('kolo').lastDice || null });
-  if (!d) { toast('Kostka nie ma z czego wybrać.'); return; }
-  store.mode('kolo').lastDice = d.id;
-  store.save();
-  go(d.open.view, { preset: { ...d.open.preset, why: d.why } });
-}
-function p2Panel() {
-  const due = homeReviews.due();
-  const hs = hints(store.data.mastery || {}, { today: store.today(), songs: allSongs() }).filter((h) => h.id !== 'due').slice(0, 2);
-  return el('div', { class: 'panel p2-home' },
-    el('h2', {}, 'Powtórki z Koła'),
-    el('p', { class: 'big-num' }, String(due.length)),
-    el('p', {}, due.length ? `${plural(due.length, 'rzecz czeka', 'rzeczy czekają', 'rzeczy czeka')} na jedno przejście bez świateł.` : 'Na dziś nic do powtórki.'),
-    el('div', { class: 'actions' },
-      due.length ? el('button', { class: 'btn small primary', onclick: () => homeReviews.start(due) }, 'Zagraj powtórki') : null,
-      el('button', { class: 'btn small', title: 'Słabe miejsce, coś w toku albo coś nowego obok na kole.', onclick: () => rollDice() }, 'Kostka')),
-    hs.length ? el('ul', { class: 'p2-hints' }, hs.map((h) => el('li', {}, h.text))) : null);
-}
+// 1.29: Kostka removed, reviews moved to Wróć do muzyki (one place for "what now")
 /** Once a day, near the end of a session: go back to the first new thing of today for a moment. */
 function maybeEndTip(trigger) {
   const today = store.today();

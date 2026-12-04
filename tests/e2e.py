@@ -256,7 +256,7 @@ def main():
 
                 # Echo: perfect copies should pass and raise the level
                 user.set("echo")
-                page.click("nav >> text=Echo")
+                page.click(".nav-item[data-view=cwicz]"); page.wait_for_timeout(300); page.click(".cw-tile[data-view=echo]")
                 page.get_by_role("button", name="Start", exact=True).click()
                 page.wait_for_selector(".result .chips", timeout=20000, state="attached")
                 page.wait_for_timeout(300)
@@ -269,7 +269,7 @@ def main():
 
                 # Dynamics
                 user.set("echo")
-                page.click("nav >> text=Echo dynamiki")
+                page.click(".nav-item[data-view=cwicz]"); page.wait_for_timeout(300); page.click(".cw-tile[data-view=dynamika]")
                 page.get_by_role("button", name="Start", exact=True).click()
                 page.wait_for_selector(".result .chips", timeout=25000, state="attached")
                 page.wait_for_timeout(300)
@@ -278,7 +278,7 @@ def main():
 
                 # Chords: listen → the fake user plays it back as a chord
                 user.set("chord")
-                page.click("nav >> text=Siłownia akordów")
+                page.click(".nav-item[data-view=cwicz]"); page.wait_for_timeout(300); page.click(".cw-tile[data-view=akordy]")
                 page.get_by_role("button", name="Start", exact=True).click()
                 page.wait_for_timeout(400)
                 page.get_by_role("button", name="Posłuchaj", exact=True).click()
@@ -297,7 +297,7 @@ def main():
 
                 # Aksak: mirror the bass
                 user.set("mirror")
-                page.click("nav >> text=Aksak")
+                page.click(".nav-item[data-view=cwicz]"); page.wait_for_timeout(300); page.click(".cw-tile[data-view=aksak]")
                 page.get_by_role("button", name="Start", exact=True).click()
                 page.wait_for_timeout(9000)
                 page.screenshot(path=str(shots / "06-aksak-live.png"))
@@ -306,7 +306,7 @@ def main():
                 print("aksak:", page.inner_text(".result"))
 
                 # Target notes: mirror the left hand two octaves up (chord tones on the beat)
-                page.click("nav >> text=Nuty docelowe")
+                page.click(".nav-item[data-view=cwicz]"); page.wait_for_timeout(300); page.click(".cw-tile[data-view=docelowe]")
                 page.get_by_role("button", name="Start", exact=True).click()
                 page.wait_for_timeout(14000)
                 page.screenshot(path=str(shots / "08-docelowe-live.png"))
@@ -315,7 +315,7 @@ def main():
 
                 # Cards
                 user.set("echo")
-                page.click("nav >> text=Fiszki")
+                page.click(".nav-item[data-view=cwicz]"); page.wait_for_timeout(300); page.click(".cw-tile[data-view=fiszki]")
                 page.wait_for_timeout(500)
                 page.screenshot(path=str(shots / "19-fiszki.png"))
                 page.get_by_role("button", name="Powtórz teraz", exact=True).click()

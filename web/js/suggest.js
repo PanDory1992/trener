@@ -366,6 +366,12 @@ export function reviewList(mastery = {}, { today, songs = null } = {}) {
     .map(({ id, r, info }) => ({ id, info, title: itemTitle(info), prompt: playPrompt(info), due: dueOf(r), lapsed: r.stage < 3 }));
 }
 
+/** 1.29: at most this many reviews a day; the oldest due come first, the rest waits for the next days. */
+export const DAILY_REVIEWS = 5;
+export function capDaily(list, doneToday = 0, max = DAILY_REVIEWS) {
+  return list.slice(0, Math.max(0, max - (Number(doneToday) || 0)));
+}
+
 // --- the walk through today's reviews (one at a time) -------------------------------------------------------------
 export const walk = { ids: [], i: 0, results: {}, active: false };
 export function startWalk(ids) { walk.ids = [...ids]; walk.i = 0; walk.results = {}; walk.active = ids.length > 0; return walk.ids[0] || null; }

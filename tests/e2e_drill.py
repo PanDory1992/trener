@@ -89,7 +89,7 @@ def main():
 
             # --- Echo ----------------------------------------------------------------------------------------
             user.set("echo")
-            pg.click("nav >> text=Echo")
+            pg.click(".nav-item[data-view=cwicz]"); pg.wait_for_timeout(300); pg.click(".cw-tile[data-view=echo]")
             pg.wait_for_timeout(400)
             lad = pg.inner_text(".drill-ladder")
             ok("echo ladder from the old level 3", "TERAZ" in lad.upper() and "3 sąsiednie dźwięki" in lad and "poziom 3,0" in lad and "seria 0/10" in lad, lad.replace("\n", " | "))
@@ -141,7 +141,7 @@ def main():
 
             # --- Echo dynamiki ------------------------------------------------------------------------------
             user.set("echo")
-            pg.click("nav >> text=Echo dynamiki")
+            pg.click(".nav-item[data-view=cwicz]"); pg.wait_for_timeout(300); pg.click(".cw-tile[data-view=dynamika]")
             pg.get_by_role("button", name="Start", exact=True).click()
             pg.wait_for_selector(".dyn-live svg", timeout=5000)
             ok("dynamics: live chart while you play", pg.locator(".dyn-live svg .curve-want").count() == 0)
@@ -165,7 +165,7 @@ def main():
 
             # --- Siłownia: ten chords (each heard first) → the series summary ------------------------------
             user.set("chord")
-            pg.click("nav >> text=Siłownia akordów")
+            pg.click(".nav-item[data-view=cwicz]"); pg.wait_for_timeout(300); pg.click(".cw-tile[data-view=akordy]")
             pg.get_by_role("button", name="Start", exact=True).click()
             pg.wait_for_timeout(400)
             ok("chords: a real progression by default", pg.locator(".prog-about").count() == 1 and " z " in pg.inner_text(".prog-name"), pg.inner_text(".chord-board").replace("\n", " | "))
@@ -196,7 +196,7 @@ def main():
             user.set("off")
 
             # --- Nuty docelowe: chord tones on the keys -------------------------------------------------------
-            pg.click("nav >> text=Nuty docelowe")
+            pg.click(".nav-item[data-view=cwicz]"); pg.wait_for_timeout(300); pg.click(".cw-tile[data-view=docelowe]")
             pg.locator(".drill-opts input[type=checkbox]").check()
             pg.get_by_role("button", name="Start", exact=True).click()
             pg.wait_for_timeout(5000)
@@ -207,7 +207,7 @@ def main():
 
             # --- Aksak: mirror the bass; the drift chart ------------------------------------------------------
             user.set("mirror")
-            pg.click("nav >> text=Aksak")
+            pg.click(".nav-item[data-view=cwicz]"); pg.wait_for_timeout(300); pg.click(".cw-tile[data-view=aksak]")
             pg.get_by_role("button", name="Start", exact=True).click()
             pg.wait_for_selector(".result .chips", timeout=30000, state="attached")
             ok("aksak: drift chart", pg.locator(".drift svg").count() == 1)

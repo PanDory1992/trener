@@ -123,33 +123,14 @@ def main():
                 beat[0] = 60 / v
                 pg.wait_for_timeout(150)
 
-            # --- 1. Koło: bar with Kostka, Do powtórki, a hint ----------------------------------------------------
+            # --- 1. 1.29: reviews in one place (Wróć do muzyki); Koło only links there, no Kostka --------------------
             bar = pg.inner_text(".p2-bar")
-            ok("Koło shows Kostka and 'Do powtórki: 1' (the removed card is ignored)", "Kostka" in bar and "Do powtórki: 1" in bar, bar.replace("\n", " "))
-            ok("a gentle hint is shown", pg.locator(".p2-hint").count() == 1 and len(pg.inner_text(".p2-hint")) > 10, pg.inner_text(".p2-hint") if pg.locator(".p2-hint").count() else "")
-            pg.screenshot(path=str(shots / "p2-01-kolo-bar.png"))
-
-            # --- 2. Kostka opens a card with one sentence why ----------------------------------------------------
-            kinds = set()
-            for i in range(4):
-                if not pg.locator(".p2-dice").count():   # 1.18: the last dice opened the Progresje tab
-                    pg.click("nav >> text=Koło tonacji")
-                    pg.wait_for_timeout(400)
-                pg.locator(".p2-dice").click()
-                pg.wait_for_timeout(500)
-                why = pg.inner_text(".p2-why") if pg.locator(".p2-why").count() else ""
-                kinds.add(why.split(":")[0])
-                m = re.search(r"([A-H][♭♯]?-dur|[a-h][♭♯]?-moll)", why)
-                # 1.18: a progression opens the Progresje tab (no wheel there): the key is in the title
-                center = pg.text_content(".wc-name") if pg.locator(".wc-name").count() else re.search(r"w (\S+-(?:dur|moll))", pg.inner_text(".kcard-head h2")).group(1)
-                ok(f"dice {i + 1}: why + the right key on the wheel", why and m and m.group(1) == center, f"why='{why}' wheel='{center}'")
-                if why.startswith("Słabe miejsce") and pg.locator(".view-progresje").count():
-                    ok("weak spot opens Progresje ii–V–I in E♭-dur, W tempie", "Jazzowe ii–V–I w E♭-dur" in pg.inner_text(".kcard-head h2") and pg.locator(".seg-ctl button.on", has_text="W tempie").count() == 1, pg.inner_text(".kcard-head h2"))
-            print("   dice kinds:", sorted(kinds))
-            if not pg.locator(".p2-dice").count():
-                pg.click("nav >> text=Koło tonacji")
-                pg.wait_for_timeout(400)
-            pg.screenshot(path=str(shots / "p2-02-dice.png"))
+            ok("Koło: no Kostka, a link to the reviews (the removed card is ignored)", "Kostka" not in bar and "Powtórki na dziś: 1" in bar and pg.locator(".p2-hint").count() == 0, bar.replace("\n", " "))
+            pg.locator(".p2-go").click()
+            pg.wait_for_timeout(500)
+            sd = pg.inner_text(".st-due-sec") if pg.locator(".st-due-sec").count() else ""
+            ok("Wróć do muzyki: Zagraj powtórki (1)", "Zagraj powtórki (1)" in sd, sd.replace("\n", " "))
+            pg.screenshot(path=str(shots / "p2-01-start-due.png"))
 
             # --- 3. Powtórka: a failed review lowers "umiem" -------------------------------------------------------
             pg.locator(".p2-due").click()
@@ -245,16 +226,15 @@ def main():
             ok("bass vs chord line (bass in the left hand)", "Bas" in fb, fb.replace("\n", " | "))
             pg.screenshot(path=str(shots / "p2-07-prog-chal.png"))
 
-            # --- 7. Fiszki lists reviews; Plan dnia has Kostka, reviews and the end tip ----------------------------------
-            pg.click("nav >> text=Fiszki")
+            # --- 7. Fiszki and Dziennik point to Wróć do muzyki; the end tip ----------------------------------
+            pg.click(".nav-item[data-view=cwicz]"); pg.wait_for_timeout(300); pg.click(".cw-tile[data-view=fiszki]")
             pg.wait_for_timeout(500)
             fz = pg.inner_text(".p2-rev") if pg.locator(".p2-rev").count() else ""
-            ok("Fiszki: the lapsed scale shows under 'Następne' (tomorrow)", "jutro" in fz and "gama C-dur prawą ręką" in fz, fz.replace("\n", " | ")[:200])
+            ok("Fiszki: reviews from Koło point to Wróć do muzyki", "Wróć do muzyki" in fz, fz.replace("\n", " | ")[:200])
             pg.screenshot(path=str(shots / "p2-08-fiszki.png"))
             pg.click(".nav-item[data-view=home]")
             pg.wait_for_timeout(1200)
-            home = pg.inner_text(".p2-home")
-            ok("Plan dnia: reviews panel with Kostka", "Powtórki z Koła" in home and "Kostka" in home, home.replace("\n", " | "))
+            ok("Dziennik: no Kostka, no second reviews panel", pg.locator(".p2-home").count() == 0 and "Kostka" not in pg.inner_text("#stage"))
             tip = pg.inner_text("#p2-endtip") if pg.locator("#p2-endtip").count() else ""
             ok("end of session: back to the first new thing of today", tip.startswith("Na koniec: wróć na chwilę do pierwszej nowej rzeczy z dziś:"), tip)
             pg.screenshot(path=str(shots / "p2-09-home.png"))
@@ -364,12 +344,6 @@ def main():
                     if w[0] > w[1] or w[2] > w[3] + 1:
                         over.append((tab, w))
                     ph.screenshot(path=str(shots / f"p2-ph-{orient}-{tab}.png"))
-                ph.locator(".p2-dice").tap()
-                ph.wait_for_timeout(500)
-                w = ph.evaluate("(() => { const s = document.querySelector('.stage'); return [document.documentElement.scrollWidth, innerWidth, s.scrollWidth, s.clientWidth] })()")
-                if w[0] > w[1] or w[2] > w[3] + 1:
-                    over.append(("dice", w))
-                ph.screenshot(path=str(shots / f"p2-ph-{orient}-dice.png"))
                 if not ph.locator(".kolo").count():   # 1.18: a progression from the dice opens Progresje
                     ph.locator(".menu-btn").tap()
                     ph.wait_for_timeout(300)
@@ -379,7 +353,7 @@ def main():
                 ph.wait_for_timeout(300)
                 vis = ph.evaluate("(() => { const b = [...document.querySelectorAll('.play-row .btn.primary')][0]; const r = b.getBoundingClientRect(); return !!b.closest('#dockbar') && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth })()")
                 ok(f"phone {orient}: Gama play button always on screen (in the play bar)", vis)
-                for v in ["Jam", "Dziennik", "Fiszki"]:
+                for v in ["Jam", "Dziennik", "Ćwiczenia"]:
                     ph.locator(".menu-btn").tap()
                     ph.wait_for_timeout(300)
                     ph.locator(".rail").get_by_text(v, exact=True).tap()

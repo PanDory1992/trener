@@ -223,7 +223,7 @@ def main():
             ok("śpiewnik: kept for the song", len(sh.get("notes", [])) >= 8 and [c["name"] for c in sh.get("chords", [])][:2] == ["C", "G"], str(sh)[:120])
 
             # other modes stay without notation
-            pg.click(".nav-item[data-view=echo]")
+            pg.click(".nav-item[data-view=cwicz]"); pg.wait_for_timeout(300); pg.click(".cw-tile[data-view=echo]")
             pg.wait_for_timeout(400)
             ok("Echo: no score", pg.locator(".nuty-score").count() == 0)
 

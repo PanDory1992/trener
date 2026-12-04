@@ -106,7 +106,7 @@ def main():
             ok("an answer is graded", "To był" in pg.inner_text(".pr-game"))
 
             # --- Echo: style phrases ------------------------------------------------------------------------------
-            pg.click("nav >> text=Echo")
+            pg.click(".nav-item[data-view=cwicz]"); pg.wait_for_timeout(300); pg.click(".cw-tile[data-view=echo]")
             pg.wait_for_timeout(400)
             ok("Echo: phrases of a style", pg.locator(".drill-opts button", has_text="manouche").count() == 1)
 

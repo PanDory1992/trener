@@ -18,7 +18,7 @@ import * as M from '../mastery.js';
 import { fnOf, fnColor, fnClass, FN } from '../colors.js';
 import { analyzePass, chordToneShare, thirdOnChanges, challengeLine, thirdPc, silentDrift, detourStep } from '../feedback.js';
 import { silentBar } from '../click.js';
-import { pickDice, hints, walkCurrent } from '../suggest.js';
+import { walkCurrent } from '../suggest.js';
 import { reviewBar, allSongs } from '../reviewbar.js';
 
 export const id = 'kolo';
@@ -114,7 +114,6 @@ export function mount(stage, ctx) {
   if (pre.way && WAYS[pre.way]) st.way = pre.way;
   if (pre.tab === 'akordy' && Number.isInteger(pre.inv) && pre.inv >= 0 && pre.inv < 7) { selChord = pre.inv; invMode = true; }
   const diceWhy = pre.why && pre.item ? { id: pre.item, text: pre.why } : null;
-  let hintIdx = Math.floor(Math.random() * 6);
 
   // --- skeleton ---------------------------------------------------------------------------------
   const wheelBox = el('div', { class: 'wheel-box' });
@@ -277,29 +276,15 @@ export function mount(stage, ctx) {
 
   // --- Kostka, powtórki, podpowiedzi ----------------------------------------------------------------------
   function go(open) { if (open && ctx.go) ctx.go(open.view, { preset: open.preset }); }
-  function rollDice() {
-    const d = pickDice(store.data.mastery || {}, { exclude: st.lastDice || null });
-    if (!d) { toast('Kostka nie ma z czego wybrać.'); return; }
-    st.lastDice = d.id;
-    store.save();
-    go({ view: d.open.view, preset: { ...d.open.preset, why: d.why } });
-  }
   function renderP2() {
     if (!alive) return;
-    const songs = allSongs();
-    const today = store.today();
     const due = reviews.due();
-    const hs = hints(store.data.mastery || {}, { today, songs }).filter((h) => h.id !== 'due');
-    const h = hs.length ? hs[hintIdx % hs.length] : null;
-    fill(p2Bar,
-      el('button', { class: 'btn small p2-dice', title: 'Kostka wybiera, co zagrać: słabe miejsce, coś w toku albo coś nowego w sąsiedniej tonacji.', onclick: () => rollDice() }, 'Kostka'),
-      due.length && !walkCurrent() ? el('button', { class: 'btn small p2-due', title: due.map((x) => x.prompt).join('\n'), onclick: () => reviews.start(due) }, 'Do powtórki: ', el('b', {}, String(due.length))) : null,
-      h ? el('span', { class: 'p2-hint' }, h.text, ' ', h.open ? el('button', { onclick: () => go(h.open) }, 'otwórz') : null) : null);
+    // 1.29: reviews and suggestions live on Wróć do muzyki; here only a way there
+    fill(p2Bar, due.length && !walkCurrent() ? el('button', { class: 'btn small ghost p2-go', onclick: () => ctx.go && ctx.go('start') }, `Powtórki na dziś: ${due.length} → Wróć do muzyki`) : null);
     fill(p2Msg,
       diceWhy && item && item.id === diceWhy.id ? el('p', { class: 'p2-why' }, diceWhy.text) : null,
       reviews.banner());
   }
-  const hintTimer = setInterval(() => { hintIdx++; if (!guide.running) renderP2(); }, 25000);
 
   // --- informacja po próbie -----------------------------------------------------------------------------
   /** 1.26 (W-15): after a pass, one detour on the weakest spot (never while playing). */
@@ -723,6 +708,6 @@ export function mount(stage, ctx) {
       if (a === 'hint') guide.hint();
       if (a === 'pause' || a === 'end') stopAll();
     },
-    destroy() { alive = false; clearInterval(hintTimer); guide.stop(); ctx.keyboard.mark([]); },
+    destroy() { alive = false; guide.stop(); ctx.keyboard.mark([]); },
   };
 }

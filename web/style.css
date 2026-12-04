@@ -1577,3 +1577,11 @@ body.reading .keyboard .key-label, body.reading .keyboard .key-mark { display: n
 .plan-opt { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
 .plan-opt > summary { cursor: pointer; font-weight: 600; }
 .plan-opt[open] > summary { margin-bottom: 10px; }
+
+/* 1.29: Ćwiczenia, one page with tiles */
+.cw-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 8px; }
+.cw-tile { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 14px 16px; border: 1px solid var(--line); border-left: 5px solid var(--c); border-radius: 10px; background: var(--panel); color: var(--ink); font: inherit; cursor: pointer; }
+.cw-tile b { font-size: 1.05rem; }
+.cw-tile span { color: var(--ink-3); font-size: .9rem; }
+.cw-tile:hover, .cw-tile:focus-visible { border-color: var(--c); }
+.st-due-sec .p2-due { margin-right: 8px; }

@@ -66,7 +66,7 @@ def main():
             pg.goto("http://127.0.0.1:47810/")
             pg.wait_for_timeout(1500)
 
-            pg.click("nav >> text=Improwizacja")
+            pg.click(".nav-item[data-view=cwicz]"); pg.wait_for_timeout(300); pg.click(".cw-tile[data-view=improv]")
             pg.wait_for_timeout(400)
             lad = pg.inner_text(".drill-ladder")
             ok("ladder: both hands from the basics", "burdon w puls" in lad and "jeden dźwięk na takt" in lad and "seria 0/10" in lad, lad.replace("\n", " | "))

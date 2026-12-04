@@ -8,6 +8,7 @@ import { emptyModel, addEvidence, importHistory, modeTags, modeAxis, migrate, ma
 export const MODES = {
   start: { title: 'Wróć do muzyki', long: 'Wróć do muzyki', color: 'var(--c-plan)', blurb: 'Wejścia w muzykę, propozycje i to, co do powtórki.' },
   mapa: { title: 'Co gdzie jest', long: 'Co gdzie jest', color: 'var(--ink-3)', blurb: 'Co nowego i co jest w całym Trenerze.' },
+  cwicz: { title: 'Ćwiczenia', long: 'Ćwiczenia', color: 'var(--c-echo)', blurb: 'Ćwiczenia z wynikiem: palce, echo, akordy, rytm, improwizacja, fiszki.' },
   umiem: { title: 'Co już umiem', long: 'Co już umiem zagrać', color: 'var(--c-plan)', blurb: 'Zdania o tym, co już grasz.' },
   kolo: { title: 'Koło tonacji', long: 'Koło tonacji', color: 'var(--c-kolo)', blurb: 'Gamy, akordy i ich przewroty w każdej tonacji, pokazane na klawiszach.' },
   teoria: { title: 'Teoria', long: 'Teoria w ośmiu myślach', color: 'var(--c-teoria)', blurb: 'Numery, akord, tonacja, ruch, układ, dźwięki nad akordem, rytm i akompaniament: każda myśl z laboratorium.' },

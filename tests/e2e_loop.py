@@ -101,7 +101,7 @@ def main():
             pg.get_by_role("tab", name=re.compile("Podstawowe")).click(); pg.get_by_role("button", name=re.compile(r"^dur(\s|$)")).first.click()
 
             # --- Echo: the motif repeats until you play --------------------------------------------------
-            pg.click("nav >> text=Echo")
+            pg.click(".nav-item[data-view=cwicz]"); pg.wait_for_timeout(300); pg.click(".cw-tile[data-view=echo]")
             pg.wait_for_timeout(400)
             t = time.time()
             pg.get_by_role("button", name="Start", exact=True).click()
@@ -132,7 +132,7 @@ def main():
             pg.keyboard.press("p")
 
             # --- Siłownia: chord repeats ------------------------------------------------------------------
-            pg.click("nav >> text=Siłownia akordów")
+            pg.click(".nav-item[data-view=cwicz]"); pg.wait_for_timeout(300); pg.click(".cw-tile[data-view=akordy]")
             pg.wait_for_timeout(500)
             t = time.time()
             pg.keyboard.press("r")
@@ -145,7 +145,7 @@ def main():
             ok("your note stops the chord loop", len(notes_since(user, t)) == 0)
 
             # --- Aksak: rounds follow each other -----------------------------------------------------------
-            pg.click("nav >> text=Aksak")
+            pg.click(".nav-item[data-view=cwicz]"); pg.wait_for_timeout(300); pg.click(".cw-tile[data-view=aksak]")
             pg.wait_for_timeout(400)
             pg.get_by_role("button", name="Start", exact=True).click()
             seen = False

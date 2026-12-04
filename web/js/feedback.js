@@ -198,3 +198,17 @@ export class WindowTally {
   }
   lap(l) { return this.laps.get(l) || { n: 0, ok: 0 }; }
 }
+
+// --- 1.26 (W-15): where a detour would help -----------------------------------------------------------------------
+
+/**
+ * The step of a pass most worth a detour: the first one not played cleanly, else the one you rushed or dragged most
+ * (more than 60 ms). null when the pass was fine. fb: onFeedback's {steps, idx}; a: analyzePass's result.
+ */
+export function detourStep(fb, a = {}) {
+  const idx = fb.idx || [];
+  const bad = idx.find((k) => fb.steps[k] && fb.steps[k].state && fb.steps[k].state !== 'done');
+  if (bad != null) return bad;
+  const worst = [a.rush, a.drag].filter((x) => x && Math.abs(x.ms) > 60).sort((x, y) => Math.abs(y.ms) - Math.abs(x.ms))[0];
+  return worst ? worst.k : null;
+}

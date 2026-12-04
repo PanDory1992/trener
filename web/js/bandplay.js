@@ -4,7 +4,7 @@ import { jamCycle, countIn } from './grooves.js';
 
 export const BAND_MODES = [
   ['rytm', 'Ty: akordy', 'Zespół gra perkusję i bas. Akordy grasz ty.'],
-  ['calosc', 'Ty: solo / śpiew', 'Perkusja, bas i klawisze (kanał 3), jak w Jamie. Ty możesz śpiewać albo grać melodię.'],
+  ['calosc', 'Ty: solo', 'Perkusja, bas i klawisze (kanał 3), jak w Jamie. Ty grasz melodię albo improwizujesz.'],
 ];
 
 /** One pass of the song (or a section) with the band. countIn only on the first lap. */

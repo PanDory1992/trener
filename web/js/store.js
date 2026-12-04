@@ -3,8 +3,11 @@ import { api, getJSON, saveData } from './bus.js';
 import { nextLevel, prefs } from './music.js';
 import { applyScores, axesOf } from './drill.js';
 import { setClick } from './click.js';
+import { emptyModel, addEvidence, importHistory, modeTags, modeAxis } from './learner.js';
 
 export const MODES = {
+  start: { title: 'Wróć do muzyki', long: 'Wróć do muzyki', color: 'var(--c-plan)', blurb: 'Wejścia w muzykę, propozycje i to, co do powtórki.' },
+  umiem: { title: 'Co już umiem', long: 'Co już umiem zagrać', color: 'var(--c-plan)', blurb: 'Zdania o tym, co już grasz.' },
   kolo: { title: 'Koło tonacji', long: 'Koło tonacji', color: 'var(--c-kolo)', blurb: 'Gamy, akordy i ich przewroty w każdej tonacji, pokazane na klawiszach.' },
   teoria: { title: 'Teoria', long: 'Teoria w ośmiu myślach', color: 'var(--c-teoria)', blurb: 'Numery, akord, tonacja, ruch, układ, dźwięki nad akordem, rytm i akompaniament: każda myśl z laboratorium.' },
   progresje: { title: 'Progresje', long: 'Progresje akordów', color: 'var(--c-prog)', blurb: 'Jak akordy idą po sobie: biblioteka, warsztat, ruchy, przepisy, gry i album komórek.' },
@@ -26,7 +29,7 @@ export const MODES = {
 
 const DEFAULTS = {
   v: 1,
-  settings: { hNames: false, planMinutes: 30, latencyMs: 0, gain: 1, autoCards: true, clicks: true, freePlay: true },   // freePlay: listen to free playing for evidence (W-13/W-30; on by default, Miki 4.12)
+  settings: { hNames: false, planMinutes: 30, latencyMs: 0, gain: 1, autoCards: true, clicks: true, freePlay: true, bodyCheck: true, scena: false },   // freePlay: listen to free playing for evidence (W-13/W-30; on by default, Miki 4.12)
   modes: {},
   cards: [],
   days: {},
@@ -145,11 +148,24 @@ export function axes(id, names) { return axesOf(mode(id), names); }
 /** One counted attempt with a score per axis (0–100, null = not tested). Returns {before, after, levelBefore, levelAfter}. */
 export function recordScores(id, names, scores, passed) {
   const r = applyScores(mode(id), names, scores, passed, today());
+  if (modeTags(id).length) learn({ comps: modeTags(id), ok: !!passed, ctx: 'drill', axis: modeAxis(id) });
   const day = dayRec();
   day.tries = (day.tries || 0) + 1;
   day.ok = (day.ok || 0) + (passed ? 1 : 0);
   save();
   return r;
+}
+
+/** 1.26: the learner model (learner.js), kept as a mode record so windows merge it like any other. */
+export function learner() {
+  let m = data.modes.learner;
+  if (!m || !m.ev) m = data.modes.learner = emptyModel();
+  if (!m.imported) importHistory(m, data, today());
+  return m;
+}
+/** One piece of evidence (see learner.addEvidence); quiet, saved with the next save. */
+export function learn(ev) {
+  try { addEvidence(learner(), { day: today(), ...ev }); save(); } catch (err) { console.error(err); }
 }
 
 /** A finished series, for Plan dnia. */

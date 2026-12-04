@@ -353,7 +353,7 @@ export const PATTERNS = [
   { id: 'puls', name: 'Ćwierćnuty', beats: 4, level: 1, ev: [[0, 'R', 4], [0, 'C', 1], [1, 'C', 1], [2, 'C', 1], [3, 'C', 1]],
     why: 'Prawa ręka gra akord na każde uderzenie. Uczy równego pulsu: ręka jest jak perkusja.' },
   { id: 'ballada', name: 'Ballada (bas 1 i 5)', beats: 4, level: 2, ev: [[0, 'R', 2], [2, '5', 2], [0, 'C', 2], [2, 'C', 2]],
-    why: 'Bas na zmianę: pryma i kwinta, a prawa ręka akord dwa razy na takt. Daje ruch, ale nie zagłusza śpiewu.' },
+    why: 'Bas na zmianę: pryma i kwinta, a prawa ręka akord dwa razy na takt. Daje ruch, ale nie zagłusza melodii.' },
   { id: 'rozlozony', name: 'Akord rozłożony', beats: 4, level: 2, ev: [[0, 'R', 4], [0, 'A0', 1], [1, 'A1', 1], [2, 'A2', 1], [3, 'A1', 1]],
     why: 'Prawa ręka gra dźwięki akordu po kolei. Brzmi delikatnie i „płynąco”. Palce zostają w jednym miejscu, zmienia się tylko kolejność.' },
   { id: 'walc', name: 'Walc', beats: 3, level: 2, ev: [[0, 'R', 1], [1, 'C', 1], [2, 'C', 1]],

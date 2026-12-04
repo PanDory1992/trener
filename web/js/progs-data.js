@@ -9,7 +9,7 @@
 export const FAMILY_INFO = {
   podstawy: { name: 'Podstawy', about: 'Akordy tonacji i kadencje. Od tego zaczyna się każda piosenka.' },
   pop: { name: 'Pop', about: 'Pętle z czterech akordów, na których stoi większość radia.' },
-  ballada: { name: 'Ballada', about: 'Wolne piosenki do śpiewu: bas schodzi, akordy oddychają.' },
+  ballada: { name: 'Ballada', about: 'Wolne utwory: bas schodzi, akordy oddychają.' },
   rock: { name: 'Rock i folk', about: 'Trzy akordy, pożyczone ♭7 i ♭3, gitarowa prostota.' },
   soul: { name: 'Soul i gospel', about: 'Kościół, Motown, neo-soul: septymy, nony, przejściowe akordy.' },
   blues: { name: 'Blues', about: 'Dwanaście taktów i dominanty, które nie muszą się rozwiązywać.' },

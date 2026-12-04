@@ -63,7 +63,7 @@ def main():
             pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
             pg.goto("http://127.0.0.1:47810/")
             pg.wait_for_timeout(1500)
-            ok("nav group renamed to Ćwiczenia", pg.locator(".nav-group", has_text="Ćwiczenia").count() == 1)
+            ok("nav group: Ćwicz (1.26)", pg.locator(".nav-group", has_text="Ćwicz").count() == 1)
             pg.click("nav >> text=Palce")
             pg.wait_for_timeout(500)
             mark = pg.evaluate("document.querySelector(\".key[data-note='64'] .key-mark\").innerText")

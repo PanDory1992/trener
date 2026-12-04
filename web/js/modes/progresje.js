@@ -6,7 +6,9 @@
 import * as bus from '../bus.js';
 import { getKey, setKey } from '../key.js';
 import * as store from '../store.js';
-import { ALL_KEYS, keyName, keyByTonic, wheelIndex, makeKey, LETTERS, scaleNotes, SCALES } from '../theory.js';
+import { progTags, wayTags } from '../learner.js';
+import { RHYTHMS, RHYTHM, RHYTHM_TAGS, applyRhythm } from '../patterns.js';
+import { ALL_KEYS, keyName, keyByTonic, wheelIndex, makeKey, LETTERS, scaleNotes, SCALES, bassNote } from '../theory.js';
 import { stepChords, normStep, identify, stepChord } from '../chords.js';
 import { el, fill, add, toast } from '../ui.js';
 import { fnOf, fnClass, fnColor } from '../colors.js';
@@ -27,7 +29,7 @@ import { CELLS, CELL_BY_ID, cellsInSteps, collect, review as reviewCell, dueCell
 import * as G from '../prgames.js';
 import { tonnetzSvg } from '../tonnetz.js';
 import { allSongs } from '../reviewbar.js';
-import { analyzePass, chordToneShare, thirdOnChanges, challengeLine, thirdPc, silentDrift } from '../feedback.js';
+import { analyzePass, chordToneShare, thirdOnChanges, challengeLine, thirdPc, silentDrift, detourStep } from '../feedback.js';
 import { silentBar } from '../click.js';
 
 const CHALLENGES = [['', 'brak'], ['ct', 'Tylko dźwięki akordu'], ['third', 'Tercja na każdej zmianie']];
@@ -35,7 +37,7 @@ const CHALLENGES = [['', 'brak'], ['ct', 'Tylko dźwięki akordu'], ['third', 'T
 export const id = 'progresje';
 const TABS = [['biblioteka', 'Biblioteka'], ['warsztat', 'Warsztat'], ['ruchy', 'Ruchy'], ['przepisy', 'Przepisy'], ['trening', 'Trening'], ['album', 'Album']];
 const LENSES = [['szkielet', 'Szkielet'], ['bas', 'Bas'], ['siatka', 'Siatka'], ['graj', 'Jak zagrać']];
-const ROLE_LIST = [['sluchaj', 'Posłuchaj: gram wszystko'], ['akordy', 'Ty: akordy (gram bas i perkusję)'], ['wszystko', 'Ty: bas i akordy (gram rytm)'], ['solo', 'Ty: śpiew albo solo']];
+const ROLE_LIST = [['sluchaj', 'Posłuchaj: gram wszystko'], ['akordy', 'Ty: akordy (gram bas i perkusję)'], ['wszystko', 'Ty: bas i akordy (gram rytm)'], ['solo', 'Ty: solo (melodia albo improwizacja)']];
 const COLORS = [['triads', 'Jak napisane'], ['sevenths', 'Septymy'], ['ninths', 'Nony'], ['auto', 'Jak w stylu']];
 const ROLE_TONE = { 1: 'var(--role-1)', 3: 'var(--role-3)', 5: 'var(--role-5)', 7: 'var(--role-7)', 6: 'var(--role-7)', 9: 'var(--role-t)', 2: 'var(--role-t)', 4: 'var(--role-t)', 11: 'var(--role-t)', 13: 'var(--role-t)' };
 const mod12 = (x) => ((x % 12) + 12) % 12;
@@ -88,6 +90,8 @@ export function mount(stage, ctx) {
     if (pre.lens) st.lens = pre.lens;
   }
   if (pre.tab && TABS.some(([t]) => t === pre.tab)) st.tab = pre.tab;
+  if (pre.lens && LENSES.some(([l]) => l === pre.lens)) st.lens = pre.lens;
+  if (pre.rhythm && RHYTHM[pre.rhythm]) st.rhythm = pre.rhythm;
   if (pre.lens && LENSES.some(([l]) => l === pre.lens)) st.lens = pre.lens;
   if (pre.way && WAYS[pre.way]) st.guideWay = pre.way;
   if (pre.cell && CELL_BY_ID[pre.cell]) st.tab = 'album';
@@ -195,11 +199,18 @@ export function mount(stage, ctx) {
   const progBox = el('div', { class: 'mastery' });
   const fbBox = el('div', { class: 'p2-fb', 'aria-live': 'polite' });
   // informacja po próbie (moved here from the Koło's Progresje card): timing, evenness, bass, and the challenge
+  /** 1.26 (W-15): after a pass, one detour on the weakest spot (never while playing). */
+  function detourBtn(fb, a) {
+    const k = detourStep(fb, a);
+    if (k == null || !fb.steps[k]) return null;
+    const lab = fb.steps[k].chord || fb.steps[k].label;
+    return el('p', { class: 'fb-detour' }, el('button', { class: 'btn small', onclick: () => { guide.detour(k); renderDock(); } }, `Objazd: ${lab} i przejście dalej, 4 razy w Prowadzę`), el('span', { class: 'muted' }, ' potem wracasz do całości'));
+  }
   function showFeedback(fb) {
     if (!alive) return;
     const a = analyzePass({ hits: fb.hits, steps: fb.steps });
     const chal = st.chal === 'ct' ? challengeLine('ct', chordToneShare(fb.log, fb.steps)) : st.chal === 'third' ? challengeLine('third', thirdOnChanges(fb.log, fb.steps, fb)) : '';
-    fill(fbBox, el('span', { class: 'fb-head' }, `Po przejściu · ${fb.tempo} BPM`), a.lines.map((l) => el('p', {}, l)), (() => { const d = silentDrift({ ...fb, silent: silentBar }); return d ? el('p', { class: 'fb-own' }, d.line) : null; })(), chal ? el('p', { class: 'fb-chal' }, chal) : null);
+    fill(fbBox, el('span', { class: 'fb-head' }, `Po przejściu · ${fb.tempo} BPM`), a.lines.map((l) => el('p', {}, l)), (() => { const d = silentDrift({ ...fb, silent: silentBar }); return d ? el('p', { class: 'fb-own' }, d.line) : null; })(), chal ? el('p', { class: 'fb-chal' }, chal) : null, detourBtn(fb, a));
   }
   const guide = new Guide({
     keyboard: ctx.keyboard, strip: gstrip, onStatus: setStatus,
@@ -212,6 +223,9 @@ export function mount(stage, ctx) {
   const reviews = reviewBar({ itemId: () => (item ? item.id : null), go: (v, x) => ctx.go && ctx.go(v, x), rerender: () => render(), way: () => st.guideWay });
   function countPass(res) {
     if (!item) return null;
+    // 1.26: evidence for the learner model (quiet): the progression, the way to play it, the time
+    store.learn({ comps: [...progTags(prog()), ...wayTags(st.way), ...(RHYTHM_TAGS[st.rhythm] || []), ...(res.way === 'tempo' ? ['R1'] : [])], ok: res.done === res.total && (res.clean == null || res.clean === res.total),
+      help: res.way === 'wait' || (res.fadeUsed || 0) < 2, ctx: 'guide', axis: 'R', key: keyName(key) });
     const r = M.recordPass(item.id, { ...res, day: store.today() });
     store.save();
     if (r.events.length) toast(r.events.join(' '), r.after.stage > r.before.stage ? 'good' : '');
@@ -229,7 +243,9 @@ export function mount(stage, ctx) {
   function loadGuide() {
     const plan = wayPlan(key, steps(), st.way, { color: st.color === 'auto' ? 'triads' : st.color });
     let prevName = null;
-    const gsteps = plan.map((x) => {
+    // 1.26 (W-08): the same notes in the rhythm of a style (patterns.js); Blok = one step per chord, as before
+    const hits = applyRhythm(plan, st.rhythm || 'blok', (c) => bassNote(c, 36));
+    const gsteps = hits.map((x) => {
       const notes = [...x.lh, ...x.rh];
       const fn = fnOf(key, x.chord);
       const marks = notes.map((n) => {
@@ -237,8 +253,8 @@ export function mount(stage, ctx) {
         const role = i >= 0 ? x.chord.roles[i] : '';
         return { note: n, text: i >= 0 ? x.chord.tones[i].name : '', sub: role, tone: ROLE_TONE[role] || 'var(--mode)', fn: role === '1' ? fnColor(fn) : undefined };
       });
-      const step = { notes, lh: x.lh, rh: x.rh, chord: x.chord.name, marks, label: x.chord.number, sub: x.chord.name, small: x.chord.tones.map((t) => t.name).join(' '), beats: Math.max(1, Math.round((x.bars || 1) * 4)), vel: 58, fn, change: x.chord.name !== prevName, ct: x.chord.tones.map((t) => t.pc), third: thirdPc(x.chord) };
-      prevName = x.chord.name;
+      const step = { notes, lh: x.lh, rh: x.rh, frame: x.frame, chord: x.chord.name, marks, label: x.first ? x.chord.number : x.part === 'bas' ? 'bas' : '·', sub: x.first ? x.chord.name : '', small: x.first ? x.chord.tones.map((t) => t.name).join(' ') : '', beats: x.beats, vel: 58, fn, change: x.first && x.chord.name !== prevName, ct: x.chord.tones.map((t) => t.pc), third: thirdPc(x.chord) };
+      if (x.first) prevName = x.chord.name;
       return step;
     });
     item = { id: `${kid()}|prog|${st.cur.mine ? 'mine' : prog().theoryId || prog().id}` };
@@ -549,6 +565,9 @@ export function mount(stage, ctx) {
       el('h3', {}, 'Jak to zagrać'),
       el('div', { class: 'chips-row' }, WAYS_TO_PLAY.map((w) => el('button', { class: `pick ${w.id === way.id ? 'on' : ''}`, title: w.say, onclick: () => { st.way = w.id; store.save(); renderWorkshop(); renderDock(); } }, w.name, el('span', { class: 'lvl-dots' }, '•'.repeat(w.level))))),
       el('div', { class: 'pr-way' }, el('p', {}, way.say), el('p', { class: 'muted' }, el('b', {}, 'Lewa: '), way.lh, ' · ', el('b', {}, 'Prawa: '), way.rh)),
+      el('h3', {}, 'W jakim rytmie'),
+      el('div', { class: 'chips-row pr-rhythms' }, RHYTHMS.map((r) => el('button', { class: `rpick ${(st.rhythm || 'blok') === r.id ? 'on' : ''}`, title: r.say, onclick: () => { st.rhythm = r.id; store.save(); renderWorkshop(); renderDock(); } }, r.name))),
+      el('p', { class: 'pr-way muted' }, (RHYTHM[st.rhythm] || RHYTHMS[0]).say),
       el('div', { class: 'chips-row' }, el('label', { class: 'chal-field', title: 'Bez punktów i bez limitu czasu. Wynik po każdym przejściu W tempie.' }, el('span', {}, 'Wyzwanie'),
         el('select', { onchange: (e) => { st.chal = e.target.value; store.save(); } }, CHALLENGES.map(([v, t]) => el('option', { value: v, selected: (st.chal || '') === v }, t))))),
       gstrip, progBox, fbBox, statusLine,
@@ -661,7 +680,7 @@ export function mount(stage, ctx) {
           prev ? el('button', { class: 'btn', onclick: () => { const kk = key; key = rk; playBeforeAfter(prev.steps, cur.steps); key = kk; } }, '▶ Było i jest') : el('button', { class: 'btn', onclick: () => { const kk = key; key = rk; previewSteps(cur.steps); key = kk; } }, '▶ Posłuchaj'),
           k < stages.length - 1 ? el('button', { class: 'btn primary', onclick: () => { recipeView.stage = k + 1; renderRecipes(); } }, 'Dalej →')
             : el('button', { class: 'btn primary', onclick: () => { const own = { id: `own-${Date.now().toString(36)}`, name: r.name, mode: rk.mode, steps: withBars(cur.steps), at: Date.now(), from: 'przepis' }; st.mine = [own, ...st.mine].slice(0, 40); st.cur = { id: own.id, mine: true, work: null }; key = rk; setKey(rk); st.tab = 'warsztat'; st.groove = r.groove; st.tempo = r.tempo; recipeView = null; store.save(); render(); toast('Gotowe. Jest w Warsztacie i w „Twoje”.', 'good'); } }, 'Weź do Warsztatu'))),
-      k === stages.length - 1 ? el('div', { class: 'why' }, el('p', {}, el('b', {}, 'Do śpiewu: '), r.sing)) : null,
+      k === stages.length - 1 ? el('div', { class: 'why' }, el('p', {}, el('b', {}, 'Melodia: '), r.sing)) : null,
       el('div', { class: 'doors' }, el('button', { class: 'door', onclick: () => { recipeView = null; renderRecipes(); renderDock(); } }, '← Wszystkie przepisy')));
     markNow();
   }
@@ -706,7 +725,11 @@ export function mount(stage, ctx) {
     ['palec', G.GAMES.palec.name, G.GAMES.palec.about],
     ['nuta', G.GAMES.nuta.name, G.GAMES.nuta.about],
     ['mod', G.GAMES.mod.name, G.GAMES.mod.about],
+    ['jakosc', G.GAMES.jakosc.name, G.GAMES.jakosc.about],
+    ['tonika', G.GAMES.tonika.name, G.GAMES.tonika.about],
+    ['feel', G.GAMES.feel.name, G.GAMES.feel.about],
   ];
+  const CHOICE = { jakosc: G.jakoscPlan, tonika: G.tonikaPlan, feel: G.feelPlan };   // 1.26 (W-20): pick-an-answer ear games
   const gameRec = (g) => { if (!st.games[g]) st.games[g] = { level: 1, n: 0, ok: 0, series: [] }; return st.games[g]; };
 
   function renderTraining() {
@@ -742,7 +765,9 @@ export function mount(stage, ctx) {
     game.series = { n: 0, ok: 0, sum: 0 };
     return true;
   }
+  const GAME_TAGS = { slyszBas: ['S3', 'K5'], coTo: ['S3', 'H4'], funkcja: ['H3'], palec: ['K2', 'H5'], nuta: ['H1', 'I3'], mod: ['H6', 'O3'], jakosc: ['S2'], tonika: ['S4'], feel: ['S5', 'R3'] };
   function scoreRound(score) {
+    if (GAME_TAGS[game.id]) store.learn({ comps: GAME_TAGS[game.id], ok: score >= 70, ctx: 'drill', axis: ['palec', 'nuta', 'mod'].includes(game.id) ? 'R' : 'U' });
     const r = gameRec(game.id);
     const before = r.level;
     r.level = stepLevel(r.level, score);
@@ -764,7 +789,7 @@ export function mount(stage, ctx) {
         el('button', { class: 'btn small ghost', onclick: () => { stopAll(); game = null; renderTraining(); renderDock(); } }, '← Wszystkie gry'))));
     const box = el('div', { class: 'pr-game' });
     fill(body, box);
-    ({ slyszBas: gameBas, coTo: gameCoTo, funkcja: gameFn, palec: gamePalec, nuta: gameNuta, mod: gameMod, petla: gamePetla, album: gameAlbum })[g](box);
+    (CHOICE[g] ? gameChoice : ({ slyszBas: gameBas, coTo: gameCoTo, funkcja: gameFn, palec: gamePalec, nuta: gameNuta, mod: gameMod, petla: gamePetla, album: gameAlbum })[g])(box);
   }
   function gameDock() {
     const g = game.id;
@@ -800,6 +825,7 @@ export function mount(stage, ctx) {
     else if (g === 'palec') { game.round = G.palecPlan(r.level, rr); playTriad(game.round.from); }
     else if (g === 'nuta') { game.round = G.nutaPlan(r.level, rr); playNote(game.round.pc); }
     else if (g === 'mod') { game.round = G.modPlan(r.level, rr); game.played = []; startDrone(); }
+    else if (CHOICE[g]) { game.round = CHOICE[g](r.level, rr); playChoice(); }
     renderGame(); renderDock();
   }
   function replayRound() {
@@ -810,6 +836,7 @@ export function mount(stage, ctx) {
     if (g === 'palec') playTriad(game.round.moves.length ? game.round.moves[game.round.moves.length - 1].id : game.round.from);
     if (g === 'nuta') playNote(game.round.pc);
     if (g === 'mod') startDrone();
+    if (CHOICE[g]) playChoice();
     renderGame();
   }
   function gameHint() {
@@ -915,6 +942,18 @@ export function mount(stage, ctx) {
       el('p', { class: 'pr-say' }, game.result ? `${R.chord.name} w ${keyName(R.key, true)}: ${G.FN_WORDS[R.fn]}.` : 'Czym jest ostatni akord?'),
       el('div', { class: 'chips-row pr-fn-btns' }, R.options.map((f) => el('button', { class: `btn ${fnClass(f)} fn-btn ${game.result && f === R.fn ? 'ok' : ''}`, disabled: !!game.result,
         onclick: () => { game.result = G.funkcjaGrade(R, f); scoreRound(game.result.score); renderGame(); renderDock(); } }, G.FN_WORDS[f]))),
+      game.result && game.result.tip ? el('p', { class: 'drill-tip' }, game.result.tip) : null);
+  }
+
+  // --- 1.26: ear games with answers to pick (Jaki to akord?, Gdzie jest dom?, Prosto, swing czy shuffle?) ---
+  function playChoice() { playEvents(game.round.events, { lead: 0.2 }).catch(() => toast('Serwer Trenera nie odpowiada.')); }
+  function gameChoice(box) {
+    const R = game.round;
+    if (!R) { fill(box, el('p', { class: 'pr-say' }, 'Start: posłuchaj, potem wybierz odpowiedź. „Jeszcze raz” gra to samo.')); return; }
+    fill(box,
+      el('p', { class: 'pr-say' }, game.result ? `To był: ${R.name}.` : R.say),
+      el('div', { class: 'chips-row pr-choice-btns' }, R.options.map((o) => el('button', { class: `btn ${game.result && o.id === R.answer ? 'ok' : ''}`, disabled: !!game.result,
+        onclick: () => { game.result = G.choiceGrade(R, o.id); scoreRound(game.result.score); renderGame(); renderDock(); } }, o.label))),
       game.result && game.result.tip ? el('p', { class: 'drill-tip' }, game.result.tip) : null);
   }
 

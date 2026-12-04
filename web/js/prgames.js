@@ -190,3 +190,65 @@ export function modPlan(level, r = Math.random) {
   const key = level <= 4 ? C_MAJOR : pick(r, keysFor(level, 'major'));
   return { game: 'mod', level, key, ...step };
 }
+
+// --- 1.26 (W-20): ear games with answers to pick: chord quality, the tonic, the feel ---------------------------------
+// plan(level, r) → { game, level, options: [{id, label}], answer, events (/api/play events), say }; choiceGrade(plan, id).
+import { jamCycle, GROOVE } from './grooves.js';
+
+const Q_LEVELS = [['maj', 'durowy'], ['min', 'molowy'], ['dom7', 'z septymą (7)'], ['maj7', 'wielka septyma (maj7)'], ['m7', 'molowy z septymą (m7)'], ['dim', 'zmniejszony'], ['aug', 'zwiększony'], ['sus4', 'sus4 (bez tercji)']];
+const NOTE = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+const chordEv = (pcs, t0, dur, vel = 64, arp = false) => {
+  const ns = []; let last = 47;
+  for (const p of pcs) { let m = last + 1; while (mod12(m) !== p) m++; ns.push(m); last = m; }
+  return ns.flatMap((n, i) => { const t = t0 + (arp ? i * 0.28 : 0); return [{ t, m: [0x90, n, vel] }, { t: t0 + dur, m: [0x80, n, 0] }]; });
+};
+
+GAMES.jakosc = { name: 'Jaki to akord?', about: 'Gram jeden akord (najpierw rozłożony, potem razem). Jaki to rodzaj? Na początku dur i moll, potem septymy, na końcu zmniejszony, zwiększony i sus.' };
+GAMES.tonika = { name: 'Gdzie jest dom?', about: 'Gram krótką progresję, która nie zaczyna się w domu. Który dźwięk jest domem utworu? Wybierz z kart.' };
+GAMES.feel = { name: 'Prosto, swing czy shuffle?', about: 'Zespół gra dwa takty. Czy ósemki są proste, kołysane (swing), czy podskakują jak w bluesie (shuffle)?' };
+
+export function jakoscPlan(level, r = Math.random) {
+  const n = level <= 2 ? 2 : level <= 4 ? 3 : level <= 6 ? 5 : 8;
+  const pool = Q_LEVELS.slice(0, n);
+  const [q] = pick(r, pool);
+  const root = Math.floor(r() * 12);
+  const pcs = QUALITY[q].iv.map((x) => mod12(root + x));
+  const arp = level < 7;
+  const events = [...(arp ? chordEv(pcs, 0, 1.4, 60, true) : []), ...chordEv(pcs, arp ? 1.6 : 0, 1.6, 66)];
+  return { game: 'jakosc', level, answer: q, options: pool.map(([id, label]) => ({ id, label })), events, say: 'Jaki to akord?', name: `${NOTE[root]}${QUALITY[q].sym}` };
+}
+
+export function tonikaPlan(level, r = Math.random) {
+  const key = level <= 2 ? C_MAJOR : pick(r, keysFor(level + 2, level >= 6 && r() < 0.4 ? 'minor' : 'major'));
+  const loops = key.mode === 'minor' ? [[[4, 0, 'min'], [6, -1, 'maj'], [7, -1, 'maj'], [1, 0, 'min']], [[6, -1, 'maj'], [7, -1, 'maj'], [1, 0, 'min'], [1, 0, 'min']]]
+    : [[[6, 0, 'min'], [4, 0, 'maj'], [5, 0, 'maj'], [1, 0, 'maj']], [[4, 0, 'maj'], [5, 0, 'maj'], [3, 0, 'min'], [6, 0, 'min'], [2, 0, 'min'], [5, 0, 'dom7'], [1, 0, 'maj']]];
+  const steps = pick(r, loops).map(([d, a, q]) => ({ k: 'chord', d, a, q, bars: 1 }));
+  const ch = stepChords(key, steps, { color: 'triads' }).filter((x) => !x.rest).map((x) => x.chord);
+  const events = ch.flatMap((c, i) => chordEv(c.tones.map((t) => t.pc), i * 0.9, 0.85, 60));
+  const tonic = key.tonicPc;
+  const others = shuffle(r, [0, 2, 4, 5, 7, 9, 11].map((x) => mod12(tonic + (key.mode === 'minor' ? [0, 2, 3, 5, 7, 8, 10][[0, 2, 4, 5, 7, 9, 11].indexOf(x)] : x))).filter((p) => p !== tonic)).slice(0, level <= 3 ? 2 : 3);
+  const options = shuffle(r, [tonic, ...others]).map((p) => ({ id: String(p), label: NOTE[p] }));
+  return { game: 'tonika', level, answer: String(tonic), options, events, say: 'Który dźwięk jest domem?', name: `${NOTE[tonic]}${key.mode === 'minor' ? '-moll' : '-dur'}` };
+}
+
+export function feelPlan(level, r = Math.random) {
+  const pool = level <= 3 ? [['pop', 'prosto'], ['swing', 'swing']] : [['pop', 'prosto'], ['swing', 'swing'], ['shuffle', 'shuffle']];
+  const [gid, ans] = pick(r, pool);
+  const g = GROOVE[gid];
+  const tempo = Math.round(g.range[0] + (g.range[1] - g.range[0]) * (0.3 + r() * 0.3));
+  const prog = [{ k: 'chord', d: 1, a: 0, q: 'maj', bars: 1 }, { k: 'chord', d: 4, a: 0, q: 'maj', bars: 1 }];
+  const cyc = jamCycle({ key: C_MAJOR, prog: { steps: prog }, groove: gid, tempo, band: true, role: 'sluchaj' });
+  const options = [['prosto', 'prosto'], ['swing', 'swing'], ['shuffle', 'shuffle']].slice(0, pool.length).map(([id, label]) => ({ id, label }));
+  return { game: 'feel', level, answer: ans, options, events: cyc.events, say: 'Jak grają ósemki?', name: g.name };
+}
+
+const CHOICE_TIPS = {
+  jakosc: { maj: 'Dur brzmi jasno i stabilnie.', min: 'Moll jest ciemniejszy: tercja o półton niżej.', dom7: 'Septyma małą „ciągnie” dalej, jak w bluesie.', maj7: 'Wielka septyma jest miękka i rozmarzona.', m7: 'Molowy z septymą: miękki, jazzowy.', dim: 'Zmniejszony jest ciasny i niespokojny.', aug: 'Zwiększony brzmi jak pytanie bez odpowiedzi.', sus4: 'Sus nie ma tercji: ani dur, ani moll, czeka na rozwiązanie.' },
+  feel: { prosto: 'Prosto: ósemki równe, jak w popie.', swing: 'Swing: pierwsza ósemka dłuższa, druga krótsza, ride „ding, ding-a ding”.', shuffle: 'Shuffle: ósemki podskakują jak triole z dziurą, wszyscy grają ten rytm.' },
+};
+export function choiceGrade(plan, id) {
+  const right = id === plan.answer;
+  const tips = CHOICE_TIPS[plan.game] || {};
+  const tip = right ? null : plan.game === 'tonika' ? `Dom to ${NOTE[Number(plan.answer)]} (${plan.name}). Zagraj go nad ostatnim akordem: wszystko się uspokaja.` : `To ${plan.options.find((o) => o.id === plan.answer).label}. ${tips[plan.answer] || ''}`.trim();
+  return { score: right ? 100 : 0, right, tip };
+}

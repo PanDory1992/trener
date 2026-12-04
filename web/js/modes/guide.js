@@ -118,7 +118,7 @@ export class Guide {
     // the zones as you placed your hands (an octave up or down), for "za wysoko" / "nie tą ręką"
     const o = s.zones ? (SHIFTS.find((x) => noteKey(s.zones, note - x)) || 0) : 0;
     const spec = s.zones ? { ...s.zones, split: s.zones.split + o, lo: s.zones.lo + o, hi: s.zones.hi + o } : null;
-    return wrongWords(spec, note, { names, foreign: (pc) => pcName(pc, flats), chord: s.chord || '', missing });
+    return wrongWords(spec, note, { names, foreign: (pc) => pcName(pc, flats), chord: s.chord || '', missing, single: !s.chord && s.pcs.size === 1 });
   }
 
   /** Keep going after a pass? With Pętla, or while walking through keys. */
@@ -200,6 +200,11 @@ export class Guide {
         marks.push(...nxt.marks.filter((m) => !now.has(m.note)).map((m) => ({ ...m, ring: true, sub: '' })));
       }
       marks.push(...s.marks);
+    }
+    // 1.26 (W-25) Scena: the keys in the colours of the hands
+    if (s.zones && typeof document !== 'undefined' && document.body.classList.contains('scena')) {
+      const split = s.zones.split;
+      marks = marks.map((m) => ({ ...m, tone: m.note < split ? 'var(--hand-l)' : 'var(--hand-r)' }));
     }
     this.keyboard.mark(marks);
   }
@@ -404,7 +409,31 @@ export class Guide {
     this.range = null;
     this.renderStrip();
     this.keyboard.mark(this.lightLevel() >= 2 ? [] : this.baseMarks());
+    if (this.saved) {   // the end of a detour: back to the whole thing
+      const sv = this.saved; this.saved = null;
+      this.load(sv.steps);
+      this.onStatus(sv.say || 'Objazd zrobiony. Wracasz do całości: Graj ze mną.', 'good');
+      return;
+    }
     this.onDone({ way, done, total: this.steps.length });
+  }
+
+  /**
+   * 1.26 (W-15): a detour. Step k and the one after it (to practise the change), `times` times in Prowadzę, then back
+   * to the whole thing. Not counted for "umiem"; the page decides when to offer it (after a pass, never while playing).
+   */
+  detour(k, times = 4) {
+    const src = this.steps;
+    if (!src[k]) return false;
+    const raw = (x) => ({ ...x, state: '', wrong: 0 });
+    const pair = [src[k], src[k + 1]].filter(Boolean);
+    const list = [];
+    for (let i = 0; i < times; i++) list.push(...pair.map(raw));
+    const saved = { steps: src.map(raw) };
+    this.load(list);     // load() stops what was running
+    this.saved = saved;
+    this.start('wait');
+    return true;
   }
 
   stop() {
@@ -422,6 +451,8 @@ export class Guide {
     this.pending = null;
     this.range = null;
     if (was) { this.i = -1; this.renderStrip(); this.keyboard.mark(this.fade >= 2 ? [] : this.baseMarks()); }
+    // stopped in the middle of a detour: the whole thing comes back
+    if (this.saved && was) { const sv = this.saved; this.saved = null; this.load(sv.steps); }
   }
 
   hint() {
@@ -491,6 +522,7 @@ export class Guide {
     if (this.i + 1 >= this.steps.length) {
       // the whole thing once: count it (lights level matters only in time)
       const done = this.steps.filter((x) => x.state === 'done').length;
+      if (this.saved) { this.finish(); return; }   // a detour is never counted
       try {
         const res = this.onPass({ way: this.way, done: this.steps.length, total: this.steps.length, clean: done, fadeUsed: this.lightLevel() });
         if (res != null) this.fade = res;

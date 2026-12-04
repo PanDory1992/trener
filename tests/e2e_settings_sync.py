@@ -74,7 +74,7 @@ def main():
             ok("the PC's save does not put old settings back", s.get("clickOut") == "ch16" and s.get("clickSound") == 5 and s.get("hNames") is True, str(s))
             cfg = pc.evaluate("import('/js/click.js').then((c) => c.clickConfig())")
             names = pc.evaluate("import('/js/music.js').then((m) => m.prefs.hNames)")
-            ok("the PC picked the new settings up from that save", cfg == {"out": "ch16", "sound": 5, "accent": 0} and names is True, f"{cfg} hNames={names}")
+            ok("the PC picked the new settings up from that save", {k: cfg[k] for k in ("out", "sound", "accent")} == {"out": "ch16", "sound": 5, "accent": 0} and names is True, f"{cfg} hNames={names}")
 
             # the PC changes the gain: that change wins, the iMac's click stays
             pc.click(".nav-item[data-view=settings]")

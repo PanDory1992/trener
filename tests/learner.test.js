@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { COMPS, COMP, DOMAINS } from '../web/js/competencies.js';
+import { emptyModel, addEvidence, level, mastered, frontier, suggestions, canPlay, importHistory, readPhrase, addFreePlay, dropFreePlay, dueList, progTags, grooveTags } from '../web/js/learner.js';
+import { RHYTHMS, applyRhythm, RHYTHM_TAGS } from '../web/js/patterns.js';
+import { styleMotif, PHRASES } from '../web/js/phrases.js';
+import { GROOVE } from '../web/js/grooves.js';
+import { jakoscPlan, tonikaPlan, feelPlan, choiceGrade } from '../web/js/prgames.js';
+import { RECIPES, runRecipe } from '../web/js/recipes.js';
+import { ALL_KEYS } from '../web/js/theory.js';
+
+test('the graph: 51 competencies in 10 domains, prerequisites exist, words without ids', () => {
+  assert.equal(COMPS.length, 51);
+  assert.equal(Object.keys(DOMAINS).length, 10);
+  for (const c of COMPS) {
+    for (const p of c.pre) assert.ok(COMP[p], `${c.id} → ${p}`);
+    assert.ok(!/\b[OTRHKAISCM]\d\b/.test(c.can + c.way), c.id);
+    assert.ok(Array.isArray(c.go) && typeof c.go[0] === 'string', c.id);
+  }
+  for (const t of [...Object.values(RHYTHM_TAGS).flat()]) assert.ok(COMP[t], t);
+});
+
+test('levels: help, on your own, in music, in other keys; mastered after a cold week', () => {
+  const m = emptyModel();
+  addEvidence(m, { comps: ['K1'], ok: false, day: '2026-12-01' });
+  assert.equal(level(m, 'K1'), 1);
+  addEvidence(m, { comps: ['K1'], ok: true, help: true, day: '2026-12-01' });
+  assert.equal(level(m, 'K1'), 2);
+  addEvidence(m, { comps: ['K1'], ok: true, day: '2026-12-01', key: 'C' });
+  addEvidence(m, { comps: ['K1'], ok: true, day: '2026-12-02', key: 'C' });
+  assert.equal(level(m, 'K1'), 3);
+  addEvidence(m, { comps: ['K1'], ok: true, ctx: 'jam', day: '2026-12-02', key: 'G' });
+  assert.equal(level(m, 'K1'), 5);
+  assert.ok(!mastered(m, 'K1'));
+  addEvidence(m, { comps: ['K1'], ok: true, ctx: 'song', day: '2026-12-10', key: 'F' });
+  assert.ok(mastered(m, 'K1'));
+  assert.ok(canPlay(m).have.some((x) => x.id === 'K1' && x.mastered));
+});
+
+test('suggestions: at most three, as music, from the edge; a cold check after a week', () => {
+  const m = emptyModel();
+  addEvidence(m, { comps: ['R1', 'O1', 'H1'], ok: true, day: '2026-11-20' });
+  addEvidence(m, { comps: ['R1', 'O1', 'H1'], ok: true, day: '2026-11-20' });
+  addEvidence(m, { comps: ['K1'], ok: true, help: true, day: '2026-12-03' });
+  const s = suggestions(m, { today: '2026-12-04' });
+  assert.ok(s.length <= 3 && s.length >= 2);
+  assert.equal(s[0].kind, 'deeper');
+  assert.ok(s.some((x) => x.kind === 'cold'));
+  for (const x of s) assert.ok(!/\b[OTRHKAISCM]\d\b/.test(x.text) && x.go[0]);
+  assert.ok(frontier(m).every((c) => level(m, c.id) < 3));
+});
+
+test('history import, free play with preview and forgetting, one due list', () => {
+  const m = emptyModel();
+  importHistory(m, { modes: { akordy: { hist: [{ d: '2026-12-01', ok: true }, { d: '2026-12-02', ok: true }] } }, mastery: { 'major0|prog|hymn': { stage: 3, last: '2026-12-02' } } }, '2026-12-04');
+  assert.ok(level(m, 'K1') >= 3 && level(m, 'H4') >= 3 && m.imported);
+  const notes = [];
+  for (let i = 0; i < 16; i++) { notes.push([48, i * 0.5, 0.4, 60 + (i % 4) * 12]); if (i % 4 === 0) notes.push([64, i * 0.5, 0.4, 70], [67, i * 0.5 + 0.01, 0.4, 70], [72, i * 0.5 + 0.02, 0.4, 70]); }
+  const r = readPhrase({ start: 100, dur: 8, notes });
+  assert.ok(r && r.comps.find((c) => c.id === 'R1').ok && r.comps.some((c) => c.id === 'K1'), JSON.stringify(r));
+  assert.equal(addFreePlay(m, '2026-12-04', [{ start: 100, dur: 8, notes }]), 1);
+  assert.equal(addFreePlay(m, '2026-12-04', [{ start: 100, dur: 8, notes }]), 0);   // each phrase once
+  assert.ok(m.free.length === 1 && m.ev.R1.ctx.free);
+  dropFreePlay(m);
+  assert.ok(!m.free.length && !m.ev.R1.ctx.free);
+  const d = dueList({ reviews: [{ title: 'x', go: ['kolo', null] }], cells: 2, cards: 0, debts: [{ mode: 'echo', title: 'Echo' }] });
+  assert.deepEqual(d.map((x) => x.kind), ['review', 'cells', 'debt']);
+});
+
+test('automatic tags: progressions and styles', () => {
+  assert.ok(progTags({ fam: 'blues', steps: [] }).includes('H6'));
+  assert.ok(grooveTags(GROOVE.swing).includes('R3'));
+  assert.ok(grooveTags(GROOVE.lesnoto).includes('R6'));
+  assert.ok(grooveTags(GROOVE.funk).includes('R4'));
+});
+
+test('rhythms: la pompe puts the bass on 1 and 3 and the chord on 2 and 4; beats add up', () => {
+  const plan = [{ chord: { name: 'Am6' }, bars: 2, lh: [45], rh: [60, 64, 66] }];
+  const h = applyRhythm(plan, 'pompe');
+  assert.equal(h.length, 8);
+  assert.deepEqual(h.slice(0, 4).map((x) => x.part), ['bas', 'akord', 'bas', 'akord']);
+  assert.deepEqual(h[2].lh, [52]);                                  // the fifth on 3
+  assert.equal(h.reduce((a, x) => a + x.beats, 0), 8);
+  for (const r of RHYTHMS) assert.equal(applyRhythm(plan, r.id).reduce((a, x) => a + x.beats, 0), 8, r.id);
+  assert.equal(applyRhythm([{ chord: {}, bars: 1, lh: [], rh: [60, 64, 67] }], 'blok').length, 1);
+});
+
+test('style phrases, ear games, intro and ending recipes', () => {
+  for (const st of Object.keys(PHRASES)) {
+    const m = styleMotif(st, { melodia: 6, rytm: 6 }, 3);
+    assert.ok(m.notes.length >= 3 && m.notes.every((n) => n.p >= 44 && n.p <= 90), st);
+  }
+  for (const f of [jakoscPlan, tonikaPlan, feelPlan]) for (const L of [1, 6, 10]) {
+    const p = f(L, Math.random);
+    assert.ok(p.events.length && p.options.some((o) => o.id === p.answer));
+    assert.ok(choiceGrade(p, p.answer).right && !choiceGrade(p, '??').right);
+  }
+  const C = ALL_KEYS.find((k) => k.mode === 'major' && k.tonicPc === 0);
+  for (const id of ['wstep', 'jazzWstep', 'vampKoniec']) assert.ok(runRecipe(RECIPES.find((r) => r.id === id), C).length >= 3, id);
+});

@@ -49,8 +49,8 @@ export function mount(stage, ctx) {
   });
   const head = card ? el('header', { class: 'mode-head' }, el('div', { class: 'mode-title' }, el('h1', {}, card.title), el('p', { class: 'mode-sub' }, 'Fiszka: znajdź melodię.'))) : drill.head;
   const opts = card ? null : el('div', { class: 'drill-opts' },
-    el('label', { title: 'Po melodii chwila ciszy: zaśpiewaj ją albo zanuć, dopiero potem szukaj.' },
-      el('input', { type: 'checkbox', checked: !!opt.sing, onchange: (e) => { opt.sing = e.target.checked; store.save(); } }), 'Najpierw zaśpiewaj'));
+    el('label', { title: 'Po melodii chwila ciszy: usłysz ją w głowie, dopiero potem szukaj.' },
+      el('input', { type: 'checkbox', checked: !!opt.sing, onchange: (e) => { opt.sing = e.target.checked; store.save(); } }), 'Najpierw zanuć w głowie'));
   const line = el('div', { class: 'status-wrap' }, status('Naciśnij Start albo C56.'));
   const dotsRow = el('div', { class: 'melody-dots' });
   const extra = el('div', { class: 'melody-extra' });

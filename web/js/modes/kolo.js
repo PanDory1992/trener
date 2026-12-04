@@ -16,7 +16,7 @@ import { loopButton } from '../loopui.js';
 import { playEvents } from './common.js';
 import * as M from '../mastery.js';
 import { fnOf, fnColor, fnClass, FN } from '../colors.js';
-import { analyzePass, chordToneShare, thirdOnChanges, challengeLine, thirdPc, silentDrift } from '../feedback.js';
+import { analyzePass, chordToneShare, thirdOnChanges, challengeLine, thirdPc, silentDrift, detourStep } from '../feedback.js';
 import { silentBar } from '../click.js';
 import { pickDice, hints, walkCurrent } from '../suggest.js';
 import { reviewBar, allSongs } from '../reviewbar.js';
@@ -172,6 +172,9 @@ export function mount(stage, ctx) {
   const noteReview = (id, rv) => reviews.note(id, rv);
   function countPass(res) {
     if (!item) return null;
+    // 1.26: evidence for the learner model (quiet)
+    const comps = st.tab === 'gama' ? ['O3', 'T2', 'O1'] : st.tab === 'akordy' ? ['K1', 'K2', 'H1'] : st.tab === 'akomp' ? ['A1', 'A2', 'H4'] : [];
+    if (comps.length) store.learn({ comps: [...comps, ...(res.way === 'tempo' ? ['R1'] : [])], ok: res.done === res.total && (res.clean == null || res.clean === res.total), help: res.way === 'wait' || (res.fadeUsed || 0) < 2, ctx: 'guide', key: item.id.split('|')[0] });
     const r = M.recordPass(item.id, { ...res, day: store.today() });
     store.save();
     if (r.events.length) toast(r.events.join(' '), r.after.stage > r.before.stage ? 'good' : r.review && !r.review.ok ? 'info' : '');
@@ -298,13 +301,20 @@ export function mount(stage, ctx) {
   const hintTimer = setInterval(() => { hintIdx++; if (!guide.running) renderP2(); }, 25000);
 
   // --- informacja po próbie -----------------------------------------------------------------------------
+  /** 1.26 (W-15): after a pass, one detour on the weakest spot (never while playing). */
+  function detourBtn(fb, a) {
+    const k = detourStep(fb, a);
+    if (k == null || !fb.steps[k]) return null;
+    const lab = fb.steps[k].chord || fb.steps[k].label;
+    return el('p', { class: 'fb-detour' }, el('button', { class: 'btn small', onclick: () => { guide.detour(k); } }, `Objazd: ${lab} i przejście dalej, 4 razy w Prowadzę`), el('span', { class: 'muted' }, ' potem wracasz do całości'));
+  }
   function showFeedback(fb) {
     if (!alive) return;
     const a = analyzePass({ hits: fb.hits, steps: fb.steps });
     let chal = '';
     if ((st.tab === 'progresje' || st.tab === 'akomp') && st.chal === 'ct') chal = challengeLine('ct', chordToneShare(fb.log, fb.steps));
     if ((st.tab === 'progresje' || st.tab === 'akomp') && st.chal === 'third') chal = challengeLine('third', thirdOnChanges(fb.log, fb.steps, fb));
-    fill(fbBox, el('span', { class: 'fb-head' }, `Po przejściu · ${fb.tempo} BPM`), a.lines.map((l) => el('p', {}, l)), (() => { const d = silentDrift({ ...fb, silent: silentBar }); return d ? el('p', { class: 'fb-own' }, d.line) : null; })(), chal ? el('p', { class: 'fb-chal' }, chal) : null);
+    fill(fbBox, el('span', { class: 'fb-head' }, `Po przejściu · ${fb.tempo} BPM`), a.lines.map((l) => el('p', {}, l)), (() => { const d = silentDrift({ ...fb, silent: silentBar }); return d ? el('p', { class: 'fb-own' }, d.line) : null; })(), chal ? el('p', { class: 'fb-chal' }, chal) : null, detourBtn(fb, a));
   }
   function chalPick() {
     return el('label', { class: 'chal-field', title: 'Bez punktów i bez limitu czasu. Wynik po każdym przejściu W tempie.' }, el('span', {}, 'Wyzwanie'),

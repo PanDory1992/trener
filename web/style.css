@@ -441,6 +441,9 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--mode); }
 .pick { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 7px 14px; cursor: pointer; font-size: 15px; }
 .pick:hover { border-color: var(--mode); }
 .pick.on { background: var(--mode); border-color: var(--mode); color: #15122a; font-weight: 700; }
+.rpick { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 14px; }
+.rpick:hover { border-color: var(--mode); }
+.rpick.on { background: var(--mode); border-color: var(--mode); color: #15122a; font-weight: 700; }
 .pick.color { border-style: dashed; }
 .pick-sep { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-3); margin-left: 8px; }
 .lvl-dots { margin-left: 6px; letter-spacing: 1px; opacity: 0.7; }
@@ -1510,3 +1513,34 @@ body.compact .view-progresje > .mode-head { display: none; }
 body.compact .th-cols, body.compact .th-akord, body.compact .th-tonacja { grid-template-columns: 1fr; }
 body.compact .th-idea { font-size: 19px; }
 body.compact .th-form, body.compact .th-aform { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* 1.26: Wróć do muzyki, Co już umiem, Scena */
+:root { --hand-l: #5aa9e6; --hand-r: #f0a04b; }
+.start, .umiem { max-width: 1100px; }
+.st-sec { margin: 0 0 22px; }
+.st-sec h2, .um-sec h2 { font-size: 17px; margin: 0 0 8px; color: var(--ink-2); }
+.st-doors { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.st-door { text-align: left; border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 3px; color: var(--ink); }
+.st-door:hover { border-color: var(--mode); }
+.st-door span { font-size: 13px; color: var(--ink-3); }
+.st-door.mine { border-style: dashed; }
+.st-sug, .st-due { display: flex; flex-wrap: wrap; gap: 8px; }
+.st-sug-cold { border-style: dashed; }
+.um-sec ul { margin: 0; padding-left: 20px; }
+.um-sec li { margin: 3px 0; }
+.um-w { color: var(--ink-3); font-size: 13px; }
+.um-map { margin: 18px 0; }
+.um-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 10px; }
+.um-dom h3 { font-size: 14px; margin: 0 0 4px; }
+.um-c { font-size: 13px; display: flex; align-items: center; gap: 6px; color: var(--ink-3); }
+.um-c i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--line); flex: none; }
+.um-c.l1 i, .um-c.l2 i { background: color-mix(in srgb, var(--mode) 35%, transparent); }
+.um-c.l3 i, .um-c.l4 i { background: color-mix(in srgb, var(--mode) 70%, transparent); }
+.um-c.l5 i { background: var(--mode); }
+.um-c.l3, .um-c.l4, .um-c.l5 { color: var(--ink); }
+.free-set { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.free-prev p { margin: 0; font-size: 13px; }
+.fb-detour { margin: 8px 0 0; }
+body.scena .gstep b { font-size: 26px; }
+body.scena .gstep i, body.scena .gstep small { font-size: 16px; }
+body.scena .status, body.scena .pr-status, body.scena .status-wrap { font-size: 22px; }

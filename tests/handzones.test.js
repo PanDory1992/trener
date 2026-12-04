@@ -53,3 +53,16 @@ test('a part of the chord (the bass alone) keeps the whole chord’s zones', asy
   assert.ok(!z.keys.has(noteKey(z, 60)));            // the bass played by the right hand does not count
   assert.deepEqual(handsOf([[36, 'L'], [60, 'R'], [64, 'R'], [60, 'R']]), { lh: [36], rh: [60, 64] });
 });
+
+test('detour: the first step not played cleanly, else the worst rush or drag', async () => {
+  const { detourStep } = await import('../web/js/feedback.js');
+  const steps = [{ state: 'done' }, { state: 'part' }, { state: 'done' }];
+  assert.equal(detourStep({ steps, idx: [0, 1, 2] }, {}), 1);
+  const clean = steps.map(() => ({ state: 'done' }));
+  assert.equal(detourStep({ steps: clean, idx: [0, 1, 2] }, { drag: { k: 2, ms: 90 } }), 2);
+  assert.equal(detourStep({ steps: clean, idx: [0, 1, 2] }, { drag: { k: 2, ms: 40 } }), null);
+});
+
+test('a scale step: a wrong note says which one comes now', () => {
+  assert.equal(wrongWords(null, 60, { names: new Map([[1, 'C♯']]), foreign: () => 'C', missing: ['C♯'], single: true }), 'Zagrane C. Teraz: C♯.');
+});

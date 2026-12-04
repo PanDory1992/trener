@@ -47,9 +47,10 @@ const HAND_TO = { L: 'w lewej', R: 'w prawej' };
  * names: pc → note name (from the step's marks); foreign(pc): a name for a note outside the chord;
  * chord: the chord's name for "nie należy do …"; missing: the names still to press.
  */
-export function wrongWords(spec, note, { names = new Map(), foreign = (pc) => String(pc), chord = '', missing = [] } = {}) {
+export function wrongWords(spec, note, { names = new Map(), foreign = (pc) => String(pc), chord = '', missing = [], single = false } = {}) {
   const pc = pcOf(note);
   const name = names.get(pc) || foreign(pc);
+  if (single && !spec) return `Zagrane ${name}. Teraz: ${missing.join(' ') || 'następny dźwięk'}.`;
   const rest = missing.length ? ` Brakuje: ${missing.join(' ')}.` : '';
   if (spec) {
     const z = zoneOf(spec, note);

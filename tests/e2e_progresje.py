@@ -87,7 +87,7 @@ def main():
 
             # --- nav and the Warsztat ------------------------------------------------------------------------------
             nav = [x.inner_text() for x in pg.locator("nav .nav-main .nav-label").all()]
-            ok("nav: Koło, Teoria, Progresje, Piosenki, Jam", nav[:5] == ["Koło tonacji", "Teoria", "Progresje", "Piosenki", "Jam"], str(nav))
+            ok("nav (1.26): Wróć do muzyki, then Graj and Zrozum", nav[:6] == ["Wróć do muzyki", "Piosenki", "Progresje", "Jam", "Teoria", "Koło tonacji"], str(nav))
             pg.click("nav >> text=Progresje")
             pg.wait_for_timeout(500)
             tabs = [x.inner_text() for x in pg.locator(".tabs .tab").all()]
@@ -227,7 +227,7 @@ def main():
             # --- Trening: Słysz bas --------------------------------------------------------------------------------
             pg.locator(".tabs .tab", has_text="Trening").click()
             pg.wait_for_timeout(200)
-            ok("Trening: seven games", pg.locator(".pr-grid .pr-card.game").count() == 7)
+            ok("Trening: ten games (1.26: three ear games)", pg.locator(".pr-grid .pr-card.game").count() == 10)
             pg.locator(".pr-card", has_text="Słysz bas").locator("button", has_text="Graj").click()
             pg.locator("#dockbar button", has_text="Start").click()
             pg.wait_for_selector("text=Akord 1 z", timeout=15000)

@@ -18,7 +18,8 @@ import { setClick } from '../click.js';
 import { ROLE_TONE } from './kolo.js';
 import { fnOf, fnClass, fnColor } from '../colors.js';
 import { WindowTally, thirdPc } from '../feedback.js';
-import { afterJam } from '../detectors.js';
+import { afterJam, beatOffset, swingFeel, pompe } from '../detectors.js';
+import { grooveTags } from '../learner.js';
 
 export const id = 'jam';
 const TRAIL = 28;
@@ -57,6 +58,13 @@ export function mount(stage, ctx) {
   if (ctx.preset) {
     if (ctx.preset.prog) st.prog[key.mode] = ctx.preset.prog;
     if (ctx.preset.role) st.role = ctx.preset.role;
+    if (ctx.preset.saved != null && st.saved[ctx.preset.saved]) { const sv = st.saved[ctx.preset.saved]; setTimeout(() => alive && loadJam(sv), 0); }
+    if (ctx.preset.pack && PACK[ctx.preset.pack]) {   // 1.26: from the start screen or a suggestion: a style pack
+      const pk = PACK[ctx.preset.pack], pr = BY_ID[pk.progs[0]], x = GROOVE[pk.grooves[0]];
+      const k = keyFor(pr, key); if (k !== key) { key = k; setKey(k); }
+      Object.assign(st, { pack: pk.id, groove: x.id, tempo: pk.tempo || x.tempo, color: pk.color || 'auto' });
+      st.prog[key.mode] = pr.id;
+    }
     if (ctx.preset.song) {   // from Piosenki: the song's chords as "Własna", in the song's key
       const s = ctx.preset.song;
       const k = ALL_KEYS.find((x) => x.li === s.key.li && x.acc === s.key.acc && x.mode === s.key.mode);
@@ -209,9 +217,11 @@ export function mount(stage, ctx) {
     const pk = PACK[st.pack];
     fill(quick,
       el('label', { class: 'field', title: 'Czternaście równorzędnych wejść. Ustawia styl, akordy i tempo; potem zmieniaj wszystko po swojemu.' }, el('span', {}, 'Wejście'),
-        el('select', { class: 'jam-pack', onchange: (e) => pickPack(e.target.value) },
+        el('select', { class: 'jam-pack', onchange: (e) => { const v = e.target.value; if (v.startsWith('saved:')) { const sv = st.saved[Number(v.slice(6))]; if (sv) loadJam(sv); return; } pickPack(v); } },
           el('option', { value: '', selected: !pk }, '— dowolnie —'),
-          STYLE_PACKS.map((x) => el('option', { value: x.id, selected: pk === x }, x.name)))),
+          el('optgroup', { label: 'Style' }, STYLE_PACKS.map((x) => el('option', { value: x.id, selected: pk === x }, x.name))),
+          // 1.26 (W-27): what you saved is an entry point like any other
+          st.saved.length ? el('optgroup', { label: 'Twoje' }, st.saved.map((x, i) => el('option', { value: `saved:${i}` }, x.name))) : null)),
       pk ? el('div', { class: 'pack-note muted' },
         el('p', {}, pk.line, ' Posłuchaj: ', pk.listen.join(', '), '.'),
         el('p', {}, 'Spróbuj: ', pk.tries.join(' · '))) : null,
@@ -692,7 +702,16 @@ export function mount(stage, ctx) {
   function showAfter() {
     if (!perfGrid || perf.length < 12) { fill(afterBox); return; }
     const lines = afterJam(perf, perfGrid);
-    fill(afterBox, lines.length ? [el('span', { class: 'fb-head' }, 'Po jamie'), ...lines.map((l) => el('p', {}, l))] : null);
+    // 1.26: evidence for the learner model, from the same notes
+    const off = beatOffset(perf, perfGrid), sw = swingFeel(perf, perfGrid), pp = perfGrid.pompe ? pompe(perf, perfGrid) : null;
+    store.learn({ comps: ['M1', ...grooveTags(GROOVE[st.groove])], ok: !!off && Math.abs(off.ms) <= 40, ctx: 'jam', axis: 'M', key: keyName(key) });
+    if (sw && perfGrid.swing) store.learn({ comps: ['R3'], ok: Math.abs(sw.you - sw.band) <= 0.35, ctx: 'jam', key: keyName(key) });
+    if (pp) store.learn({ comps: ['A2', 'R5'], ok: pp.good >= pp.bars * 0.6, ctx: 'jam', key: keyName(key) });
+    // 1.26 (W-15): one detour, when something clearly asks for it, and back to the Jam afterwards is yours
+    let det = null;
+    if (pp && pp.good < pp.bars * 0.6) det = el('button', { class: 'btn small', onclick: () => ctx.go && ctx.go('progresje', { preset: { tab: 'warsztat', lens: 'graj', rhythm: 'pompe' } }) }, 'Objazd: la pompe krok po kroku w Progresjach');
+    else if (sw && perfGrid.swing && sw.you < sw.band - 0.35) det = el('button', { class: 'btn small', onclick: () => ctx.go && ctx.go('teoria', { preset: { topic: 'rytm' } }) }, 'Objazd: ósemki ze swingiem w Teorii');
+    fill(afterBox, lines.length ? [el('span', { class: 'fb-head' }, 'Po jamie'), ...lines.map((l) => el('p', {}, l)), det ? el('p', { class: 'fb-detour' }, det) : null] : null);
   }
 
   // --- trail ---------------------------------------------------------------------------------------------------------

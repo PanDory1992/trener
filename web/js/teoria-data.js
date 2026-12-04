@@ -139,7 +139,7 @@ export const TOPICS = [
       '9 i 13 to barwy, można na nich stanąć. Nad 7 mocne kolory to ♭9, ♯9 i ♭5.',
       'Pentatonika durowa to dur bez 4 i 7. Molowa to dorycka bez 2 i 6. Bluesowa to molowa z ♭5 w przejściu.',
       'Poziomo: jedna skala tonacji nad kilkoma akordami. Pionowo: dźwięki każdego akordu i dojście krokiem do nuty docelowej, najlepiej tercji.',
-      'Najpierw zaśpiewaj frazę, potem ją zagraj. Nutę docelową okrążaj: półton pod nią, dźwięk skali nad nią, potem ona.',
+      'Najpierw usłysz frazę w głowie, potem ją zagraj. Nutę docelową okrążaj: półton pod nią, dźwięk skali nad nią, potem ona.',
     ],
     examples: [
       { label: 'maj7 + dur', set: { q: 'maj7', scale: 'dur' } },

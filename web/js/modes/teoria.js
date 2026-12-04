@@ -5,6 +5,7 @@
 import * as bus from '../bus.js';
 import { getKey, setKey, onKeyChange } from '../key.js';
 import * as store from '../store.js';
+import { topicTags } from '../learner.js';
 import { keyByTonic, spellPc, spellName as letterName, nameInKey, QUALITY } from '../theory.js';
 import { el, fill, add, svg, toast } from '../ui.js';
 import { fnColor, fnClass } from '../colors.js';
@@ -620,6 +621,7 @@ export function mount(stage, ctx) {
   function taskDone(note) {
     task.done = true; task.note = note;
     if (T.mark(st, 'played', topic().id, store.today())) { toast(`Zagrane: ${topic().title}`, 'good'); renderHead(); }
+    store.learn({ comps: topicTags(topic().id), ok: true, ctx: 'lab', axis: 'W' });
     save();
     setStatus();
     for (const n of held) ctx.keyboard.flash(n, 'good');

@@ -108,7 +108,7 @@ def main():
             ok("Stop: no chord lit", pg.locator(".sc-ch.band-now").count() == 0)
 
             # --- 2. the whole band, style remembered per song ---------------------------------------------------------
-            row.locator(".who-seg").get_by_role("radio", name="Ty: solo / śpiew").click()
+            row.locator(".who-seg").get_by_role("radio", name="Ty: solo", exact=True).click()
             pg.wait_for_timeout(300)
             pg.locator(".band-style").select_option("ballada")
             pg.wait_for_timeout(1500)     # the page saves 0.8 s after a change
@@ -126,7 +126,7 @@ def main():
             t4 = time.time()
             pg.wait_for_timeout(1200)
             ok("Sam stops the band", not since(t4) and "■ Stop" not in row.inner_text(), str(len(since(t4))))
-            row.locator(".who-seg").get_by_role("radio", name="Ty: solo / śpiew").click()
+            row.locator(".who-seg").get_by_role("radio", name="Ty: solo", exact=True).click()
             pg.wait_for_timeout(300)
 
             # --- 3. a long song goes in pieces (the server takes 4000 events per request) -------------------------------

@@ -1,0 +1,98 @@
+// 1.26 (W-18, W-13, W-16, W-17, W-31, W-14): two quiet screens on top of everything.
+// "Wróć do muzyki" (start): what you played last, 14 equal doors into music plus your own, at most three suggestions
+// from the edge of what you can, one list of what is due today, and a line about what Trener heard in your free
+// playing. "Co już umiem zagrać" (umiem): sentences about music, never ids; the map only on request.
+import * as bus from '../bus.js';
+import * as store from '../store.js';
+import { el, fill, toast } from '../ui.js';
+import { STYLE_PACKS } from '../style-packs.js';
+import { suggestions, canPlay, addFreePlay, dueList, level, LEVEL_WORDS } from '../learner.js';
+import { COMPS, DOMAINS } from '../competencies.js';
+import { reviewList, openFor } from '../suggest.js';
+import { dueCells } from '../cells.js';
+import { dueCards } from '../music.js';
+import { MODES } from '../store.js';
+
+const DEBT_NAME = { echo: 'Echo', dynamika: 'Echo dynamiki', akordy: 'Siłownia', docelowe: 'Nuty docelowe', ucho: 'Ze słuchu', aksak: 'Aksak', improv: 'Improwizacja' };
+
+/** The views whose last use "Graj dalej" offers. */
+export const RESUMABLE = ['kolo', 'teoria', 'progresje', 'piosenki', 'jam', 'improv', 'echo'];
+
+function goBtn(ctx, text, go, cls = 'btn') {
+  const [view, preset] = go;
+  return el('button', { class: cls, onclick: () => ctx.go && ctx.go(view, preset ? { preset } : {}) }, text);
+}
+
+export function mount(stage, ctx) {
+  const model = store.learner();
+  const today = store.today();
+  const last = (store.data.modes.start || {}).last;
+  const freeBox = el('div', { class: 'st-free' });
+
+  // W-17: everything due today, from every corner of Trener
+  const reviews = reviewList(store.data.mastery || {}, { today, songs: store.data.songs || [] }).slice(0, 6)
+    .map((r) => { const o = openFor(r.info, { review: true }); return { title: r.title, go: o ? [o.view, o.preset] : ['kolo', null] }; });
+  const album = ((store.data.modes.progresje || {}).album) || {};
+  const debts = Object.entries(store.data.modes || {}).filter(([id, r]) => DEBT_NAME[id] && r && Array.isArray(r.debts) && r.debts.length).map(([id]) => ({ mode: id, title: DEBT_NAME[id] }));
+  const due = dueList({ reviews, cells: dueCells(album, today).length, cards: dueCards(store.data.cards || [], today).length, debts });
+
+  const sug = suggestions(model, { today });
+  const mine = ((store.data.modes.jam || {}).saved || []).slice(0, 6);
+
+  fill(stage,
+    el('header', { class: 'mode-head' }, el('div', { class: 'mode-title' }, el('h1', {}, 'Wróć do muzyki'),
+      el('p', { class: 'mode-sub' }, 'Zacznij od czegokolwiek: stylu, utworu, akordu albo ciekawości.'))),
+    el('div', { class: 'start' },
+      last && last.view && MODES[last.view] ? el('section', { class: 'st-sec st-last' },
+        goBtn(ctx, `Graj dalej: ${MODES[last.view].title}`, [last.view, null], 'btn primary big')) : null,
+      el('section', { class: 'st-sec' }, el('h2', {}, 'Wejścia'),
+        el('div', { class: 'st-doors' },
+          STYLE_PACKS.map((p) => el('button', { class: 'st-door', title: p.line, onclick: () => ctx.go && ctx.go('jam', { preset: { pack: p.id } }) }, el('b', {}, p.name), el('span', {}, p.line))),
+          mine.map((s, i) => el('button', { class: 'st-door mine', onclick: () => ctx.go && ctx.go('jam', { preset: { saved: i } }) }, el('b', {}, s.name), el('span', {}, 'Twoje'))))),
+      sug.length ? el('section', { class: 'st-sec' }, el('h2', {}, 'Może teraz'),
+        el('div', { class: 'st-sug' }, sug.map((x) => goBtn(ctx, x.text, x.go, `btn st-sug-${x.kind}`)))) : null,
+      due.length ? el('section', { class: 'st-sec' }, el('h2', {}, `Do powtórki dziś (${due.length})`),
+        el('div', { class: 'st-due' }, due.slice(0, 4).map((d) => goBtn(ctx, d.text, d.go, 'btn small'))),
+        due.length > 4 ? el('p', { class: 'muted' }, `I jeszcze ${due.length - 4}. Wszystko w Planie dnia.`) : null) : null,
+      el('section', { class: 'st-sec' }, freeBox),
+      el('p', {}, el('button', { class: 'btn ghost', onclick: () => ctx.go && ctx.go('umiem') }, 'Co już umiem zagrać →'))));
+
+  function renderFree() {
+    const on = store.data.settings.freePlay !== false;
+    const items = (model.free || []).filter((x) => x.day === today).slice(-3).reverse();
+    fill(freeBox, el('p', { class: 'muted' }, on
+      ? (items.length ? ['Z twojego swobodnego grania dziś: ', items.map((x) => x.text).join(' · '), '.'] : 'Trener słucha też twojego swobodnego grania. Wyłączysz to w Ustawieniach.')
+      : 'Analiza swobodnej gry jest wyłączona (Ustawienia).'));
+  }
+  renderFree();
+  // W-13: today's free playing, quietly, at most once a minute
+  let alive = true;
+  if (store.data.settings.freePlay !== false && bus.getJSON) {
+    bus.getJSON(`/api/phrases?day=${today}`).then((r) => {
+      if (!alive || !r || !Array.isArray(r.phrases)) return;
+      if (addFreePlay(model, today, r.phrases)) { store.save(); renderFree(); }
+    }).catch(() => {});
+  }
+  return { destroy() { alive = false; } };
+}
+
+/** "Co już umiem zagrać" (W-31) with the map on request (W-14). */
+export function mountUmiem(stage, ctx) {
+  const model = store.learner();
+  const { have, way } = canPlay(model);
+  const byDom = (list) => Object.keys(DOMAINS).map((d) => [d, list.filter((x) => x.dom === d)]).filter(([, l]) => l.length);
+  const map = el('details', { class: 'um-map' }, el('summary', {}, 'Mapa (dla ciekawych)'),
+    el('div', { class: 'um-grid' }, Object.entries(DOMAINS).map(([d, name]) => el('div', { class: 'um-dom' }, el('h3', {}, name),
+      COMPS.filter((c) => c.dom === d).map((c) => { const l = level(model, c.id); return el('div', { class: `um-c l${l}`, title: LEVEL_WORDS[l] || 'jeszcze nie' }, el('i'), c.name); })))));
+  fill(stage,
+    el('header', { class: 'mode-head' }, el('div', { class: 'mode-title' }, el('h1', {}, 'Co już umiem zagrać'),
+      el('p', { class: 'mode-sub' }, 'Z tego, co grasz w Trenerze i poza ćwiczeniami. Bez punktów.'))),
+    el('div', { class: 'umiem' },
+      have.length ? byDom(have).map(([d, l]) => el('section', { class: 'um-sec' }, el('h2', {}, DOMAINS[d]),
+        el('ul', {}, l.map((x) => el('li', {}, x.text, el('span', { class: 'um-w' }, x.mastered ? ' · na stałe' : ` · ${x.words}`))))))
+        : el('p', { class: 'muted' }, 'Jeszcze nic tu nie ma. Zagraj cokolwiek: Jam, progresję, piosenkę. Zdania pojawią się same.'),
+      way.length ? el('section', { class: 'um-sec' }, el('h2', {}, 'W drodze'), el('p', {}, way.map((x) => x.text).join(' · '))) : null,
+      map,
+      el('p', {}, el('button', { class: 'btn ghost', onclick: () => ctx.go && ctx.go('start') }, '← Wróć do muzyki'))));
+  return { destroy() {} };
+}

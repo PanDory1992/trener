@@ -121,6 +121,7 @@ export function mount(stage, ctx) {
   // --- progress ------------------------------------------------------------------------------------------------
   function countPass(res) {
     if (!item) return null;
+    store.learn({ comps: ['M2', 'M4', 'C1', 'A1'], ok: res.done === res.total && (res.clean == null || res.clean === res.total), help: res.way === 'wait' || (res.fadeUsed || 0) < 2, ctx: 'song' });
     const r = M.recordPass(item, { ...res, day: store.today() });
     store.save();
     reviews.note(item, r.review);

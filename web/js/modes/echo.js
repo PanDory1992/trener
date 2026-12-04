@@ -2,6 +2,7 @@
 // 1.10: three difficulty axes (melody, rhythm, dynamics), a score per axis, one tip, the error loop and series.
 // 1.11: "Najpierw zaśpiewaj", your own verdict first, details on demand, rewanż, variations, the border tempo, legato.
 import * as bus from '../bus.js';
+import { PHRASE_STYLES, styleMotif } from '../phrases.js';
 import { echoMotif, easierMotif, gradeEcho, gradeLegato, motifEvents, noteName, SCALES, variedMotif } from '../music.js';
 import * as store from '../store.js';
 import { el, rollChart, status, toast, verdictChips, legend, fill, add } from '../ui.js';
@@ -32,6 +33,7 @@ export function mount(stage, ctx) {
   const coach = new Coach();
   const rec = store.mode(id);
   const opt = rec.opts || (rec.opts = { hand: 'right', focus: 'all' });
+  if (ctx.preset && ctx.preset.phrases != null) opt.phrases = ctx.preset.phrases;   // 1.26: from a suggestion
 
   const drill = card ? null : createDrill(id, {
     title: 'Echo-nauczyciel',
@@ -60,8 +62,9 @@ export function mount(stage, ctx) {
     fill(opts,
       el('label', {}, 'Ręka', seg(HANDS, opt.hand, (v) => { opt.hand = v; store.save(); renderOpts(); })),
       el('label', {}, 'Ćwiczysz', seg(FOCUS, opt.focus, (v) => { opt.focus = v; store.save(); renderOpts(); drill.refresh(); })),
-      el('label', { title: 'Po motywie pusty takt: zaśpiewaj go albo zanuć, dopiero potem graj.' },
-        el('input', { type: 'checkbox', checked: !!opt.sing, onchange: (e) => { opt.sing = e.target.checked; store.save(); } }), 'Najpierw zaśpiewaj'),
+      el('label', { title: 'Krótkie frazy w języku stylu zamiast losowego motywu.' }, 'Frazy', seg(PHRASE_STYLES, opt.phrases || '', (v) => { opt.phrases = v; store.save(); renderOpts(); })),
+      el('label', { title: 'Po motywie pusty takt: usłysz go w głowie, dopiero potem graj.' },
+        el('input', { type: 'checkbox', checked: !!opt.sing, onchange: (e) => { opt.sing = e.target.checked; store.save(); } }), 'Najpierw zanuć w głowie'),
       b ? el('label', { title: `Twoje tempo graniczne: ok. ${Math.round(b)} BPM. Ćwiczenie na 90% tego tempa utrwala bez sypania się.` },
         el('input', { type: 'checkbox', checked: !!opt.tempo90, onchange: (e) => { opt.tempo90 = e.target.checked; store.save(); } }), `Tempo ${Math.round(b * 0.9)} BPM (90% granicy)`) : null);
   }
@@ -194,7 +197,8 @@ export function mount(stage, ctx) {
   function makeFresh() {
     fresh++;
     if (fresh % VARIATION_EVERY === 0 && wellPlayed.length) return variedMotif(wellPlayed[Math.floor(Math.random() * wellPlayed.length)], seed());
-    const m = echoMotif(drill.axes(), seed(), { preferBlack: !!(ctx.block && ctx.block.preferBlack), focus: opt.focus, hand: opt.hand });
+    const m = opt.phrases && opt.focus !== 'dynamika' ? styleMotif(opt.phrases, drill.axes(), seed(), { hand: opt.hand })
+      : echoMotif(drill.axes(), seed(), { preferBlack: !!(ctx.block && ctx.block.preferBlack), focus: opt.focus, hand: opt.hand });
     const b = border();
     if (opt.tempo90 && b) m.tempo = Math.max(50, Math.round(b * 0.9));
     return m;

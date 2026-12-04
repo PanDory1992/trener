@@ -35,10 +35,19 @@ import { reviewBar, allSongs } from './reviewbar.js';
 import { createPedalCoach, VERDICT_TEXT } from './pedalcoach.js';
 import { measureLatency } from './modes/common.js';
 import { coldTrend } from './drill.js';
+import { mount as startMount, mountUmiem, RESUMABLE } from './modes/start.js';
+import { dropFreePlay } from './learner.js';
 
-const ENGINES = { echo, dynamika, akordy, docelowe, ucho, aksak, improv, fiszki, wolne, kolo, jam, piosenki, palce, nuty, progresje, teoria };
+const ENGINES = { start: { mount: startMount }, umiem: { mount: mountUmiem }, echo, dynamika, akordy, docelowe, ucho, aksak, improv, fiszki, wolne, kolo, jam, piosenki, palce, nuty, progresje, teoria };
 const MAIN = ['kolo', 'teoria', 'progresje', 'piosenki', 'jam'];
 const NAV = ['palce', 'echo', 'dynamika', 'akordy', 'docelowe', 'ucho', 'aksak', 'improv', 'fiszki'];
+// 1.26 (W-26): the menu by what you want to do: play, understand, practise, listen
+const NAV_GROUPS = [
+  ['Graj', ['piosenki', 'progresje', 'jam']],
+  ['Zrozum', ['teoria', 'kolo', 'umiem']],
+  ['Ćwicz', ['palce', 'echo', 'dynamika', 'akordy', 'docelowe', 'aksak', 'improv', 'fiszki']],
+  ['Słuch', ['ucho']],
+];
 const ZOOM = { kolo: [36, 84], jam: [36, 84], piosenki: [36, 84], palce: [36, 84], progresje: [36, 84], teoria: [33, 86] };
 // iPhone and other small screens: fewer octaves so the keys stay readable
 const ZOOM_COMPACT = { kolo: [41, 84], jam: [36, 84], piosenki: [41, 84], palce: [36, 84], progresje: [36, 84], teoria: [36, 84] };
@@ -58,6 +67,7 @@ let instance = null;
 let plan = null;          // today's planned blocks
 let run = null;           // running plan session
 let lastNoteAt = 0;
+let playSec = 0;            // 1.26 (W-24): playing time since the last body check
 let lastEndAt = 0;           // the last Esc / C60 (a second one within 2 s leaves the mode)
 let insight = null;
 let weekRep = null;              // /api/week: dynamics this week vs the last one
@@ -70,6 +80,14 @@ const sustained = new Set();    // released while the sustain pedal is down: the
 let pedalDown = false;
 let whatTimer = null;
 
+// --- 1.26 (W-24): after 40 minutes of playing, in the first pause, one reminder about the body ---------------------
+function bodyTick() {
+  if (store.data.settings.bodyCheck === false || playSec < 40 * 60) return;
+  if (Date.now() - lastNoteAt < 4000) return;   // never while you play
+  playSec = 0;
+  toast('40 minut grania. Ramiona w dół, nadgarstki luźno, oddech. Wstań na dwie minuty.', 'info');
+}
+
 // --- layout --------------------------------------------------------------------------------------
 function layout() {
   const app = document.getElementById('app');
@@ -78,9 +96,8 @@ function layout() {
     el('aside', { class: 'rail', id: 'rail' },
       el('div', { class: 'brand' }, el('span', { class: 'brand-mark', 'aria-hidden': 'true' }), el('span', {}, 'Trener')),
       el('nav', { 'aria-label': 'Tryby' },
-        ...MAIN.map((id) => navItem(id, MODES[id].title, MODES[id].color, 'nav-main')),
-        el('div', { class: 'nav-group' }, 'Ćwiczenia'),
-        ...NAV.map((id) => navItem(id, MODES[id].title, MODES[id].color)),
+        navItem('start', MODES.start.title, MODES.start.color, 'nav-main nav-start'),
+        ...NAV_GROUPS.flatMap(([g, ids]) => [el('div', { class: 'nav-group' }, g), ...ids.map((id) => navItem(id, MODES[id].title, MODES[id].color, MAIN.includes(id) ? 'nav-main' : ''))]),
         // Nuty (Spartito) is a world of its own: the rest of Trener works without notation
         el('div', { class: 'nav-group nav-group-nuty' }, 'Z nutami'),
         navItem('nuty', MODES.nuty.title, MODES.nuty.color, 'nav-nuty'),
@@ -211,6 +228,7 @@ function go(id, ctxExtra = {}) {
   setDock(null);
   view = id;
   document.body.dataset.view = id;
+  if (RESUMABLE.includes(id)) { const m = store.data.modes.start || (store.data.modes.start = {}); if (!m.last || m.last.view !== id) { m.last = { view: id, at: Date.now() }; store.save(); } }
   menu(false);
   const vt = document.getElementById('viewtitle');
   if (vt) vt.textContent = MODES[id] ? MODES[id].title : id === 'settings' ? 'Ustawienia' : id === 'help' ? 'Jak to działa' : '';
@@ -544,6 +562,22 @@ function renderSettings(stage) {
       clickRow(row, s),
       row('Opóźnienie odsłuchu', 'Ile milisekund mija, zanim usłyszysz dźwięk. Odejmuję je od twoich uderzeń we wszystkich ćwiczeniach z rytmem (Aksak, Nuty docelowe, Graj ze mną). „Zmierz”: zagram 10 kliknięć, stukaj razem z nimi od trzeciego.',
         el('div', { class: 'lat-set' }, latInput, el('button', { class: 'btn small', onclick: () => measure() }, 'Zmierz'), latMsg)),
+      // 1.26 (W-30): free playing, on by default, with a look at what was taken from it and a way to forget it
+      (() => {
+        const model = store.learner();
+        const list = el('div', { class: 'free-prev' });
+        const draw = () => fill(list, (model.free || []).slice(-8).reverse().map((x) => el('p', { class: 'muted' }, `${x.day}: ${x.text}`)), (model.free || []).length ? null : el('p', { class: 'muted' }, 'Jeszcze nic.'));
+        draw();
+        return row('Ucz się z mojej swobodnej gry', 'Trener czyta, co grasz poza ćwiczeniami (dziennik routera), i po cichu dopisuje do tego, co już umiesz. Niżej: co z tego wziął.',
+          el('div', { class: 'free-set' },
+            el('label', {}, el('input', { type: 'checkbox', checked: s.freePlay !== false, onchange: (e) => { s.freePlay = e.target.checked; store.save(); } }), ' włączone'),
+            list,
+            el('button', { class: 'btn small', onclick: () => { if (window.confirm('Usunąć wszystko, czego Trener nauczył się z twojej swobodnej gry?')) { dropFreePlay(model); store.save(); draw(); toast('Usunięte.'); } } }, 'Usuń to, co wziął z mojej gry')));
+      })(),
+      row('Przypomnienie o ciele', 'Po 40 minutach grania, w pierwszej przerwie: ramiona, nadgarstki, oddech, przerwa. Nigdy w trakcie grania.',
+        el('input', { type: 'checkbox', checked: s.bodyCheck !== false, onchange: (e) => { s.bodyCheck = e.target.checked; store.save(); } })),
+      row('Scena', 'Duże napisy przy graniu i klawisze w kolorach rąk (lewa niebieska, prawa pomarańczowa), żeby czytać z daleka.',
+        el('input', { type: 'checkbox', checked: !!s.scena, onchange: (e) => { s.scena = e.target.checked; document.body.classList.toggle('scena', s.scena); store.save(); } })),
       row('Fiszki z błędów', 'Motyw z Echa albo melodia Ze słuchu, które nie wyszły, same trafiają do fiszek (najwyżej 3 dziennie).',
         el('input', { type: 'checkbox', checked: s.autoCards, onchange: (e) => { s.autoCards = e.target.checked; store.save(); } })),
       row('Poziomy', 'Wyzeruj poziom jednego trybu, jeśli chcesz zacząć od nowa.',
@@ -593,11 +627,11 @@ function pilot(action) {
     if (run) { blockOver(); return; }
     // 1.23: Esc / C60 = Stop in the current mode; a second press within 2 s goes back to the start screen
     const now = Date.now();
-    if (view !== 'kolo' && now - lastEndAt < 2000) { lastEndAt = 0; go('kolo'); return; }
+    if (view !== 'start' && now - lastEndAt < 2000) { lastEndAt = 0; go('start'); return; }
     lastEndAt = now;
     if (instance && instance.onPilot) instance.onPilot('end');
     bus.stop();
-    if (view !== 'kolo') toast('Stop. Jeszcze raz Esc (C60): powrót do Koła.');
+    if (view !== 'start') toast('Stop. Jeszcze raz Esc (C60): Wróć do muzyki.');
     return;
   }
   if (action === 'pause' && run) { run.paused = !run.paused; if (!run.paused) run.endAt = Date.now() + (run.leftMs || 0); else run.leftMs = run.endAt - Date.now(); renderRunbar(); }
@@ -615,7 +649,7 @@ function onBus(e) {
         keyboard.press(e.note, e.vel, 'you');
         const now = Date.now();
         const day = store.dayRec();
-        if (lastNoteAt && now - lastNoteAt < 30000) day.sec += (now - lastNoteAt) / 1000;
+        if (lastNoteAt && now - lastNoteAt < 30000) { day.sec += (now - lastNoteAt) / 1000; playSec += (now - lastNoteAt) / 1000; }
         day.notes = (day.notes || 0) + 1;
         lastNoteAt = now;
         if (day.notes % 25 === 0) store.save();
@@ -765,7 +799,10 @@ async function main() {
   try { insight = await bus.getJSON('/api/insights'); } catch { insight = null; }
   try { weekRep = await bus.getJSON('/api/week'); } catch { weekRep = null; }
   setInterval(pedalTick, 250);
-  go('kolo');
+  setInterval(bodyTick, 3000);
+  document.body.classList.toggle('scena', !!store.data.settings.scena);
+  const q = new URLSearchParams(location.search);
+  go(q.get('start') === '1' || !navigator.webdriver ? 'start' : 'kolo');
   renderWhat();
   onKeyChange(() => { const b = document.getElementById('whatplay'); const m = document.getElementById('whatmini'); if (!held.size) { if (b) fill(b); if (m) fill(m); } renderWhat(); });
   updateLink();

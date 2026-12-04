@@ -193,7 +193,7 @@ const MOVES_RAW = [
     demo: ['IV iii ii I', null], whole: true,
     where: (st) => (chordIdx(st).length ? [null] : []),
     apply(steps) { return steps.map((s) => (isChord(s) ? { ...s, q: s.q === 'dim' || s.q === 'm7b5' ? 'm7b5' : ninthOf(s.q === 'maj' && s.d === 5 && s.a === 0 ? 'dom7' : s.q) } : s)); } },
-  { id: 'otwarte', name: 'Otwarte akordy do śpiewu', group: 'Kolory', level: 2,
+  { id: 'otwarte', name: 'Otwarte akordy', group: 'Kolory', level: 2,
     say: 'Durowe dostają nonę (add9), 5 zawiesza się na sus4. Brzmi nowocześnie i zostawia miejsce głosowi.',
     rule: 'add9 to trójdźwięk z drugim stopniem. Sus4 to akord bez tercji, z czwórką. Oba są „otwarte”: nie mówią wszystkiego, śpiewak dopowiada.',
     play: 'add9: kciuk na prymie, palec 2 na nonie, 3 na tercji, 5 na kwincie. Sus4: tercję podnieś o półton.',

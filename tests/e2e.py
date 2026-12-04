@@ -242,7 +242,7 @@ def main():
                 print("channels seen:", sorted({hex(x) for x in user.statuses}))
                 page.locator(".jam-actions").get_by_role("button", name="■ Stop", exact=True).click()
                 page.locator(".jam-actions").get_by_role("button", name="Zapisz ten jam", exact=True).click()
-                page.locator("select").nth(1).select_option("custom")
+                page.locator("select.jam-prog").select_option("custom")
                 page.wait_for_timeout(300)
                 page.locator(".pe-addbar").get_by_role("button", name="+ Akord").click()
                 page.locator(".pe-add .pe-tabs").get_by_role("tab", name="Propozycje").click()
@@ -353,7 +353,7 @@ def main():
             b.close()
             page = None
         data = json.loads((app_dir / "trener-dane.json").read_text())
-        print("saved modes:", {k: v["level"] for k, v in data["modes"].items()}, "cards:", len(data["cards"]))
+        print("saved modes:", {k: v.get("level") for k, v in data["modes"].items()}, "cards:", len(data["cards"]))
     finally:
         server.terminate()
         bus.close()

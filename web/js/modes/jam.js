@@ -1,7 +1,8 @@
 // Jam: pick a style, a progression and a key; I play the band, you play your part.
 // The board shows the chord now and next, the keys show what fits, the trail shows what you played.
 import * as bus from '../bus.js';
-import { CATALOG, FAMILIES, FAMILY_INFO } from '../progs.js';
+import { CATALOG, FAMILIES, FAMILY_INFO, BY_ID, keyFor } from '../progs.js';
+import { STYLE_PACKS, PACK } from '../style-packs.js';
 import { getKey, setKey } from '../key.js';
 import * as store from '../store.js';
 import { countIn, GROOVE, GROOVES, GROOVE_GROUPS, jamCycle, ROLES, answerBar, bassMidi, KEYS_CH } from '../grooves.js';
@@ -12,7 +13,8 @@ import { DRUMMERS } from '../drummer.js';
 
 import { ALL_KEYS, family, keyAt, keyName, nameInKey, PROGRESSIONS, scaleNotes, stepKey, wheelIndex, FAMILY, degreeChord, keyByTonic } from '../theory.js';
 import { el, fill, add, toast } from '../ui.js';
-import { playEvents } from './common.js';
+import { playEvents, clickPatternSelect } from './common.js';
+import { setClick } from '../click.js';
 import { ROLE_TONE } from './kolo.js';
 import { fnOf, fnClass, fnColor } from '../colors.js';
 import { WindowTally, thirdPc } from '../feedback.js';
@@ -187,7 +189,28 @@ export function mount(stage, ctx) {
       el('label', { class: 'field inline tempo-field' }, el('span', {}, 'Tempo'),
         el('input', { type: 'range', min: String(g.range[0]), max: String(g.range[1]), step: '2', value: String(st.tempo), oninput: (e) => { st.tempo = Number(e.target.value); e.target.nextSibling.textContent = `${st.tempo}`; }, onchange: () => { manual.tempo = true; changed(); } }),
         el('b', {}, `${st.tempo}`)));
+    // 1.23: a style pack (style-packs.js) sets the style, the chords, the key's mode, the tempo and the colour in one go
+    const pickPack = (id) => {
+      st.pack = id || null;
+      const pk = PACK[id];
+      if (pk) {
+        const pr = BY_ID[pk.progs[0]];
+        const k = keyFor(pr, key); if (k !== key) { key = k; setKey(k); }
+        const x = GROOVE[pk.grooves[0]];
+        st.groove = x.id; st.tempo = pk.tempo || x.tempo; manual.tempo = true;
+        st.prog[key.mode] = pr.id; st.color = pk.color || 'auto';
+      }
+      changed();
+    };
+    const pk = PACK[st.pack];
     fill(quick,
+      el('label', { class: 'field', title: 'Czternaście równorzędnych wejść. Ustawia styl, akordy i tempo; potem zmieniaj wszystko po swojemu.' }, el('span', {}, 'Wejście'),
+        el('select', { class: 'jam-pack', onchange: (e) => pickPack(e.target.value) },
+          el('option', { value: '', selected: !pk }, '— dowolnie —'),
+          STYLE_PACKS.map((x) => el('option', { value: x.id, selected: pk === x }, x.name)))),
+      pk ? el('div', { class: 'pack-note muted' },
+        el('p', {}, pk.line, ' Posłuchaj: ', pk.listen.join(', '), '.'),
+        el('p', {}, 'Spróbuj: ', pk.tries.join(' · '))) : null,
       el('label', { class: 'field' }, el('span', {}, 'Tonacja'),
         el('select', { class: 'jam-key', onchange: (e) => { const k = ALL_KEYS[Number(e.target.value)]; key = k; setKey(k); manual.key = true; changed(); } },
           el('optgroup', { label: 'Durowe' }, ALL_KEYS.map((k, i) => (k.mode === 'major' ? el('option', { value: i, selected: keyName(k) === keyName(key) }, keyName(k, true)) : null))),
@@ -209,6 +232,7 @@ export function mount(stage, ctx) {
         seg('Co okrążenie: tonacja', [[0, 'ta sama tonacja'], [1, 'po kole →', 'C → G → D… (kwinta w górę, coraz więcej krzyżyków)'], [-1, 'po kole ←', 'C → F → B♭… (kwarta w górę, jak w jazzie)'], ['up', 'pół tonu w górę', 'C → D♭ → D → E♭… (po kolei jak na klawiaturze)']], st.walk, (v) => { st.walk = v; changed(); }),
         seg('Co okrążenie: tempo', [[0, 'stałe'], [2, '+2'], [4, '+4']], st.lapBpm, (v) => { st.lapBpm = v; changed(); }),
         el('label', { class: 'field inline' }, el('input', { type: 'checkbox', checked: st.click, onchange: (e) => { st.click = e.target.checked; changed(); } }), el('span', {}, 'Klik')),
+        st.click ? clickPatternSelect(store.data.settings, () => { setClick(store.data.settings); store.save(); }) : null,
         el('label', { class: 'field inline', title: 'Co 4 okrążenia (i przed nową tonacją) perkusja gra przejście, a nowa część zaczyna się od talerza.' }, el('input', { type: 'checkbox', checked: st.fills !== false, onchange: (e) => { st.fills = e.target.checked; changed(); } }), el('span', {}, 'Przejścia perkusji')),
         el('label', { class: 'field inline', title: 'Grasz cicho, zespół gra ciszej; grasz mocno, zespół też. Zmienia się od następnego okrążenia.' }, el('input', { type: 'checkbox', checked: st.follow !== false, onchange: (e) => { st.follow = e.target.checked; changed(); } }), el('span', {}, 'Zespół słucha twojej dynamiki'))),
       st.band ? el('p', { class: 'muted band-note' }, 'Perkusja idzie na kanale 10, bas na kanale 2, akordy zespołu na kanale 3 (jak wszystko, co Trener gra na pianinie). W Studio One każdy z nich ma swoją ścieżkę, a twoje pianino słucha tylko kanału 1. Bez ścieżek perkusji i basu wyłącz „Zespół”: wtedy bas gram na kanale 3.') : null,
@@ -675,7 +699,7 @@ export function mount(stage, ctx) {
       if (a === 'start') { running ? stop() : start(); }
       if (a === 'repeat') start();
       if (a === 'hint') { st.lights = !st.lights; lightsBox.checked = st.lights; store.save(); shown.mark = null; if (!running) idleBoard(); toast(st.lights ? 'Światła włączone.' : 'Światła wyłączone. Graj z numerów.'); }
-      if (a === 'pause') stop();
+      if (a === 'pause' || a === 'end') stop();
     },
     destroy() { alive = false; stop(true); ctx.keyboard.mark([]); },
   };

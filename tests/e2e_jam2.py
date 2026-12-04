@@ -124,6 +124,30 @@ def main():
                 ok(f"{name} plays", len(drums) > 5, f"drum hits={len(drums)}")
                 pg.locator(".jam-actions").get_by_role("button", name="■ Stop", exact=True).click()
                 pg.wait_for_timeout(300)
+
+            # --- 1.23: a style pack sets everything at once; Esc stops first and only a second Esc leaves --------------
+            pg.select_option(".jam-pack", "manouche")
+            pg.wait_for_timeout(300)
+            ok("pack: manouche groove", pg.eval_on_selector(".jam-style", "e => e.value") == "manouche")
+            ok("pack: gypsy chords in a minor key", pg.eval_on_selector(".jam-prog", "e => e.value") == "gypsy")
+            ok("pack: the words are music", "Minor Swing" in pg.inner_text(".pack-note"))
+            pg.locator(".jam-actions").get_by_role("button", name="Start", exact=True).click()
+            pg.wait_for_timeout(2500)
+            pg.keyboard.press("Escape")
+            pg.wait_for_timeout(600)
+            with lock:
+                n0 = len(played)
+            pg.wait_for_timeout(1200)
+            with lock:
+                after = len(played) - n0
+            ok("Esc stops the band and stays in Jam", after == 0 and pg.locator(".jam-pack").count() == 1, f"notes after Esc={after}")
+            pg.wait_for_timeout(2300)
+            pg.keyboard.press("Escape")
+            pg.wait_for_timeout(300)
+            ok("a lone Esc after a pause does not leave", pg.locator(".jam-pack").count() == 1)
+            pg.keyboard.press("Escape")
+            pg.wait_for_timeout(500)
+            ok("two Esc in a row: back to Koło", pg.locator(".jam-pack").count() == 0)
             b.close()
     finally:
         server.terminate()

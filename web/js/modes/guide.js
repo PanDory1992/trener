@@ -16,7 +16,7 @@ import { playEvents } from './common.js';
 import { loopOn } from '../loop.js';
 import { planNext } from '../smartloop.js';
 import { data as storeData } from '../store.js';
-import { clickEvents } from '../click.js';
+import { clickEvents, clickOn } from '../click.js';
 
 export const WAYS = {
   wait: { name: 'Prowadzę', help: 'Świecę klawisze i czekam, aż zagrasz. Bez pośpiechu.' },
@@ -243,6 +243,7 @@ export class Guide {
     for (let q = 0; q < countIn; q++) ev.push(...clickEvents(q * beat, q === 0 ? 60 : 42, q === 0));
     const beats = Math.ceil(total / beat - 1e-6);
     for (let q = 0; q < beats; q++) {
+      if (!clickOn(Math.floor(q / 4), q % 4, 4)) continue;
       const tt = countIn * beat + q * beat;
       ev.push(...clickEvents(tt, q === 0 && at != null ? 46 : 34, q === 0 && at != null, 0.04));
     }

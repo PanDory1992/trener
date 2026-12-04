@@ -27,6 +27,7 @@ import { keyName, nameInKey } from './theory.js';
 import { identify } from './chords.js';
 import { install as keepAwake } from './nosleep.js';
 import { setClick, clickEvents, CLICK_CH, PADS } from './click.js';
+import { clickPatternSelect } from './modes/common.js';
 import { loopButton } from './loopui.js';
 import { toggleLoop, loopOn } from './loop.js';
 import { pickDice, hints, firstNewToday } from './suggest.js';
@@ -57,6 +58,7 @@ let instance = null;
 let plan = null;          // today's planned blocks
 let run = null;           // running plan session
 let lastNoteAt = 0;
+let lastEndAt = 0;           // the last Esc / C60 (a second one within 2 s leaves the mode)
 let insight = null;
 let weekRep = null;              // /api/week: dynamics this week vs the last one
 const coach = createPedalCoach();
@@ -559,6 +561,7 @@ function clickRow(row, s) {
     el('label', {}, 'Dźwięk ', el('select', { onchange: (e) => { s.clickSound = Number(e.target.value); apply(); } }, pads(s.clickSound || 1))),
     el('label', {}, 'Raz ', el('select', { onchange: (e) => { s.clickAccent = Number(e.target.value); apply(); } },
       pads(s.clickAccent || 0, el('option', { value: '0', selected: !s.clickAccent }, 'ten sam, mocniej')))),
+    clickPatternSelect(s, apply),
     el('button', { class: 'btn tiny', onclick: () => {
       const beat = 60 / 100;
       const ev = [];
@@ -588,7 +591,14 @@ function pilot(action) {
   }
   if (action === 'end') {
     if (run) { blockOver(); return; }
-    if (view !== 'kolo') { go('kolo'); return; }
+    // 1.23: Esc / C60 = Stop in the current mode; a second press within 2 s goes back to the start screen
+    const now = Date.now();
+    if (view !== 'kolo' && now - lastEndAt < 2000) { lastEndAt = 0; go('kolo'); return; }
+    lastEndAt = now;
+    if (instance && instance.onPilot) instance.onPilot('end');
+    bus.stop();
+    if (view !== 'kolo') toast('Stop. Jeszcze raz Esc (C60): powrót do Koła.');
+    return;
   }
   if (action === 'pause' && run) { run.paused = !run.paused; if (!run.paused) run.endAt = Date.now() + (run.leftMs || 0); else run.leftMs = run.endAt - Date.now(); renderRunbar(); }
   if (view === 'home' && action === 'start') { startRun(); return; }

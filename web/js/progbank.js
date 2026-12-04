@@ -125,7 +125,7 @@ const RAW = [
   ['passDim', 'jazz', 6, 'Zmniejszony przejściowy', 'Imaj7 #i°7 ii7 V7', 'Bas idzie chromatycznie w górę: C, C♯, D. Zmniejszony łączy dwa akordy.'],
   ['augLine', 'film', 6, 'Linia w akordzie', 'I I+ I6 I7 IV', 'Jeden głos idzie w górę: 5, ♯5, 6, ♭7. Piosenki z lat 30. i musicale.'],
   ['minorLine', 'film', 6, 'Opadający głos w mollu', 'i imaj7 i7 i6', 'Jeden głos schodzi chromatycznie od toniki: muzyka szpiegowska i ballady lat 60.'],
-  ['gypsy', 'balkany', 6, 'Jazz cygański', 'i6 iv6 i6 V7', 'Molowe akordy z sekstą: Django Reinhardt i swing manouche.'],
+  ['gypsy', 'jazz', 6, 'Jazz cygański (manouche)', 'i6 iv6 i6 V7', 'Molowe akordy z sekstą: Django Reinhardt i swing manouche.'],
   ['minorBlues', 'blues', 6, 'Blues molowy', 'i7 i7 i7 i7 iv7 iv7 i7 i7 bVI7 V7 i7 V7', '12 taktów w mollu, z ♭VI7 przed dominantą.'],
   ['susResolve', 'soul', 6, 'Dominanta sus', 'ii7 V7sus4 V7 Imaj7', 'V7sus4 trzyma kwartę, potem schodzi do tercji: gospel i fusion.'],
   // --- tier 7–8: standards and real changes -------------------------------------------------------------------------

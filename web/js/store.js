@@ -9,7 +9,7 @@ export const MODES = {
   teoria: { title: 'Teoria', long: 'Teoria w ośmiu myślach', color: 'var(--c-teoria)', blurb: 'Numery, akord, tonacja, ruch, układ, dźwięki nad akordem, rytm i akompaniament: każda myśl z laboratorium.' },
   progresje: { title: 'Progresje', long: 'Progresje akordów', color: 'var(--c-prog)', blurb: 'Jak akordy idą po sobie: biblioteka, warsztat, ruchy, przepisy, gry i album komórek.' },
   piosenki: { title: 'Piosenki', long: 'Piosenki', color: 'var(--c-song)', blurb: 'Twoje piosenki jako akordy i numery, pod twój głos.' },
-  jam: { title: 'Jam', long: 'Jam z zespołem', color: 'var(--c-jam)', blurb: 'Ja gram zespół, ty swoją partię. 18 stylów.' },
+  jam: { title: 'Jam', long: 'Jam z zespołem', color: 'var(--c-jam)', blurb: 'Ja gram zespół, ty swoją partię, w dowolnym stylu.' },
   palce: { title: 'Palce', long: 'Palce: palcowanie', color: 'var(--c-palce)', blurb: 'Pozycje, palce na zawołanie, równość palców, kciuk i gamy.' },
   home: { title: 'Plan dnia', long: 'Plan dnia', color: 'var(--c-plan)', blurb: 'Gotowa sesja, gdy nie chcesz wybierać.' },
   echo: { title: 'Echo', long: 'Echo-nauczyciel', color: 'var(--c-echo)', blurb: 'Gram motyw, ty go powtarzasz.' },
@@ -26,7 +26,7 @@ export const MODES = {
 
 const DEFAULTS = {
   v: 1,
-  settings: { hNames: false, planMinutes: 30, latencyMs: 0, gain: 1, autoCards: true, clicks: true },
+  settings: { hNames: false, planMinutes: 30, latencyMs: 0, gain: 1, autoCards: true, clicks: true, freePlay: true },   // freePlay: listen to free playing for evidence (W-13/W-30; on by default, Miki 4.12)
   modes: {},
   cards: [],
   days: {},

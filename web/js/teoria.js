@@ -258,11 +258,15 @@ export function rolePc(c, role) {
 
 /** Semitone moves of the guide tones (3 and 7) from chord a to chord b: [{from, to, step}] with |step| ≤ 2. */
 export function guideMoves(a, b) {
+  // only tones the chords really have: a triad has no 7 (1.23: Cm → Cm(maj7)/B moved "B♭ → B", but Cm has no B♭);
+  // when the first chord has no 7, its root may be the voice that walks onto the next chord's 7 (the line cliché)
+  const has7 = (c) => hasSeventh(c) || c.roles.includes('6');
   const out = [];
-  for (const ra of ['3', '7']) {
+  for (const ra of has7(a.chord) ? ['3', '7'] : ['3', '1']) {
     const pa = rolePc(a.chord, ra);
     let best = null;
-    for (const rb of ['3', '7']) {
+    for (const rb of has7(b.chord) ? ['3', '7'] : ['3']) {
+      if (ra === '1' && rb !== '7') continue;
       const pb = rolePc(b.chord, rb);
       const step = ((mod12(pb - pa) + 6) % 12) - 6;
       if (Math.abs(step) <= 2 && (!best || Math.abs(step) < Math.abs(best.step))) best = { from: ra, to: rb, step, a: nameOfPc(a.chord, pa), b: nameOfPc(b.chord, pb) };

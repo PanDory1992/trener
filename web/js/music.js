@@ -502,6 +502,33 @@ export function chordPcs(rootPc, type) {
   return CHORDS[type].iv.map((i) => (rootPc + i) % 12);
 }
 
+// Chord tones spelled by letters stacked on the root (F A♭ C E♭, not F G♯ C D♯).
+const LETTERS = 'CDEFGAB';
+const NAT_PC = [0, 2, 4, 5, 7, 9, 11];
+const ACC_SIGN = { '-2': '𝄫', '-1': '♭', 0: '', 1: '♯', 2: '𝄪' };
+
+/** Names of the chord tones in chord order; `flat` picks the root's spelling (D♭ vs C♯), the rest follows the letters. */
+export function chordNames(rootPc, type, flat = false) {
+  const c = CHORDS[type];
+  const roles = c.roles || ['1', '3', '5', '7'];
+  const li = LETTERS.indexOf((flat ? FLAT : SHARP)[((rootPc % 12) + 12) % 12][0]);
+  return c.iv.map((iv, i) => {
+    const l = (li + parseInt(roles[i], 10) - 1) % 7;
+    const pc = (((rootPc + iv) % 12) + 12) % 12;
+    const acc = ((((pc - NAT_PC[l] + 6) % 12) + 12) % 12) - 6;
+    return polish(LETTERS[l] + ACC_SIGN[acc]);
+  });
+}
+
+/** One pitch class named in the context of a chord: a chord tone by its letter, anything else by the chord's side (♭ or ♯). */
+export function chordTone(rootPc, type, flat, pc) {
+  const names = chordNames(rootPc, type, flat);
+  const i = chordPcs(rootPc, type).indexOf(((pc % 12) + 12) % 12);
+  if (i >= 0) return names[i];
+  const flats = names.some((n) => n.includes('♭') || n.includes('𝄫')) || (flat && !names.some((n) => n.includes('♯')));
+  return pcName(pc, flats);
+}
+
 export function chordSymbol(rootPc, type, flat) {
   return pcName(rootPc, flat) + CHORDS[type].sym;
 }

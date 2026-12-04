@@ -1,6 +1,6 @@
 // 5. Target notes: I comp with the left hand, you improvise and land on chord tones.
 import * as bus from '../bus.js';
-import { backingChorus, chordPcs, classifyTarget, pcName, PROGRESSIONS } from '../music.js';
+import { backingChorus, chordPcs, chordTone, classifyTarget, pcName, PROGRESSIONS } from '../music.js';
 import * as store from '../store.js';
 import { el, status, svg, legend, fill, add } from '../ui.js';
 import { createDrill, drillDock, seriesCard, verdict } from '../drillui.js';
@@ -66,7 +66,7 @@ export function mount(stage, ctx) {
     if (!c) { setStatus('Najpewniejsze nuty: tercja i septyma akordu. Zagraj je na raz, a między nimi cokolwiek.', 'listen'); return; }
     const pcs = chordPcs(c.rootPc, c.type);
     const flat = [5, 10, 3, 8, 1].includes(run.plan.keyPc);
-    setStatus(`${c.symbol}: tercja ${pcName(pcs[1], flat)}${pcs[3] !== undefined ? `, septyma ${pcName(pcs[3], flat)}` : ''}. Zagraj je na raz.`, 'listen');
+    setStatus(`${c.symbol}: tercja ${chordTone(c.rootPc, c.type, flat, pcs[1])}${pcs[3] !== undefined ? `, septyma ${chordTone(c.rootPc, c.type, flat, pcs[3])}` : ''}. Zagraj je na raz.`, 'listen');
   }
 
   async function start() {
@@ -184,7 +184,7 @@ export function mount(stage, ctx) {
     const c = run.ch.chords.find((x) => x.symbol === w.chord);
     const pcs = c ? chordPcs(c.rootPc, c.type) : [];
     const flat = [5, 10, 3, 8, 1].includes(run.plan.keyPc);
-    return { kind: `chord-${w.chord}`, text: `Na ${w.chord} trafiasz ${Math.round(w.ratio * 100)}%. Celuj w ${pcs.length ? pcName(pcs[1], flat) : 'tercję'}${pcs[3] !== undefined ? ` i ${pcName(pcs[3], flat)}` : ''} (3${pcs[3] !== undefined ? ' i 7' : ''}).` };
+    return { kind: `chord-${w.chord}`, text: `Na ${w.chord} trafiasz ${Math.round(w.ratio * 100)}%. Celuj w ${pcs.length ? chordTone(c.rootPc, c.type, flat, pcs[1]) : 'tercję'}${pcs[3] !== undefined ? ` i ${chordTone(c.rootPc, c.type, flat, pcs[3])}` : ''} (3${pcs[3] !== undefined ? ' i 7' : ''}).` };
   }
 
   function finish(upTo = null) {

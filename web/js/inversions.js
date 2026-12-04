@@ -3,7 +3,7 @@
 // - closestInversions: for a progression, each chord in the inversion nearest the previous one (how pianists move);
 // - invPlan: the "Przewroty" mode of the chord gym, from the basics (one triad climbing through its positions) to
 //   seventh chords in four positions and ii–V–I with the bass moving by step.
-import { CHORDS, chordPcs, keyPrefersFlat, movement, pcName } from './music.js';
+import { CHORDS, chordPcs, chordTone, keyPrefersFlat, movement, pcName } from './music.js';
 
 export const INV_NAMES = ['pozycja zasadnicza', '1. przewrót', '2. przewrót', '3. przewrót'];
 const ROLE_WORD = { 1: 'pryma', 3: 'tercja', 5: 'kwinta', 7: 'septyma', 6: 'seksta', 4: 'kwarta', 2: 'sekunda' };
@@ -11,7 +11,7 @@ const ROLE_WORD = { 1: 'pryma', 3: 'tercja', 5: 'kwinta', 7: 'septyma', 6: 'seks
 /** What sits at the bottom, in words: "tercja (E)". */
 export function bottomWord(rootPc, type, inv, flat = false) {
   const roles = CHORDS[type].roles || ['1', '3', '5', '7'];
-  return `${ROLE_WORD[roles[inv]] || roles[inv]} (${pcName(chordPcs(rootPc, type)[inv], flat)})`;
+  return `${ROLE_WORD[roles[inv]] || roles[inv]} (${chordTone(rootPc, type, flat, chordPcs(rootPc, type)[inv])})`;
 }
 
 /** Close-position voicing of a chord in inversion inv, its bottom note nearest to `near` (MIDI). */
@@ -31,7 +31,7 @@ export function invVoicing(rootPc, type, inv, near = 60) {
 /** The symbol of a chord in an inversion: "C/E" (root position: just "C"). */
 export function invSymbol(rootPc, type, inv, flat = false) {
   const base = pcName(rootPc, flat) + CHORDS[type].sym;
-  return inv ? `${base}/${pcName(chordPcs(rootPc, type)[inv], flat)}` : base;
+  return inv ? `${base}/${chordTone(rootPc, type, flat, chordPcs(rootPc, type)[inv])}` : base;
 }
 
 /**

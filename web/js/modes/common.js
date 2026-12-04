@@ -2,6 +2,8 @@
 import * as bus from '../bus.js';
 import { data } from '../store.js';
 import { loopOn } from '../loop.js';
+import { el } from '../ui.js';
+import { CLICK_PATTERNS } from '../click.js';
 
 /** Scale velocities of note-ons by the volume setting. */
 export function withGain(events) {
@@ -141,4 +143,12 @@ export function measureLatency(onStatus) {
     });
   }));
   return { done, feed(e) { if (e.on && t0 !== null) taps.push(e.ts); } };
+}
+
+/** 1.23: the click pattern (every beat / 2 and 4 / bars of silence): shared by Ustawienia and the Jam panel. */
+export function clickPatternSelect(s, apply) {
+  const cur = `${s.clickBeats === '24' ? '24' : 'all'}:${Number(s.clickGaps) || 0}`;
+  return el('label', { title: 'Klik na 2 i 4 to swing i soul. Takty ciszy sprawdzają, czy tempo trzymasz ty, a nie klik.' }, 'Wzór ',
+    el('select', { onchange: (e) => { const [b, g] = e.target.value.split(':'); s.clickBeats = b; s.clickGaps = Number(g); apply(); } },
+      CLICK_PATTERNS.map(([b, g, t]) => el('option', { value: `${b}:${g}`, selected: cur === `${b}:${g}` }, t))));
 }

@@ -5,10 +5,10 @@
 export const TOPICS = [
   {
     id: 'numery', n: 1, title: 'Numery', lab: 'numery',
-    idea: 'Każdy dźwięk to liczba: ile półtonów dzieli go od prymy. Z tych liczb zbudowane jest wszystko inne.',
+    idea: 'Każdy dźwięk ma numer: swoje miejsce w gamie (1–7). Odległość między dźwiękami liczymy w półtonach. Z tych dwóch liczb zbudowane jest wszystko inne.',
     rules: [
       'Półton to sąsiedni klawisz, biały albo czarny. Cały ton to dwa półtony.',
-      'Interwał to odległość w półtonach: 3 = tercja mała, 4 = tercja wielka, 5 = kwarta, 7 = kwinta, 12 = oktawa.',
+      'Interwał to odległość w półtonach: 3 półtony = tercja mała, 4 = tercja wielka, 5 = kwarta, 7 = kwinta, 12 = oktawa. Numer stopnia to co innego: stopień 5 (kwinta) leży 7 półtonów nad 1.',
       'Gama durowa to wzór kroków C C P C C C P (cały, cały, pół…). Ten sam wzór od innego dźwięku to gama w innej tonacji.',
       'Dźwięki gamy mają numery 1–7. ♭ znaczy o półton niżej niż w durowej, ♯ o półton wyżej. Numery są te same w każdej tonacji.',
     ],

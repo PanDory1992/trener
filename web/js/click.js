@@ -5,7 +5,7 @@ export const CLICK_CH = 15;            // MIDI channel 16 (0-based)
 export const PADS = 8;
 const PIANO_NOTE = 96;                 // C7 on the piano: the old click
 
-let cfg = { out: 'piano', sound: 1, accent: 0 };
+let cfg = { out: 'piano', sound: 1, accent: 0, beats: 'all', gaps: 0 };
 
 /** settings: { clickOut: 'piano'|'ch16', clickSound: 1..8, clickAccent: 0 (same pad, louder) | 1..8 } */
 export function setClick(settings = {}) {
@@ -14,8 +14,21 @@ export function setClick(settings = {}) {
     out: settings.clickOut === 'ch16' ? 'ch16' : 'piano',
     sound: pad(settings.clickSound, 1),
     accent: Number(settings.clickAccent) === 0 ? 0 : pad(settings.clickAccent, 0),
+    beats: settings.clickBeats === '24' ? '24' : 'all',
+    gaps: [1, 2, 4].includes(Number(settings.clickGaps)) ? Number(settings.clickGaps) : 0,
   };
 }
+
+/**
+ * 1.23: does the click sound on this beat? (Only in a running groove, never in a count-in.)
+ * beats '24' = only on 2 and 4 (in 2/4: on 2; other meters keep every beat); gaps n = n bars of click, then n bars of silence.
+ */
+export function clickOn(bar, q, beats) {
+  if (cfg.gaps && Math.floor(bar / cfg.gaps) % 2 === 1) return false;
+  if (cfg.beats === '24' && (beats === 4 || beats === 2)) return q % 2 === 1;
+  return true;
+}
+export const CLICK_PATTERNS = [['all', 0, 'na każdą ćwierćnutę'], ['24', 0, 'na 2 i 4'], ['all', 2, '2 takty klik, 2 cisza'], ['all', 4, '4 takty klik, 4 cisza'], ['24', 2, 'na 2 i 4, z przerwami 2+2']];
 
 export const clickConfig = () => ({ ...cfg });
 export const padNote = (n) => 35 + n;   // 1 → 36 (C1)

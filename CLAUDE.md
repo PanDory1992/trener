@@ -1,8 +1,8 @@
 # Trener: zacznij tutaj (dla Claude i dla Mikiego)
 
-Trener to prywatna aplikacja do nauki gry na pianinie i akompaniamentu do śpiewu, zbudowana dla jednej osoby (Miki, dorosły początkujący, śpiewa). Działa w przeglądarce, gra przez prawdziwe instrumenty w Studio One i słucha klawiatury przez router MIDI. Wersja: **1.22** (01.12.2026).
+Trener to prywatna aplikacja do nauki gry na pianinie, zbudowana dla jednej osoby (Miki, dorosły początkujący). Cel (4.12.2026): samodzielny pianista rekreacyjny w jazzie, manouche, soulu, bluesie, funku, muzyce świata i klasyce; **bez** śpiewu, akompaniamentu do śpiewu i mikrofonu. Muzyka jest wejściem, kompetencje zapleczem (architektura: dokument projektu `trener-architektura-kompetencji`, prace W-01…W-33). Działa w przeglądarce, gra przez prawdziwe instrumenty w Studio One i słucha klawiatury przez router MIDI. Wersja: **1.23** (04.12.2026).
 
-**Stan: rozwój** (15.11 Miki odwołał zamrożenie z 10.11). Myśl o Trenerze rozwojowo i kreatywnie, jak pianista, nauczyciel i doświadczony programista: proponuj kierunki, nie tylko wykonuj. Od 1.22: nowa zakładka **Teoria** (plan w dokumencie projektu `trener-teoria-plan`). Od 1.18–1.21: zakładka **Progresje** (plan i treść w dokumencie projektu `trener-plan-z-wideo`, sekcje 3–5). W toku: Spartito w Trenerze jako osobny tryb **Nuty** (plan w dokumencie projektu `trener-spartito-plan`; 1.16 = fundament, Na żywo, Czytanie; 1.17 = Zeszyt, Śpiewnik; dalej: Z kartki, rytm z wolnego grania).
+**Stan: rozwój** (15.11 Miki odwołał zamrożenie z 10.11). Myśl o Trenerze rozwojowo i kreatywnie, jak pianista, nauczyciel i doświadczony programista: proponuj kierunki, nie tylko wykonuj. Od 1.23: pakiety stylów (`style-packs.js`, 14 równorzędnych wejść), poprawna pisownia akordów, Esc zatrzymuje zamiast wychodzić. Od 1.22: nowa zakładka **Teoria** (plan w dokumencie projektu `trener-teoria-plan`). Od 1.18–1.21: zakładka **Progresje** (plan i treść w dokumencie projektu `trener-plan-z-wideo`, sekcje 3–5). W toku: Spartito w Trenerze jako osobny tryb **Nuty** (plan w dokumencie projektu `trener-spartito-plan`; 1.16 = fundament, Na żywo, Czytanie; 1.17 = Zeszyt, Śpiewnik; dalej: Z kartki, rytm z wolnego grania).
 
 ## Zasady pracy (obowiązkowe)
 
@@ -133,7 +133,8 @@ Głośność zespołu Miki ustawia **suwakami busów** (od 10.11; wtyczki na bus
   - `jamChords`, **`jamCycle()`**: zdarzenia jednego okrążenia, z pauzami, arpeggio (`arp`), humanizacją (`human`), basem „na żywo” (`bassLive` → `bassPlan`), `keysOwn` (kanał 3) i `drummer`;
   - `bassMidi()`: bas idzie za akordem, slashem, prawdziwą kwintą i septymą.
 - `drummer.js`: **4 poziomy perkusisty** (`drumBar`, `familyOf`: straight / swing / latin / triplet / odd).
-- `click.js`: klik (fortepian albo kanał 16).
+- `click.js`: klik (fortepian albo kanał 16); od 1.23 wzór (`clickOn`: każda ćwierćnuta, 2 i 4, takty ciszy 2+2 / 4+4), nigdy w odliczaniu.
+- `style-packs.js` (1.23): 14 pakietów stylu jako dane (Jazz, Manouche, Soul/R&B/gospel, Blues, Funk, Bałkany, Węgry/Romowie/Europa Środkowa, Afro-Kuba, Brazylia, Tango, Reggae i ska, Afryka Zachodnia, Klasyka, Eksperyment). Wskazują tylko istniejące style i progresje; nowy styl = nowy wpis. W Jamie pole „Wejście”. Etykiety kompetencji nie są pisane ręcznie (W-29).
 - `midi.js`: eksport pliku SMF.
 - `editor.js`: **edytor progresji** w stylu Chord Suggestera:
   - Zmień: Rodzaj, Układ, Bas, Interwały;
@@ -185,7 +186,7 @@ Głośność zespołu Miki ustawia **suwakami busów** (od 10.11; wtyczki na bus
 
 ## Testy
 
-- Unit (node 18+): `cd tests && node --test *.test.js`, 219 testów (4 z silnikiem Spartito pomijane bez niego). Python: `python3 tests/test_notes_report.py` (ALL OK). Muszą przejść wszystkie.
+- Unit (node 18+): `cd tests && node --test *.test.js`, 225 testów (4 z silnikiem Spartito pomijane bez niego). Python: `python3 tests/test_notes_report.py` (ALL OK). Muszą przejść wszystkie.
 - E2E (Python + Playwright + Chromium): `python3 tests/e2e_<nazwa>.py`. Każdy uruchamia prawdziwy serwer w kopii katalogu, fałszywy router i przeglądarkę. Port 47810 musi być wolny, więc **uruchamiaj je jeden po drugim**. Potrzebują `udp_bus.py` z `CodexPedalModes` (ścieżka ustawiona w `e2e.py`).
 - Zestawy: e2e, phone, scales, loop, loop_docelowe, prio1, redteam, freeplay, piosenki, jam2, prio2, palce, click, settings_sync, editor, drummer, songband, pedal, drill, improv, nuty (bez silnika: SKIP), progresje, teoria. Każdy kończy się „ALL OK” albo „SUMMARY n/n OK” i „JS errors: none”.
 
@@ -224,6 +225,7 @@ Głośność zespołu Miki ustawia **suwakami busów** (od 10.11; wtyczki na bus
 | 1.6 | 10.11 | edytor akordów, `identify`, pedał, klawisze zespołu na kanale 3, bas za akordem |
 | 1.7 | 10.11 | luki z Suggestera: To, co trzymam, Co dalej, kadencje, tekst, cofnij, zaznaczanie, pasujące skale, modulacja z akordami wspólnymi, N⁶ i +6, eksport MIDI |
 | 1.8 | 10.11 | 33 style, 12 progresji, 4 poziomy perkusisty |
+| 1.23 | 04.12 | Pierwszy pakiet architektury kompetencji: **pisownia akordów** literami (Fm7 = F A♭ C E♭, `chordNames` / `chordTone` w `music.js`, w Akordach, Docelowych, przewrotach); **numery w mollu** bez „?” (C♯ w a-moll = 3); Teoria: prowadzenie głosów tylko po prawdziwych dźwiękach, „Numery” bez mieszania stopni z półtonami; **Esc / C60 zatrzymuje granie w trybie**, drugie w ciągu 2 s wraca do Koła; **manouche** w rodzinie jazz + nowy styl „Manouche (la pompe)”; **klik na 2 i 4 i z taktami ciszy**; **14 pakietów stylu** (pole „Wejście” w Jamie); ustawienie `freePlay` domyślnie włączone (analiza swobodnej gry przyjdzie w W-13/W-30). Serwer bez zmian. |
 | 1.22 | 01.12 | Nowa zakładka **Teoria** (prośba Mikiego): teoria z *Beginning Jazz Piano* 1–2 uporządkowana w 8 myśli (Numery, Akord, Tonacja, Ruch, Układ, Nad akordem, Rytm, Bas i akompaniament), każda z laboratorium (dźwięk, klawiatura, eksperyment), zasadami, przykładami, zadaniem „Zagraj” bez punktów i drzwiami do trybów. Menu: Teoria pod Kołem. Serwer bez zmian. |
 | 1.18–1.21 | 24.11 | Nowa zakładka **Progresje** (prośba Mikiego): jedna baza 107 progresji dla całego Trenera, Biblioteka z rodzinami i piosenkami, Warsztat z czterema soczewkami (Szkielet z warstwami i „Ubierz”, Bas z rodzajami ruchu, Siatka Tonnetz na żywo, Jak zagrać: 7 sposobów z Graj ze mną), Zamień / Pożycz (też w edytorze Jamu), 27 ruchów z przepisem i przykładem przed/po, 10 przepisów krok po kroku, 6 gier + Pętla 5 minut, Album 24 komórek z powtórkami i wykrywaniem w piosenkach, Pedał na zmianę. Koło: karta Progresje → drzwi, strzałki kroków, skale miksolidyjska ♭6 i ♭2 (grupa „Kolory modów”). Plan dnia: panel „Album komórek”. Serwer bez zmian. |
 | 1.17 | 15.11 | Nuty: **Zeszyt** (dzisiejsze granie z dziennika routera, w frazach, nutami; nazwij, zapisz, posłuchaj, eksport) i **Śpiewnik** (melodia nagrana z zespołem → kartka z akordami i tekstem, druk). Serwer: `/api/phrases`. Nadzorca (poza Trenerem): pliki `restart-trener` / `restart-bridge` / `restart-nadzorca` restartują bez Mikiego. |

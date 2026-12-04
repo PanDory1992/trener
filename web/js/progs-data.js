@@ -146,7 +146,7 @@ export const FAMILY_GROOVE = {
 export const PROG_GROOVE = {
   funk17: ['funk', 96], oyeComo: ['salsa', 104], neo251: ['neosoul', 76], neoMinor: ['neosoul', 76], neosoul: ['neosoul', 76], soulDown: ['neosoul', 76],
   tangoMoll: ['tango', 116], andaluzyjska: ['rock', 100], andalusian: ['rock', 100], andaluzE: ['tango', 112], balkanDance: ['lesnoto', 132],
-  mollPodstawa: ['karsilama', 120], balkan: ['karsilama', 120], ragtime: ['swing', 132], longCircle: ['swing', 132], gypsy: ['swing', 160],
+  mollPodstawa: ['karsilama', 120], balkan: ['karsilama', 120], ragtime: ['swing', 132], longCircle: ['swing', 132], gypsy: ['manouche', 160],
   ipanema: ['bossa', 132], blueBossa: ['bossa', 132], lovely: ['motown', 112], gospelTurn: ['gospel', 66], gospelPedal: ['gospel', 66],
   sunshine: ['neosoul', 76], blues8: ['slowblues', 64], minorBlues: ['slowblues', 62], dreamy: ['jazzBallada', 64], folia: ['walc', 96],
   lamentChrom: ['ballada', 66], kanon: ['ballada', 72], canon: ['ballada', 72], hallelujah: ['walc', 84], heaven: ['folk', 72],

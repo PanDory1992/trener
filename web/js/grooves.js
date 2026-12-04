@@ -3,7 +3,7 @@
 import { bassNote } from './theory.js';
 import { stepChords } from './chords.js';
 import { drumBar } from './drummer.js';
-import { clickEvents } from './click.js';
+import { clickEvents, clickOn, clickConfig } from './click.js';
 
 // Drum strings: one char per grid step. X accent, x normal, o ghost/soft, . rest.
 // GM drums on channel 10: 36 kick, 38 snare, 37 side stick, 42 closed hat, 46 open hat, 51 ride, 44 pedal hat.
@@ -30,6 +30,12 @@ export const GROOVES = [
     drums: { 51: 'x...x.x.x...x.x.', 44: '....x.......x...', 36: 'o.......o.......' },
     bass: [[0, 'R', 4], [4, '3', 4], [8, '5', 4], [12, 'app', 4]],
     comp: [[0, 3, 'C', 62], [6, 2, 'C', 66]] },
+  // 1.23: la pompe of gypsy jazz (Django): four short strokes, accents on 2 and 4, a quick ghost upstroke just before 1 and 3
+  { id: 'manouche', name: 'Manouche (la pompe)', family: 'swing', meter: '4/4', beats: 4, grid: 16, tempo: 160, range: [100, 240], swing: 0.12, color: 'sevenths', suggest: { major: 'turnaround', minor: 'jazzMoll' },
+    why: 'La pompe: rytm gitary w jazzie cygańskim. Cztery krótkie uderzenia w takcie, mocniej na 2 i 4, z szybkim „wyrzutem” tuż przed 1 i 3. Kontrabas gra na 1 i 3, perkusji prawie nie ma (najwyżej miotły). Na fortepianie: lewa pryma na 1 i 3, prawa krótki akord na 2 i 4.',
+    drums: { 38: '....o.......o...', 44: '....x.......x...' },
+    bass: [[0, 'R', 8], [8, '5', 8]],
+    comp: [[0, 1, 'C', 56], [4, 1, 'C', 74], [7, 1, 'C', 38], [8, 1, 'C', 56], [12, 1, 'C', 74], [15, 1, 'C', 38]] },
   { id: 'jazzBallada', name: 'Jazzowa ballada', meter: '4/4', beats: 4, grid: 16, tempo: 62, range: [48, 84], swing: 0.12, color: 'ninths', suggest: { major: 'iiVI', minor: 'jazzMoll' },
     why: 'Szczotki zamiast pałek, bas na 1 i 3, a pianino trzyma bogate akordy z noną. To muzyka „po północy”. Ważne jest brzmienie każdego akordu, nie rytm.',
     drums: { 51: 'o...o...o...o...', 44: '....o.......o...' },
@@ -342,8 +348,10 @@ export function jamCycle(opts) {
     }
     if (click || (!band && role === 'wszystko')) {
       for (let q = 0; q < Math.ceil(g.beats); q++) {
+        if (!clickOn(barOffset + bar, q, g.beats)) continue;
         const t = t0 + q * tm.beat;
-        events.push(...clickEvents(t, vv(q === 0 ? 56 : 38), q === 0));
+        const off = clickConfig().beats === '24' && q % 2 === 1;   // 2 and 4: these clicks carry the time, so not quiet
+        events.push(...clickEvents(t, vv(q === 0 ? 56 : off ? 50 : 38), q === 0));
       }
     }
     const k0 = chordAt(B);
@@ -445,7 +453,7 @@ export function countIn(groove, tempo, band) {
 // the style cards in three groups (any groove not listed lands in the last group)
 const GROUPED = [
   ['Pop, rock, soul', ['pop', 'ballada', 'rock', 'poppunk', 'powerballad', 'folk', 'halftime', 'motown', 'disco', 'funk', 'neosoul', 'hiphop', 'gospel', 'country', 'rocknroll']],
-  ['Jazz i blues', ['swing', 'jazz2', 'jazzBallada', 'jazzWalc', 'shuffle', 'purdie', 'slowblues', 'walc']],
+  ['Jazz i blues', ['swing', 'manouche', 'jazz2', 'jazzBallada', 'jazzWalc', 'shuffle', 'purdie', 'slowblues', 'walc']],
   ['Ze świata', ['bossa', 'samba', 'salsa', 'tango', 'reggae', 'afrobeat', 'mazurek', 'cocek', 'lesnoto', 'karsilama']],
 ];
 export const GROOVE_GROUPS = (() => {

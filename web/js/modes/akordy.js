@@ -1,6 +1,6 @@
 // 4. Chord gym: I show a chord, you play it in the asked voicing.
 import * as bus from '../bus.js';
-import { checkChord, chordGymPlan, chordPcs, CHORDS, movement, pcName, progressionChords, PROGRESSIONS, referenceVoicing, rng, roleIn, VOICING_STYLES } from '../music.js';
+import { checkChord, chordGymPlan, chordNames, chordPcs, chordTone, CHORDS, movement, pcName, progressionChords, PROGRESSIONS, referenceVoicing, rng, roleIn, VOICING_STYLES } from '../music.js';
 import { BANK_BY_ID, bankChords, bankStyle, FAMILIES, keyName, nextSet, PASS_SAY, secondPass, setTonic, withSevenths } from '../progbank.js';
 import { bottomWord, closestInversions, INV_NAMES, invPlan, invStage, invSymbol } from '../inversions.js';
 import { roundResult, stepLevel } from '../drill.js';
@@ -147,9 +147,9 @@ export function mount(stage, ctx) {
     const base = pcName(c.rootPc, flat) + CHORDS[c.type].sym;
     // what goes at the bottom, said plainly (1.13): "Na dole E (tercja). Nad nim reszta C-dur: C, G."
     const bassLine = hasBass ? el('div', { class: 'bass-line' },
-      el('span', { class: 'bl-bottom' }, `Na dole: ${pcName(c.bass, flat)}`),
+      el('span', { class: 'bl-bottom' }, `Na dole: ${chordTone(c.rootPc, c.type, flat, c.bass)}`),
       el('span', { class: 'bl-what' }, inChord ? ` (${INV_NAMES[invIdx]}: ${bottomWord(c.rootPc, c.type, invIdx, flat).split(' ')[0]} akordu).` : ' (dźwięk spoza akordu: bas idzie swoją drogą).'),
-      el('span', { class: 'bl-top' }, ` Nad nim reszta akordu ${base}: ${chordPcs(c.rootPc, c.type).filter((pc) => pc !== c.bass).map((pc) => pcName(pc, flat)).join(', ')}, w dowolnej kolejności.`)) : null;
+      el('span', { class: 'bl-top' }, ` Nad nim reszta akordu ${base}: ${chordPcs(c.rootPc, c.type).filter((pc) => pc !== c.bass).map((pc) => chordTone(c.rootPc, c.type, flat, pc)).join(', ')}, w dowolnej kolejności.`)) : null;
     const strip = [];
     chords.forEach((x, k) => {
       if (k > 0 && x.pass === 2 && chords[k - 1].pass === 1) strip.push(el('span', { class: 'cs-sep' }, plan.second === 'sevenths' ? 'drugi raz z septymami' : plan.second === 'closer' ? 'drugi raz w przewrotach' : 'drugi raz'));
@@ -166,7 +166,7 @@ export function mount(stage, ctx) {
       p ? el('p', { class: 'prog-about' }, el('span', { class: 'prog-rn' }, p.rn), ` ${p.about}`) : null,
       el('div', { class: 'chord-now' },
         el('div', { class: 'chord-symbol' }, c.symbol),
-        el('div', { class: 'chord-what' }, `${CHORDS[c.type].name}: ${chordPcs(c.rootPc, c.type).map((pc) => pcName(pc, flat)).join(' ')}`)),
+        el('div', { class: 'chord-what' }, `${CHORDS[c.type].name}: ${chordNames(c.rootPc, c.type, flat).join(' ')}`)),
       bassLine,
       el('div', { class: 'chord-strip' }, strip),
       hasBass ? null : el('p', { class: 'style-help' }, styleHelp(style)));
@@ -287,9 +287,9 @@ export function mount(stage, ctx) {
       wrongPending = true;
       const flat = c.symbol.includes('♭');
       const bits = [];
-      if (res.missing.length) bits.push(`brakuje: ${res.missing.map((pc) => pcName(pc, flat)).join(', ')}`);
-      if (res.wrong.length) bits.push(`nie pasuje: ${res.wrong.map((pc) => pcName(pc, flat)).join(', ')}`);
-      if (!res.bassOk) bits.push(`na dole ma być ${pcName(c.bass != null ? c.bass : c.rootPc, flat)}`);
+      if (res.missing.length) bits.push(`brakuje: ${res.missing.map((pc) => chordTone(c.rootPc, c.type, flat, pc)).join(', ')}`);
+      if (res.wrong.length) bits.push(`nie pasuje: ${res.wrong.map((pc) => chordTone(c.rootPc, c.type, flat, pc)).join(', ')}`);
+      if (!res.bassOk) bits.push(`na dole ma być ${chordTone(c.rootPc, c.type, flat, c.bass != null ? c.bass : c.rootPc)}`);
       lastWrong = bits.join('; ');
       setStatus(`Jeszcze nie: ${lastWrong}.`, 'bad', { kind: 'wrong', text: 'Puść klawisze i spróbuj jeszcze raz.' });
     }

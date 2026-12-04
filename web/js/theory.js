@@ -383,10 +383,13 @@ export function nameInKey(key, pc) {
     }
   }
   // chromatic: ♭ of the degree above (sounds natural in most keys)
-  for (const [d, a] of [[2, -1], [3, -1], [4, 1], [6, -1], [7, -1], [5, -1], [1, 1], [2, 1], [5, 1], [6, 1]]) {
+  // (in minor the major 3rd and 6th come first: C♯ in a-moll is the 3 of A7, F♯ the dorian 6)
+  for (const [d, a] of [[3, 0], [6, 0], [7, 0], [2, -1], [3, -1], [4, 1], [6, -1], [7, -1], [5, -1], [1, 1], [2, 1], [5, 1], [6, 1]]) {
     const sp = degreeOf(key, d, a);
     if (sp.pc === mod12(pc)) return { ...sp, deg: degLabel(d, a), diatonic: false };
   }
+  // never reached for the 24 keys; a safe spelling (no undefined accidentals) just in case
+  for (let li = 0; li < 7; li++) { const sp = spellPc(li, pc); if (Math.abs(sp.acc) <= 1) return { ...sp, deg: '?', diatonic: false }; }
   return { ...spellPc(0, pc), deg: '?', diatonic: false };
 }
 

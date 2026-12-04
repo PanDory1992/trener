@@ -19,6 +19,7 @@ import * as piosenki from './modes/piosenki.js';
 import * as palce from './modes/palce.js';
 import * as nuty from './modes/nuty.js';
 import * as progresje from './modes/progresje.js';
+import * as teoria from './modes/teoria.js';
 import { dueCells } from './cells.js';
 import { HELP } from './help.js';
 import { getKey, onKeyChange } from './key.js';
@@ -34,12 +35,12 @@ import { createPedalCoach, VERDICT_TEXT } from './pedalcoach.js';
 import { measureLatency } from './modes/common.js';
 import { coldTrend } from './drill.js';
 
-const ENGINES = { echo, dynamika, akordy, docelowe, ucho, aksak, improv, fiszki, wolne, kolo, jam, piosenki, palce, nuty, progresje };
-const MAIN = ['kolo', 'progresje', 'piosenki', 'jam'];
+const ENGINES = { echo, dynamika, akordy, docelowe, ucho, aksak, improv, fiszki, wolne, kolo, jam, piosenki, palce, nuty, progresje, teoria };
+const MAIN = ['kolo', 'teoria', 'progresje', 'piosenki', 'jam'];
 const NAV = ['palce', 'echo', 'dynamika', 'akordy', 'docelowe', 'ucho', 'aksak', 'improv', 'fiszki'];
-const ZOOM = { kolo: [36, 84], jam: [36, 84], piosenki: [36, 84], palce: [36, 84], progresje: [36, 84] };
+const ZOOM = { kolo: [36, 84], jam: [36, 84], piosenki: [36, 84], palce: [36, 84], progresje: [36, 84], teoria: [33, 86] };
 // iPhone and other small screens: fewer octaves so the keys stay readable
-const ZOOM_COMPACT = { kolo: [41, 84], jam: [36, 84], piosenki: [41, 84], palce: [36, 84], progresje: [36, 84] };
+const ZOOM_COMPACT = { kolo: [41, 84], jam: [36, 84], piosenki: [41, 84], palce: [36, 84], progresje: [36, 84], teoria: [36, 84] };
 const COMPACT_Q = window.matchMedia('(max-width: 900px), (max-height: 560px)');
 const isCompact = () => COMPACT_Q.matches;
 function rangeFor(id) { return isCompact() ? (ZOOM_COMPACT[id] || [36, 96]) : (ZOOM[id] || []); }

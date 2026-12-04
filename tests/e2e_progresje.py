@@ -87,7 +87,7 @@ def main():
 
             # --- nav and the Warsztat ------------------------------------------------------------------------------
             nav = [x.inner_text() for x in pg.locator("nav .nav-main .nav-label").all()]
-            ok("nav: Koło, Progresje, Piosenki, Jam", nav[:4] == ["Koło tonacji", "Progresje", "Piosenki", "Jam"], str(nav))
+            ok("nav: Koło, Teoria, Progresje, Piosenki, Jam", nav[:5] == ["Koło tonacji", "Teoria", "Progresje", "Piosenki", "Jam"], str(nav))
             pg.click("nav >> text=Progresje")
             pg.wait_for_timeout(500)
             tabs = [x.inner_text() for x in pg.locator(".tabs .tab").all()]

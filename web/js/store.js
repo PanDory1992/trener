@@ -6,6 +6,7 @@ import { setClick } from './click.js';
 
 export const MODES = {
   kolo: { title: 'Koło tonacji', long: 'Koło tonacji', color: 'var(--c-kolo)', blurb: 'Gamy, akordy i ich przewroty w każdej tonacji, pokazane na klawiszach.' },
+  teoria: { title: 'Teoria', long: 'Teoria w ośmiu myślach', color: 'var(--c-teoria)', blurb: 'Numery, akord, tonacja, ruch, układ, dźwięki nad akordem, rytm i akompaniament: każda myśl z laboratorium.' },
   progresje: { title: 'Progresje', long: 'Progresje akordów', color: 'var(--c-prog)', blurb: 'Jak akordy idą po sobie: biblioteka, warsztat, ruchy, przepisy, gry i album komórek.' },
   piosenki: { title: 'Piosenki', long: 'Piosenki', color: 'var(--c-song)', blurb: 'Twoje piosenki jako akordy i numery, pod twój głos.' },
   jam: { title: 'Jam', long: 'Jam z zespołem', color: 'var(--c-jam)', blurb: 'Ja gram zespół, ty swoją partię. 18 stylów.' },

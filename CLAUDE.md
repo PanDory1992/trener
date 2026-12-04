@@ -210,7 +210,7 @@ Głośność zespołu Miki ustawia **suwakami busów** (od 10.11; wtyczki na bus
 ## Znane ograniczenia i pułapki
 
 - Bas „słuchający” decyduje 0,22 s przed uderzeniem, więc reaguje od najbliższego uderzenia. Na iMacu przez Wi-Fi zapas jest mniejszy.
-- Trener nie słyszy dźwięku (mikrofonu) i nie nagrywa. To największa luka względem celu: śpiew z akompaniamentem.
+- Trener nie słyszy dźwięku (mikrofonu); słucha tylko MIDI. Od 4.12 to zgodne z celem (bez śpiewu i mikrofonu). Największe luki wobec architektury kompetencji: model ucznia, analiza swobodnej gry, objazd (W-11…W-18).
 - Konfiguracja Studio One nie jest sprawdzana przez Trenera. Zmiana kanałów albo ścieżek po cichu psuje dźwięk zespołu.
 - Velocity Keystation: około 9 rozróżnialnych poziomów, a czarne klawisze mają w firmware dziurę 1–40 (łata w routerze). Szczegóły: `claude/keystation-mechanika-przebudowa.md`.
 - `degAlt` liczy odległość liter **mod 7**. Błąd mod 12 był w 1.6 i jest test regresji.

@@ -215,7 +215,7 @@ export function mount(stage, ctx) {
       const dur = beatsList[ci];
       if (pat.id === 'blok') {
         const notes = [root, ...v];
-        steps.push({ notes, marks: chordMarks(c, notes, fn), label: c.name, sub: numberOf(skey, move(raw)), beats: dur, vel: 58, ci, fn });
+        steps.push({ notes, chord: c.name, marks: chordMarks(c, notes, fn), label: c.name, sub: numberOf(skey, move(raw)), beats: dur, vel: 58, ci, fn });
         return;
       }
       // the pattern repeated over the chord's length (cut where the chord ends)
@@ -233,7 +233,7 @@ export function mount(stage, ctx) {
         const notes = [...new Set(byBeat.get(b))];
         const nextB = j + 1 < beats.length ? beats[j + 1] : dur;
         const names = notes.map((x) => { const t = c.tones.find((tt) => tt.pc === ((x % 12) + 12) % 12); return t ? t.name : ''; });
-        steps.push({ notes, marks: chordMarks(c, notes, fn), label: j === 0 ? c.name : names.length > 2 ? c.name : names.join(' '), sub: j === 0 ? numberOf(skey, move(raw)) : notes.length === 1 ? 'bas' : '', beats: nextB - b, vel: 56, exact: true, ci, fn });
+        steps.push({ notes, chord: c.name, marks: chordMarks(c, notes, fn), label: j === 0 ? c.name : names.length > 2 ? c.name : names.join(' '), sub: j === 0 ? numberOf(skey, move(raw)) : notes.length === 1 ? 'bas' : '', beats: nextB - b, vel: 56, exact: true, ci, fn });
       });
     });
     return steps;

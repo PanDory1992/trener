@@ -15,7 +15,8 @@ import { loopButton } from '../loopui.js';
 import { playEvents } from './common.js';
 import * as M from '../mastery.js';
 import { fnOf, fnColor, fnClass, FN } from '../colors.js';
-import { analyzePass, chordToneShare, thirdOnChanges, challengeLine, thirdPc } from '../feedback.js';
+import { analyzePass, chordToneShare, thirdOnChanges, challengeLine, thirdPc, silentDrift } from '../feedback.js';
+import { silentBar } from '../click.js';
 import { pickDice, hints, walkCurrent } from '../suggest.js';
 import { reviewBar, allSongs } from '../reviewbar.js';
 
@@ -302,7 +303,7 @@ export function mount(stage, ctx) {
     let chal = '';
     if ((st.tab === 'progresje' || st.tab === 'akomp') && st.chal === 'ct') chal = challengeLine('ct', chordToneShare(fb.log, fb.steps));
     if ((st.tab === 'progresje' || st.tab === 'akomp') && st.chal === 'third') chal = challengeLine('third', thirdOnChanges(fb.log, fb.steps, fb));
-    fill(fbBox, el('span', { class: 'fb-head' }, `Po przejściu · ${fb.tempo} BPM`), a.lines.map((l) => el('p', {}, l)), chal ? el('p', { class: 'fb-chal' }, chal) : null);
+    fill(fbBox, el('span', { class: 'fb-head' }, `Po przejściu · ${fb.tempo} BPM`), a.lines.map((l) => el('p', {}, l)), (() => { const d = silentDrift({ ...fb, silent: silentBar }); return d ? el('p', { class: 'fb-own' }, d.line) : null; })(), chal ? el('p', { class: 'fb-chal' }, chal) : null);
   }
   function chalPick() {
     return el('label', { class: 'chal-field', title: 'Bez punktów i bez limitu czasu. Wynik po każdym przejściu W tempie.' }, el('span', {}, 'Wyzwanie'),
@@ -661,7 +662,7 @@ export function mount(stage, ctx) {
         const nextB = j + 1 < beats.length ? beats[j + 1] : pat.beats;
         // every step says what to play, so it can be read without lights
         const names = notes.map((x) => { const t = c.tones.find((tt) => tt.pc === ((x % 12) + 12) % 12); return t ? t.name : ''; });
-        steps.push({ notes, marks: chordMarks(c, notes, { sub: false, fn: meta.fn }), label: j === 0 ? c.number : names.length > 2 ? c.name : names.join(' '), sub: j === 0 ? c.name : notes.length === 1 ? 'bas' : '', beats: nextB - b, vel: 56, exact: true, ...meta, change: j === 0 && meta.change });
+        steps.push({ notes, marks: chordMarks(c, notes, { sub: false, fn: meta.fn }), chord: c.name, label: j === 0 ? c.number : names.length > 2 ? c.name : names.join(' '), sub: j === 0 ? c.name : notes.length === 1 ? 'bas' : '', beats: nextB - b, vel: 56, exact: true, ...meta, change: j === 0 && meta.change });
       });
     }
     useItem(`akomp|${pat.id}|${prog.id}`);

@@ -102,6 +102,33 @@ export function analyzePass({ hits = [], steps = [], tolMs = TOL_MS } = {}) {
   return { n, onTime, meanMs: mm, rush, drag, bass, dyn, lines };
 }
 
+// --- 1.24: your own time, in the bars without a click (T1) -------------------------------------------------------
+
+/**
+ * Hits in the click's silent bars against hits in the bars with a click. silent(bar) says which bars were silent
+ * (click.silentBar); bars count from the pass's first step, beat by beat (4 to a bar). Needs 3 hits on each side.
+ * Returns null or { click, silent, shift (ms, silent − click; > 0 = you drag without the click), spreadC, spreadS, line }.
+ */
+export function silentDrift({ hits = [], times = [], idx = [], beat = 0.5, beatsPerBar = 4, silent = () => false } = {}) {
+  if (!times.length || !(beat > 0)) return null;
+  const start = times[0][0];
+  const at = new Map(idx.map((k, j) => [k, times[j][0]]));
+  const c = [], q = [];
+  for (const h of hits) {
+    if (!Number.isFinite(h.dt) || !at.has(h.k)) continue;
+    const b = Math.round((at.get(h.k) - start) / beat);
+    (silent(Math.floor(b / beatsPerBar)) ? q : c).push(h.dt);
+  }
+  if (c.length < 3 || q.length < 3) return null;
+  const mc = ms(mean(c)), mq = ms(mean(q)), shift = mq - mc;
+  const spreadC = ms(sd(c)), spreadS = ms(sd(q));
+  const steady = Math.abs(shift) <= 20 && spreadS <= spreadC + 15;
+  const line = steady
+    ? `Bez kliku trzymasz tempo sam: różnica ${Math.abs(shift)} ms, rozrzut ${spreadS} ms (z klikiem ${spreadC} ms).`
+    : `Bez kliku ${Math.abs(shift) > 20 ? `${shift > 0 ? 'zwalniasz' : 'przyspieszasz'} średnio o ${Math.abs(shift)} ms` : 'tempo się rozjeżdża'}, rozrzut ${spreadS} ms (z klikiem ${spreadC} ms).`;
+  return { click: mc, silent: mq, shift, spreadC, spreadS, steady, line };
+}
+
 // --- challenges ---------------------------------------------------------------------------------------------------
 
 /** "Tylko dźwięki akordu": log [{k, note}] against steps with ct (pitch classes of the chord). */

@@ -280,7 +280,7 @@ export function gridWindow(centerPc, { cols = 9, rows = 5 } = {}) {
 // ways to play: left hand (bass clef) and right hand; level 1–4. Each gives notes per chord.
 export const WAYS_TO_PLAY = [
   { id: 'prawa', name: 'Sama prawa', level: 1, lh: 'nic', rh: 'akord najbliżej poprzedniego', say: 'Na start: tylko prawa ręka, każdy akord w przewrocie najbliżej poprzedniego. Palce prawie stoją, uczysz się chwytów.' },
-  { id: 'bas', name: 'Bas i akord', level: 1, lh: 'pryma', rh: 'akord najbliżej', say: 'Lewa gra prymę (albo bas z kreską), prawa akord. Podstawa akompaniamentu do śpiewu.' },
+  { id: 'bas', name: 'Bas i akord', level: 1, lh: 'pryma', rh: 'akord najbliżej', say: 'Lewa gra prymę (albo bas z kreską), prawa akord. Podstawa akompaniamentu w każdym stylu.' },
   { id: 'oktawa', name: 'Oktawa w basie', level: 2, lh: 'pryma w oktawie', rh: 'akord najbliżej', say: 'Lewa gra prymę oktawą. Pełniej i mocniej, dobre do ballad i refrenów.' },
   { id: 'kwinta', name: 'Otwarta kwinta', level: 2, lh: 'pryma i kwinta', rh: 'akord najbliżej', say: 'Lewa: pryma i kwinta. Brzmi otwarcie, jak gitara bez tercji. Prawa dokłada tercję i kolor.' },
   { id: 'gospel', name: 'Gospel: szeroko', level: 3, lh: '1–5–8', rh: 'akord z noną w górze', say: 'Lewa rozpięta na 1–5–8, prawa akord z dodaną noną. Kościelny, szeroki dźwięk do refrenu.' },

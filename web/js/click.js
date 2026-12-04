@@ -24,10 +24,12 @@ export function setClick(settings = {}) {
  * beats '24' = only on 2 and 4 (in 2/4: on 2; other meters keep every beat); gaps n = n bars of click, then n bars of silence.
  */
 export function clickOn(bar, q, beats) {
-  if (cfg.gaps && Math.floor(bar / cfg.gaps) % 2 === 1) return false;
+  if (silentBar(bar)) return false;
   if (cfg.beats === '24' && (beats === 4 || beats === 2)) return q % 2 === 1;
   return true;
 }
+/** 1.24: is this whole bar silent (a gap bar of the pattern)? */
+export const silentBar = (bar) => !!cfg.gaps && Math.floor(bar / cfg.gaps) % 2 === 1;
 export const CLICK_PATTERNS = [['all', 0, 'na każdą ćwierćnutę'], ['24', 0, 'na 2 i 4'], ['all', 2, '2 takty klik, 2 cisza'], ['all', 4, '4 takty klik, 4 cisza'], ['24', 2, 'na 2 i 4, z przerwami 2+2']];
 
 export const clickConfig = () => ({ ...cfg });

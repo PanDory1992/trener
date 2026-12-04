@@ -27,7 +27,8 @@ import { CELLS, CELL_BY_ID, cellsInSteps, collect, review as reviewCell, dueCell
 import * as G from '../prgames.js';
 import { tonnetzSvg } from '../tonnetz.js';
 import { allSongs } from '../reviewbar.js';
-import { analyzePass, chordToneShare, thirdOnChanges, challengeLine, thirdPc } from '../feedback.js';
+import { analyzePass, chordToneShare, thirdOnChanges, challengeLine, thirdPc, silentDrift } from '../feedback.js';
+import { silentBar } from '../click.js';
 
 const CHALLENGES = [['', 'brak'], ['ct', 'Tylko dźwięki akordu'], ['third', 'Tercja na każdej zmianie']];
 
@@ -198,7 +199,7 @@ export function mount(stage, ctx) {
     if (!alive) return;
     const a = analyzePass({ hits: fb.hits, steps: fb.steps });
     const chal = st.chal === 'ct' ? challengeLine('ct', chordToneShare(fb.log, fb.steps)) : st.chal === 'third' ? challengeLine('third', thirdOnChanges(fb.log, fb.steps, fb)) : '';
-    fill(fbBox, el('span', { class: 'fb-head' }, `Po przejściu · ${fb.tempo} BPM`), a.lines.map((l) => el('p', {}, l)), chal ? el('p', { class: 'fb-chal' }, chal) : null);
+    fill(fbBox, el('span', { class: 'fb-head' }, `Po przejściu · ${fb.tempo} BPM`), a.lines.map((l) => el('p', {}, l)), (() => { const d = silentDrift({ ...fb, silent: silentBar }); return d ? el('p', { class: 'fb-own' }, d.line) : null; })(), chal ? el('p', { class: 'fb-chal' }, chal) : null);
   }
   const guide = new Guide({
     keyboard: ctx.keyboard, strip: gstrip, onStatus: setStatus,
@@ -236,7 +237,7 @@ export function mount(stage, ctx) {
         const role = i >= 0 ? x.chord.roles[i] : '';
         return { note: n, text: i >= 0 ? x.chord.tones[i].name : '', sub: role, tone: ROLE_TONE[role] || 'var(--mode)', fn: role === '1' ? fnColor(fn) : undefined };
       });
-      const step = { notes, marks, label: x.chord.number, sub: x.chord.name, small: x.chord.tones.map((t) => t.name).join(' '), beats: Math.max(1, Math.round((x.bars || 1) * 4)), vel: 58, fn, change: x.chord.name !== prevName, ct: x.chord.tones.map((t) => t.pc), third: thirdPc(x.chord) };
+      const step = { notes, lh: x.lh, rh: x.rh, chord: x.chord.name, marks, label: x.chord.number, sub: x.chord.name, small: x.chord.tones.map((t) => t.name).join(' '), beats: Math.max(1, Math.round((x.bars || 1) * 4)), vel: 58, fn, change: x.chord.name !== prevName, ct: x.chord.tones.map((t) => t.pc), third: thirdPc(x.chord) };
       prevName = x.chord.name;
       return step;
     });

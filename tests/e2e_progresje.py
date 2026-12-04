@@ -155,6 +155,9 @@ def main():
             pg.locator("#dockbar button", has_text="Graj ze mną").click()
             pg.wait_for_timeout(400)
             ok("Graj ze mną: keys lit", pg.locator(".key.marked").count() >= 3, str(pg.locator(".key.marked").count()))
+            user.hit(100, 60)   # 1.24: far above the written chord: out of register, said in words
+            pg.wait_for_timeout(500)
+            ok("Graj ze mną: a note out of register is named", "za wysoko" in pg.inner_text("body"))
             pg.locator("#dockbar button", has_text="Stop").first.click()
             pg.locator(".pr-lenses button", has_text="Szkielet").click()
             pg.wait_for_timeout(200)

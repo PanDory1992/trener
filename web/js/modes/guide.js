@@ -17,6 +17,8 @@ import { loopOn } from '../loop.js';
 import { planNext } from '../smartloop.js';
 import { data as storeData } from '../store.js';
 import { clickEvents, clickOn } from '../click.js';
+import { zoneSpec, noteKey, wrongWords } from '../handzones.js';
+import { pcName } from '../music.js';
 
 export const WAYS = {
   wait: { name: 'Prowadzę', help: 'Świecę klawisze i czekam, aż zagrasz. Bez pośpiechu.' },
@@ -71,7 +73,25 @@ export class Guide {
   }
 
   prepare(steps) {
-    return steps.map((s) => ({ ...s, pcs: new Set(s.notes.map((n) => (s.exact ? n : pcOf(n)))), found: new Set(), state: '' }));
+    // 1.24: a step with lh / rh is judged in hand zones (handzones.js): the bass in the left hand, the chord in its register
+    return steps.map((s) => {
+      const zones = !s.exact && (s.lh || s.rh) ? zoneSpec(s.lh || [], s.rh || []) : null;
+      const pcs = zones ? new Set(zones.keys) : new Set(s.notes.map((n) => (s.exact ? n : pcOf(n))));
+      return { ...s, zones, pcs, found: new Set(), state: '' };
+    });
+  }
+
+  /** What a played note fills in step s: a zone key ('L0'), the exact note, or the pitch class. null: out of register. */
+  keyOf(s, note) { return s.zones ? noteKey(s.zones, note) : s.exact ? note : pcOf(note); }
+
+  /** W-09: one sentence after a wrong note in Prowadzę / Bez świateł: what you played and what is still missing. */
+  wrongText(s, note) {
+    const names = new Map(s.marks.filter((m) => m.text).map((m) => [pcOf(m.note), m.text]));
+    const flats = [...names.values()].some((n) => /♭/.test(n));
+    const name = (pc) => names.get(pc) || pcName(pc, flats);
+    const held = new Set([...this.held].map((n) => this.keyOf(s, n)));
+    const missing = [...new Set([...s.pcs].filter((k) => !held.has(k)).map((k) => name(typeof k === 'string' ? Number(k.slice(1)) : pcOf(k))))];
+    return wrongWords(s.zones, note, { names, foreign: (pc) => pcName(pc, flats), chord: s.chord || '', missing });
   }
 
   /** Keep going after a pass? With Pętla, or while walking through keys. */
@@ -390,7 +410,7 @@ export class Guide {
     if (!e.on || !this.running || this.i < 0) return;
     const s = this.steps[this.i];
     if (!s) return;
-    const pc = s.exact ? e.note : pcOf(e.note);
+    const pc = this.keyOf(s, e.note);
     if (this.way === 'show') return;
     if (this.way === 'tempo') {
       const tl = this.timeline;
@@ -407,7 +427,7 @@ export class Guide {
         if (tl && j >= 0 && j + 1 < tl.idx.length) { nxK = tl.idx[j + 1]; nxStart = tl.times[j + 1][0]; }
         else if (this.nextTimeline) { nxK = this.nextTimeline.idx[0]; nxStart = this.nextTimeline.times[0][0]; wrap = true; }
         const nx = nxK >= 0 ? (wrap && this.pending ? this.pending : this.steps)[nxK] : null;
-        const npc = nx && nx.exact ? e.note : pcOf(e.note);
+        const npc = nx ? this.keyOf(nx, e.note) : null;
         if (nx && tl && nxStart - bus.now() < tl.beat * 0.3 && nx.pcs.has(npc)) {
           if (wrap) { if (!this.early.has(nxK)) this.early.set(nxK, new Set()); this.early.get(nxK).add(npc); }
           else nx.found.add(npc);
@@ -429,11 +449,13 @@ export class Guide {
       this.keyboard.flash(e.note, 'bad');
       this.misses++;
       this.passMisses++;
-      if (this.misses >= 2 && this.lightLevel() >= 2) { this.showMarks(true); this.onStatus('Podpowiedź: obrysowane klawisze.', 'listen'); }
+      const why = this.wrongText(s, e.note);
+      if (this.misses >= 2 && this.lightLevel() >= 2) { this.showMarks(true); this.onStatus(`${why} Podpowiedź: obrysowane klawisze.`, 'listen'); }
+      else this.onStatus(why, 'listen');
       return;
     }
     this.keyboard.flash(e.note, 'good');
-    const heldPcs = new Set([...this.held].map((n) => (s.exact ? n : pcOf(n))));
+    const heldPcs = new Set([...this.held].map((n) => this.keyOf(s, n)));
     const complete = [...s.pcs].every((p) => heldPcs.has(p));
     if (!complete) { s.found.add(pc); return; }
     s.state = this.misses ? 'part' : 'done';

@@ -39,8 +39,9 @@ import { mount as startMount, mountUmiem, RESUMABLE } from './modes/start.js';
 import { dropFreePlay } from './learner.js';
 import * as mapa from './modes/mapa.js';
 import * as cwicz from './modes/cwicz.js';
+import { installChordUI, nameAttrs } from './chordui.js';
 import { DRILLS } from './modes/cwicz.js';
-import { NEW_IN } from './modes/mapa.js';
+import { NEW_IN, newKey } from './modes/mapa.js';
 
 const ENGINES = { start: { mount: startMount }, umiem: { mount: mountUmiem }, mapa, cwicz, echo, dynamika, akordy, docelowe, ucho, aksak, improv, fiszki, wolne, kolo, jam, piosenki, palce, nuty, progresje, teoria };
 const MAIN = ['kolo', 'teoria', 'progresje', 'piosenki', 'jam'];
@@ -137,6 +138,7 @@ function layout() {
     el('div', { id: 'toasts', class: 'toasts', 'aria-live': 'polite' }),
     el('div', { id: 'overlay', class: 'overlay', hidden: true }));
   keyboard = new Keyboard(document.getElementById('kb'));
+  installChordUI(() => keyboard);   // 1.30: every chord on screen: click = hear and see, hover = its card
 }
 
 /** The play bar above the keyboard: the mode puts its play controls here (always in the same place, always visible). */
@@ -211,7 +213,7 @@ async function showPhone() {
 
 function navItem(id, label, color, extra = '') {
   const lvl = '';   // 1.28: no old exercise levels in the menu (they read like grades); levels stay on the exercise pages
-  const fresh = NEW_IN.includes(id) && !(store.data.settings.seenNew || {})[id];   // 1.27: "nowe" until opened once
+  const fresh = NEW_IN.includes(id) && !(store.data.settings.seenNew || {})[newKey(id)];   // 1.27: "nowe" until opened once
   return el('button', { class: `nav-item ${extra} ${navOn(id) ? 'active' : ''} ${fresh ? 'is-new' : ''}`, 'data-view': id, style: { '--c': color }, onclick: () => go(id) },
     el('span', { class: 'swatch' }), el('span', { class: 'nav-label' }, label), lvl ? el('span', { class: 'nav-lvl' }, lvl) : null, fresh ? el('span', { class: 'nav-new' }, 'nowe') : null);
 }
@@ -240,7 +242,7 @@ function go(id, ctxExtra = {}) {
   document.body.classList.toggle('reading', READING.has(id));   // 1.28: pages to read get the room; the keys shrink
   if (NEW_IN.includes(id)) {   // opened once: the "nowe" mark goes
     const seen = store.data.settings.seenNew || (store.data.settings.seenNew = {});
-    if (!seen[id]) { seen[id] = true; store.save(); document.querySelectorAll(`.nav-item[data-view="${id}"]`).forEach((n) => { n.classList.remove('is-new'); n.querySelector('.nav-new')?.remove(); }); }
+    if (!seen[newKey(id)]) { seen[newKey(id)] = true; store.save(); document.querySelectorAll(`.nav-item[data-view="${id}"]`).forEach((n) => { n.classList.remove('is-new'); n.querySelector('.nav-new')?.remove(); }); }
   }
   if (RESUMABLE.includes(id)) { const m = store.data.modes.start || (store.data.modes.start = {}); if (!m.last || m.last.view !== id) { m.last = { view: id, at: Date.now() }; store.save(); } }
   menu(false);
@@ -748,10 +750,10 @@ function renderWhat() {
   if (!rh && rs) lines.unshift('brzmi na pedale (klawisze puszczone)');
   box.title = lines.join('\n');
   fill(box, el('span', { class: 'wp-label' }, 'Co ja gram?'),
-    el('b', { class: 'wp-name' }, r.name),
+    el('b', { class: 'wp-name', ...nameAttrs(r.name) }, r.name),
     r.number ? el('span', { class: 'wp-num' }, r.number) : null,
     el('span', { class: 'wp-detail' }, r.detail),
-    r.alts && r.alts.length ? el('span', { class: 'wp-alt' }, `albo: ${r.alts.join(', ')}`) : null,
+    r.alts && r.alts.length ? el('span', { class: 'wp-alt' }, 'albo: ', r.alts.map((a, i) => [i ? ', ' : '', el('span', nameAttrs(a), a)]).flat()) : null,
     lines.length ? el('ul', { class: 'wp-lines' }, lines.slice(0, 5).map((t) => el('li', {}, t))) : null, pedalChip());
 }
 

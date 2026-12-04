@@ -7,6 +7,7 @@ import { setKey } from '../key.js';
 import * as store from '../store.js';
 import { family, keyName, makeKey, PATTERNS, voicing, bassNote } from '../theory.js';
 import { el, fill, add, toast } from '../ui.js';
+import { chordAttrs } from '../chordui.js';
 import { Guide, WAYS } from './guide.js';
 import { loopButton } from '../loopui.js';
 import { playEvents } from './common.js';
@@ -263,7 +264,7 @@ export function mount(stage, ctx) {
           ln.chords.length ? el('div', { class: 'sc-chords' }, ln.chords.map((t) => {
             const myCi = ci++;
             const raw = t.chord;
-            const e = el('span', { class: `sc-ch ${inFamily(a.secOrig[si], raw) ? '' : 'out'}`, style: { left: `${t.col}ch` }, 'data-ci': si === secIdx ? String(myCi) : '', 'data-sc': `${si}:${myCi}`, title: 'Kliknij: zagram ten akord',
+            const e = el('span', { class: `sc-ch ${inFamily(a.secOrig[si], raw) ? '' : 'out'}`, style: { left: `${t.col}ch` }, 'data-ci': si === secIdx ? String(myCi) : '', 'data-sc': `${si}:${myCi}`, title: 'Kliknij: zagram ten akord', ...chordAttrs(chordObj(move(raw)), a.secKey[si], { own: true }),
               onclick: () => { const c = chordObj(move(raw)); const v = voicing(c, { center: 64, lo: 55, hi: 74 }); const notes = [bassNote(c, 43), ...v]; ctx.keyboard.mark(chordMarks(c, notes, fnOf(a.secKey[si], c))); soft(notes); } }, ...label(raw, si));
             if (si === secIdx) chartEls.push(e);
             return e;
@@ -330,7 +331,7 @@ export function mount(stage, ctx) {
     const used = new Set(all.filter((c) => inFamily(orig, c)).map((c) => degreeIn(orig, c).deg));
     return el('details', { class: 'why song-steps', open: st.stepsOpen !== false },
       el('summary', { onclick: (e) => { st.stepsOpen = !e.currentTarget.parentNode.open; store.save(); } }, 'Kroki do niej'),
-      el('p', {}, el('b', {}, `Tonacja: ${keyName(key, true)}. `), `Z rodziny używa: ${[...used].sort().map((d) => `${fam[d - 1].number} (${fam[d - 1].name})`).join(', ') || 'nic'}.`),
+      el('p', {}, el('b', {}, `Tonacja: ${keyName(key, true)}. `), 'Z rodziny używa: ', used.size ? [...used].sort().map((d, j) => [j ? ', ' : '', el('span', chordAttrs(fam[d - 1], key), `${fam[d - 1].number} (${fam[d - 1].name})`)]).flat() : 'nic', '.'),
       el('div', { class: 'doors' },
         el('button', { class: 'door', onclick: () => goKolo({ tab: 'akordy' }) }, `Rodzina akordów ${keyName(key, true)} →`),
         el('button', { class: 'door', onclick: () => goKolo({ tab: 'gama', scale: key.mode === 'major' ? 'dur' : 'moll' }) }, `Gama ${keyName(key, true)} →`),

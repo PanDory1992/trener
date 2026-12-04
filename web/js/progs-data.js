@@ -134,6 +134,13 @@ export const NEW_PROGRESSIONS = [
   ['something', 'pop', 4, 'Opadająca linia w durze', 'I Imaj7 I7 IV', 'czule', 'Akord stoi, a jeden głos schodzi półtonami: 8, 7, ♭7. Na końcu ♭7 rozwiązuje się do 4. Tak się buduje napięcie bez zmiany akordu.', ['Something (The Beatles)']],
   ['andaluzE', 'latin', 3, 'Andaluzyjska od dołu (hidżaz)', 'iv bIII bII I', 'flamenco', 'To ta sama kadencja andaluzyjska, ale widziana z ostatniego akordu. Jeśli domem jest durowy akord na końcu, to wszystko dzieje się w skali hidżaz. Flamenco myśli właśnie tak.', []],
   ['klezmer', 'balkany', 4, 'Freygish (klezmer)', 'I bII I iv I bVII I*2', 'klezmer, wesele', 'Durowa tonika w skali hidżaz: ♭2 nad nią, 4m pod nią i ♭7 jako wyjście. Ten szlochający kolor to serce muzyki klezmerskiej.', []],
+  // --- 1.30: every family in minor too (Pop and Ballada had none, so Biblioteka showed an empty page) -------------
+  ['popMoll', 'pop', 1, 'Pop molowy', 'i bVI bIII bVII', 'smutno, przebojowo', 'Pętla z czterech akordów liczona od molowej toniki: 1m, ♭6, ♭3, ♭7. Wszystkie są z jednej gamy, więc prawa ręka może grać po niej swobodnie. Ta sama pętla co smutny pop, tylko domem jest akord molowy.', ['Numb (Linkin Park)']],
+  ['popMollZejscie', 'pop', 2, 'Molowe zejście i powrót', 'i bVII bVI bVII', 'napędzająco', '1m, ♭7, ♭6 i znowu ♭7: bas schodzi o dwa kroki i wraca. Pętla nigdy nie stawia kropki, dlatego tak dobrze napędza refren.', ['All Along the Watchtower']],
+  ['popMollKolo', 'pop', 2, 'Molowa pętla po kwintach', 'i iv bVII bIII', 'nocnie, tanecznie', '1m, 4m, ♭7, ♭3: każdy krok to kwarta w górę, czyli naturalny ruch po kole kwintowym. Ucho słyszy go jako oczywisty. Częsta w muzyce tanecznej.', []],
+  ['balladaMoll', 'ballada', 2, 'Molowa ballada', 'i bVI iv V', 'tęsknie', 'Od molowej toniki przez ♭6 i 4m do durowej 5. Dźwięk prowadzący w 5 mocno ciągnie do domu, więc każde okrążenie kończy się westchnieniem.', []],
+  ['lamentMoll', 'ballada', 3, 'Lament: bas schodzi w mollu', 'i i/b7 i/6 bVI', 'smutno, filmowo', 'Akord prawie stoi, a bas schodzi po pół i całym tonie: 1, ♭7, 6, ♭6. To stary lament, znany od baroku po piosenki o rozstaniu. Prawa ręka trzyma, lewa opowiada.', []],
+  ['balladaMollPowrot', 'ballada', 3, 'Molowa ballada z jasnym 3', 'i bIII bVII iv', 'nostalgicznie', 'Molowa tonika, potem dwa jasne akordy (♭3 i ♭7) i powrót przez 4m. Kontrast ciemne, jasne, ciemne to cała opowieść tej pętli.', []],
   ['balkanDance', 'balkany', 3, 'Bałkańskie koło', 'i iv bVII bIII V*2 i*2', 'taniec, orkiestra dęta', 'Molowe koło kwintowe, skrócone, z durową dominantą na koniec. Dobrze leży pod 7/8 i 9/8.', []],
 ];
 

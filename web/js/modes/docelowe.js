@@ -3,6 +3,7 @@ import * as bus from '../bus.js';
 import { backingChorus, chordPcs, chordTone, classifyTarget, pcName, PROGRESSIONS } from '../music.js';
 import * as store from '../store.js';
 import { el, status, svg, legend, fill, add } from '../ui.js';
+import { nameAttrs } from '../chordui.js';
 import { createDrill, drillDock, seriesCard, verdict } from '../drillui.js';
 import { Looper, seed } from './common.js';
 import { loopOn } from '../loop.js';
@@ -101,7 +102,7 @@ export function mount(stage, ctx) {
     const X = (t) => (t / ch.seconds) * W;
     ch.chords.forEach((c, k) => {
       s.append(svg('rect', { x: X(c.start) + 2, y: 6, width: X(c.end) - X(c.start) - 4, height: H - 12, rx: 10, class: k % 2 ? 'lane-box alt' : 'lane-box' }));
-      s.append(svg('text', { x: X(c.start) + 12, y: 30, class: 'lane-sym' }, c.symbol));
+      s.append(svg('text', { x: X(c.start) + 12, y: 30, class: 'lane-sym', ...nameAttrs(c.symbol) }, c.symbol));
       // strong beats
       const beats = (c.end - c.start) / ch.beat;
       for (let b = 0; b < beats; b += 2) s.append(svg('line', { x1: X(c.start + b * ch.beat), x2: X(c.start + b * ch.beat), y1: 40, y2: H - 10, class: 'lane-beat' }));

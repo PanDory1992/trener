@@ -118,8 +118,9 @@ test('1.27: free play skips the minutes spent in exercises; 1.26 models start cl
 test('1.28: every competency can get evidence or is never suggested; the pedal counts', async () => {
   const L = await import('../web/js/learner.js');
   const fs = await import('node:fs');
-  const src = fs.readdirSync('../web/js').concat(fs.readdirSync('../web/js/modes').map((f) => 'modes/' + f))
-    .filter((f) => f.endsWith('.js') && f !== 'competencies.js').map((f) => fs.readFileSync('../web/js/' + f, 'utf8')).join('\n')
+  const dir = new URL('../web/js/', import.meta.url);
+  const src = fs.readdirSync(dir).concat(fs.readdirSync(new URL('modes/', dir)).map((f) => 'modes/' + f))
+    .filter((f) => f.endsWith('.js') && f !== 'competencies.js').map((f) => fs.readFileSync(new URL(f, dir), 'utf8')).join('\n')
     .replace(/export const NO_SOURCE.*\n/, '');
   for (const c of COMPS) {
     const fed = new RegExp(`['"]${c.id}['"]`).test(src);

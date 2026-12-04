@@ -5,6 +5,7 @@ import { rng } from '../music.js';
 import { allowedRH, easierImprov, gradeImprov, improvPlan, improvRound, lhDemo, lhSlots, SPLIT } from '../improv.js';
 import * as store from '../store.js';
 import { el, fill, add, svg, verdictChips } from '../ui.js';
+import { nameAttrs } from '../chordui.js';
 import { Coach, SAY } from '../drill.js';
 import { addLine, createDrill, details, drillDock, seriesCard, toggleDetails, verdict } from '../drillui.js';
 import { playEvents, seed } from './common.js';
@@ -75,9 +76,9 @@ export function mount(stage, ctx) {
       el('div', { class: 'imp-hands' },
         el('div', { class: 'imp-hand lh' }, el('span', { class: 'imp-k' }, 'Lewa'), el('b', {}, plan.lh.name), el('p', {}, plan.lh.how)),
         el('div', { class: 'imp-hand rh' }, el('span', { class: 'imp-k' }, 'Prawa'), el('b', {}, plan.rh.name), el('p', {}, plan.rh.how))),
-      el('div', { class: 'imp-vamp' }, `Pętla: ${chords.join(' – ')} · ${keyName(key, true)} · ${plan.groove === 'ballada' ? 'ballada' : plan.groove} ${plan.tempo} BPM`),
+      el('div', { class: 'imp-vamp' }, 'Pętla: ', chords.map((n, j) => [j ? ' – ' : '', el('span', nameAttrs(n), n)]).flat(), ` · ${keyName(key, true)} · ${plan.groove === 'ballada' ? 'ballada' : plan.groove} ${plan.tempo} BPM`),
       el('div', { class: 'imp-live' },
-        el('div', { class: 'imp-chord' }, bar ? bar.chord.name : '·'),
+        el('div', { class: 'imp-chord', ...(bar ? nameAttrs(bar.chord.name) : {}) }, bar ? bar.chord.name : '·'),
         el('div', { class: 'imp-bars' }, R.bars.map((b, i) => el('span', { class: `ib ${i < k ? 'done' : ''} ${i === k ? 'now' : ''} ${plan.rh.id === 'pytanie' && Math.floor(i / 2) % 2 ? 'quiet' : ''}` }, String(i + 1)))),
         k >= 0 ? el('div', { class: `imp-cue ${answer ? 'quiet' : ''}` }, plan.rh.id === 'pytanie' ? (answer ? 'Prawa: cisza, słuchaj' : 'Prawa: pytanie') : `takt ${k + 1} z ${R.bars.length}`) : null));
   }

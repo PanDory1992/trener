@@ -12,6 +12,7 @@
 // plus a log of all your notes; after each whole pass onFeedback({hits, log, steps, times, idx, beat, tempo}) gets them.
 import * as bus from '../bus.js';
 import { el, fill } from '../ui.js';
+import { nameAttrs, chordOf } from '../chordui.js';
 import { playEvents } from './common.js';
 import { loopOn } from '../loop.js';
 import { planNext } from '../smartloop.js';
@@ -33,6 +34,15 @@ const SHIFTS = [0, 12, -12];   // a zoned step may be played an octave up or dow
  * steps: [{ notes: [midi], marks: [{note,text,sub,tone}], label, sub, small, beats, exact }]
  * opts: { keyboard, strip, onStatus(text, kind), onDone(summary), onPass(result) → new fade, onRun, baseMarks }
  */
+/** 1.30: a chord step on the strip is a chord like any other (click: hear it, hover: its card). Scale steps are not. */
+function stepChordAttrs(s) {
+  const name = s.chord || (s.fn ? [s.sub, s.label].find((x) => x && chordOf(x)) : null);
+  if (!name) return {};
+  const a = nameAttrs(name);
+  if (a['data-chord'] && s.fn) { a['data-fn'] = s.fn; if (/^[♭♯b#]?\d/.test(String(s.label || ''))) a['data-num'] = String(s.label); }
+  return a;
+}
+
 export class Guide {
   constructor({ keyboard, strip, onStatus = () => {}, onDone = () => {}, onStep = () => {}, onRun = () => {}, onPass = () => null, baseMarks = () => [], onFeedback = () => {} }) {
     Object.assign(this, { keyboard, strip, onStatus, onDone, onStep, onRun, onPass, baseMarks, onFeedback });
@@ -146,7 +156,7 @@ export class Guide {
 
   renderStrip() {
     if (!this.strip) return;
-    fill(this.strip, this.steps.map((s, k) => el('span', { class: `gstep ${s.state} ${k === this.i ? 'now' : ''} ${this.inRange(k) ? '' : 'off'}${s.fn ? ` fn fn-${s.fn}` : ''}`, 'data-k': k },
+    fill(this.strip, this.steps.map((s, k) => el('span', { class: `gstep ${s.state} ${k === this.i ? 'now' : ''} ${this.inRange(k) ? '' : 'off'}${s.fn ? ` fn fn-${s.fn}` : ''}`, 'data-k': k, ...stepChordAttrs(s) },
       el('b', {}, s.label), s.sub ? el('i', {}, s.sub) : null, s.small ? el('small', {}, s.small) : null)));
   }
 

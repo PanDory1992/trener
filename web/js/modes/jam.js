@@ -1,7 +1,7 @@
 // Jam: pick a style, a progression and a key; I play the band, you play your part.
 // The board shows the chord now and next, the keys show what fits, the trail shows what you played.
 import * as bus from '../bus.js';
-import { CATALOG, FAMILIES, FAMILY_INFO, BY_ID, keyFor } from '../progs.js';
+import { CATALOG, FAMILIES, FAMILY_INFO, BY_ID, keyFor, filterCatalog } from '../progs.js';
 import { STYLE_PACKS, PACK } from '../style-packs.js';
 import { getKey, setKey } from '../key.js';
 import * as store from '../store.js';
@@ -13,6 +13,7 @@ import { DRUMMERS } from '../drummer.js';
 
 import { ALL_KEYS, family, keyAt, keyName, nameInKey, PROGRESSIONS, scaleNotes, stepKey, wheelIndex, FAMILY, degreeChord, keyByTonic } from '../theory.js';
 import { el, fill, add, toast } from '../ui.js';
+import { chordAttrs } from '../chordui.js';
 import { playEvents, clickPatternSelect } from './common.js';
 import { setClick } from '../click.js';
 import { ROLE_TONE } from './kolo.js';
@@ -30,7 +31,12 @@ const CHALLENGES = [['', 'brak'], ['ct', 'Tylko dźwięki akordu'], ['third', 'T
 // of the catalogue becomes "as the rest" (bars 0), so Jam's bars-per-chord setting still works.
 const EXTRA = CATALOG.filter((p) => !p.theoryId).map((p) => ({ id: p.id, mode: p.mode, name: p.name, mood: p.mood, why: p.why, fam: p.fam, jazz: false,
   steps: p.steps.map((x) => (x.bars === 1 ? { ...x, bars: 0 } : x)) }));
-function progsFor(mode) { return [...PROGRESSIONS.filter((p) => p.mode === mode), ...EXTRA.filter((p) => p.mode === mode)]; }
+function progsFor(mode) { return [...PROGRESSIONS.filter((p) => p.mode === mode), ...EXTRA.filter((p) => p.mode === mode), ...mineFromProgresje(mode)]; }
+/** 1.30: your progressions from Progresje play here too (and Jam's own editor progression shows up there). */
+function mineFromProgresje(mode) {
+  return (store.mode('progresje').mine || []).filter((m) => m.mode === mode && !String(m.id).startsWith('own-jam-') && Array.isArray(m.steps) && m.steps.length)
+    .map((m) => ({ id: `pm-${m.id}`, mode, name: m.name, mood: 'twoja, z Progresji', fam: null, jazz: false, steps: m.steps, why: 'Twoja progresja zapisana w Progresjach.' }));
+}
 
 export function mount(stage, ctx) {
   const st = store.mode(id);
@@ -231,8 +237,9 @@ export function mount(stage, ctx) {
           el('optgroup', { label: 'Molowe' }, ALL_KEYS.map((k, i) => (k.mode === 'minor' ? el('option', { value: i, selected: keyName(k) === keyName(key) }, keyName(k, true)) : null))))),
       el('label', { class: 'field' }, el('span', {}, 'Akordy'),
         el('select', { class: 'jam-prog', onchange: (e) => { st.prog[key.mode] = e.target.value; changed(); } },
-          el('optgroup', { label: 'Z Koła' }, PROGRESSIONS.filter((x) => x.mode === key.mode).map((x) => el('option', { value: x.id, selected: x.id === p.id }, `${x.name} (${x.mood})`))),
-          FAMILIES.map((f) => { const l = EXTRA.filter((x) => x.mode === key.mode && x.fam === f); return l.length ? el('optgroup', { label: FAMILY_INFO[f].name }, l.map((x) => el('option', { value: x.id, selected: x.id === p.id }, `${x.name} (${x.mood})`))) : null; }),
+          // 1.30: the same families, names and order as Progresje → Biblioteka
+          (() => { const mine = mineFromProgresje(key.mode); return mine.length ? el('optgroup', { label: 'Twoje (z Progresji)' }, mine.map((x) => el('option', { value: x.id, selected: x.id === p.id }, x.name))) : null; })(),
+          FAMILIES.map((f) => { const l = filterCatalog({ fam: f, mode: key.mode }).map((c) => (c.theoryId ? PROGRESSIONS.find((x) => x.id === c.theoryId) : EXTRA.find((x) => x.id === c.id))).filter(Boolean); return l.length ? el('optgroup', { label: FAMILY_INFO[f].name }, l.map((x) => el('option', { value: x.id, selected: x.id === p.id }, `${x.name} (${x.mood})`))) : null; }),
           el('option', { value: 'custom', selected: custom }, 'Własna / edytor…'))),
       !custom ? el('button', { class: 'btn tiny', title: 'Skopiuj te akordy do edytora i zmieniaj je jak chcesz', onclick: () => editPreset() }, 'Edytuj te akordy') : null,
       seg('Twoja rola', Object.entries(ROLES).map(([r, info]) => [r, info.name, info.help]), st.role, (v) => { st.role = v; shown.mark = null; changed(); }),
@@ -426,15 +433,15 @@ export function mount(stage, ctx) {
       info ? el('div', { class: 'jb-status' }, el('b', {}, keyName(info.key, true)), ` · ${info.tempo} BPM · okrążenie ${info.lap + 1}`, info.nextKey ? el('span', {}, ` · następne: ${keyName(info.nextKey, true)}`) : null) : null,
       turn ? el('div', { class: `jb-turn ${turn}` }, turn === 'you' ? 'teraz ty' : 'słuchaj') : null,
       el('div', { class: 'jb-now' },
-        el('div', { class: `jb-num ${c ? fc(c) : ''}` }, c ? c.number : '–'),
+        el('div', { class: `jb-num ${c ? fc(c) : ''}`, ...(c ? chordAttrs(c, bk) : {}) }, c ? c.number : '–'),
         el('div', { class: 'jb-main' },
-          el('div', { class: 'jb-name' }, c ? c.name : 'Gotowy'),
+          el('div', { class: 'jb-name', ...(c ? chordAttrs(c, bk) : {}) }, c ? c.name : 'Gotowy'),
           el('div', { class: 'jb-tones' }, c ? c.tones.map((t, j) => el('i', { style: { '--t': ROLE_TONE[c.roles[j]] } }, el('b', {}, t.name), el('span', {}, c.roles[j]))) : null)),
-        el('div', { class: 'jb-next' }, el('span', {}, 'dalej'), el('b', { class: n ? fc(n.chord) : '' }, n ? el('i', {}, n.chord.number) : '', n ? `  ${n.chord.name}` : ''))),
+        el('div', { class: 'jb-next' }, el('span', {}, 'dalej'), el('b', { class: n ? fc(n.chord) : '', ...(n ? chordAttrs(n.chord, bk) : {}) }, n ? el('i', {}, n.chord.number) : '', n ? `  ${n.chord.name}` : ''))),
       el('div', { class: 'jb-beats' }, Array.from({ length: Math.ceil(beats) }, (_, q) => el('i', { class: q === beatInBar ? 'on' : '' }))),
       el('div', { class: 'chord-strip jb-strip' }, chords.map((x, j) => [
         ...(x.labels || []).filter((l) => l.label).map((l) => el('span', { class: `cs-lab ${l.k}` }, l.label)),
-        el('span', { class: `cs ${j === k ? 'now' : ''} ${x.rest ? 'rest' : fc(x.chord)}` }, el('b', {}, x.chord.number), ` ${x.chord.name}`)]).flat()));
+        el('span', { class: `cs ${j === k ? 'now' : ''} ${x.rest ? 'rest' : fc(x.chord)}`, ...(x.rest ? {} : chordAttrs(x.chord, bk)) }, el('b', {}, x.chord.number), ` ${x.chord.name}`)]).flat()));
   }
 
   function idleBoard() {

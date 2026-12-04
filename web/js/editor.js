@@ -3,6 +3,7 @@
 // from what you hold on the keyboard; plus Pauza, Sekcja, Tekst, Modulacja (named keys, with shared chords),
 // selection (duplicate, transpose, loop only these), undo/redo, matching scales. The caller owns the steps and saves.
 import { el } from './ui.js';
+import { chordAttrs } from './chordui.js';
 import { QUALITY, PROGRESSIONS, degLabel, degreeOf, keyName } from './theory.js';
 import { textToSteps } from './songs.js';
 import {
@@ -76,7 +77,7 @@ export function progEditor(ui, api) {
   };
   const chip = (step, label, onclick, extra = '', title = null) => {
     const c = chordOf(step);
-    return el('button', { class: `pe-chip fn ${fnClass(fnOf(key, c))} ${extra}`, onclick, title: title || c.tones.map((t) => t.name).join(' ') },
+    return el('button', { class: `pe-chip fn ${fnClass(fnOf(key, c))} ${extra}`, onclick, title: title || c.tones.map((t) => t.name).join(' '), ...chordAttrs(c, key) },
       el('span', { class: 'pe-chip-top' }, el('b', {}, label || c.number), label && /\//.test(label) ? null : fnTag(c)), el('span', { class: 'pe-name' }, c.name), tonesView(c));
   };
   const norm = (i) => { const s = normStep(steps[i]); steps[i] = s; return s; };
@@ -119,7 +120,7 @@ export function progEditor(ui, api) {
     return el('div', { class: `pe-item ${open ? 'open' : ''} ${s.skip ? 'skip' : ''} ${selected ? 'sel' : ''}` },
       el('div', { class: 'pe-row' }, selBox,
         el('button', { class: `btn tiny ghost pe-eye ${s.skip ? 'off' : ''}`, title: s.skip ? 'Pominięty: kliknij, żeby grał' : 'Gra: kliknij, żeby pominąć', 'aria-label': 'Pomiń', onclick: () => { norm(i).skip = !s.skip; changed(); } }, s.skip ? '◌' : '●'),
-        el('button', { class: `pe-main fn ${fnClass(fnOf(key, c))}`, title: 'Posłuchaj i zobacz na klawiaturze', onclick: () => { ui.open = open ? null : i; if (!open) { show(); } changed(open ? null : s); } },
+        el('button', { class: `pe-main fn ${fnClass(fnOf(key, c))}`, title: 'Posłuchaj i zobacz na klawiaturze', ...chordAttrs(c, key, { own: true }), onclick: () => { ui.open = open ? null : i; if (!open) { show(); } changed(open ? null : s); } },
           el('b', { class: 'pe-num' }, c.number), el('span', { class: 'pe-name' }, c.name), fnTag(c), tonesView(c), s.vrel ? el('em', { class: 'pe-fn', title: 'Twój układ z klawiatury' }, 'twój układ') : null),
         lenSel(),
         el('button', { class: `btn tiny ${open ? 'primary' : ''}`, onclick: () => { ui.open = open ? null : i; changed(); } }, 'Zmień'),

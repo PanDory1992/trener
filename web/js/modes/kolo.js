@@ -11,6 +11,7 @@ import {
 } from '../theory.js';
 import { ScaleDetector, runShape } from '../scaledetect.js';
 import { el, fill, add, svg, toast } from '../ui.js';
+import { chordAttrs } from '../chordui.js';
 import { Guide, WAYS } from './guide.js';
 import { loopButton } from '../loopui.js';
 import { playEvents } from './common.js';
@@ -601,7 +602,7 @@ export function mount(stage, ctx) {
           [[false, 'Trójdźwięki'], [true, 'Z septymą']].map(([v, t]) => el('button', { class: st.sevenths === v ? 'on' : '', role: 'radio', 'aria-checked': String(st.sevenths === v), onclick: () => { st.sevenths = v; store.save(); renderCard(); } }, t, dots(`${kid()}|akordy|rodzina|${v ? 7 : 3}`))))),
       el('div', { class: 'fam-grid' }, fam.map((c, k) => el('button', {
         class: `fam-card q-${c.quality} fn ${fnClass(fnOf(key, c))} ${selChord === k ? 'on' : ''}`,
-        title: `${c.name}: ${FN[fnOf(key, c)].name}`,
+        title: `${c.name}: ${FN[fnOf(key, c)].name}`, ...chordAttrs(c, key, { own: true }),
         onclick: () => { selChord = k; invMode = false; renderCard(); const v = voicing(c, { center: 62, lo: 55, hi: 72 }); showChord(c, v); },
       },
       el('span', { class: 'fc-num' }, c.number, el('span', { class: 'fn-tag', 'aria-hidden': 'true' }, FN[fnOf(key, c)].short)), el('span', { class: 'fc-name' }, c.name),
@@ -669,7 +670,7 @@ export function mount(stage, ctx) {
     fill(card,
       el('div', { class: 'kcard-head' },
         el('h2', {}, `Akompaniament: ${pat.name}`),
-        el('p', { class: 'muted' }, `Do progresji ${prog.name} (${chords.map((c) => c.name).join(' ')}). Więcej o niej: zakładka Progresje.`)),
+        el('p', { class: 'muted' }, `Do progresji ${prog.name} (`, chords.map((c, j) => [j ? ' ' : '', el('span', chordAttrs(c, key), c.name)]).flat(), '). Więcej o niej: zakładka Progresje.')),
       el('div', { class: 'chips-row' }, PATTERNS.map((p) => el('button', { class: `pick ${p.id === pat.id ? 'on' : ''}`, onclick: () => { st.pattern = p.id; store.save(); renderCard(); } },
         p.name, el('span', { class: 'lvl-dots', 'aria-label': `trudność ${p.level} z 3` }, '•'.repeat(p.level)), dots(`${kid()}|akomp|${p.id}|${prog.id}`)))),
       el('div', { class: 'chips-row' },

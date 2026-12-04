@@ -6,6 +6,7 @@
 // The engine (Miki's Spartito, web/js/spartito/engine.js) is kept off git; without it this mode says so.
 import * as store from '../store.js';
 import { el, fill, add, status } from '../ui.js';
+import { nameAttrs } from '../chordui.js';
 import { getKey, setKey, onKeyChange } from '../key.js';
 import { keyName, stepKey, wheelIndex, spellName } from '../theory.js';
 import { identify } from '../chords.js';
@@ -143,7 +144,7 @@ function liveTab(body, E, rec, ctx) {
     const L = layout(E, notes, { key, width: 220, sp: SP * 1.1, finalBar: false });
     const r = pitches.length ? identify(pitches, getKey()) : null;
     fill(chordBox,
-      el('div', { class: 'nuty-chord-name' }, el('span', { class: 'muted' }, 'Trzymasz'), el('b', {}, r ? r.name : '–'), r && r.number ? el('span', { class: 'nuty-num' }, r.number) : null),
+      el('div', { class: 'nuty-chord-name' }, el('span', { class: 'muted' }, 'Trzymasz'), el('b', r ? nameAttrs(r.name) : {}, r ? r.name : '–'), r && r.number ? el('span', { class: 'nuty-num' }, r.number) : null),
       scoreBox(L, { hideMeter: true, cls: 'chord', zoom: 1.25, label: r ? `Trzymasz: ${r.name}` : 'Nic nie trzymasz', extra: rec.names ? headNames(E, L, notes, key) : '' }),
       el('p', { class: 'muted nuty-detail' }, r ? r.detail : 'Przytrzymaj akord albo dźwięk.'));
     // your last notes

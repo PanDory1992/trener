@@ -20,6 +20,9 @@ import { BANK } from '../progbank.js';
 
 /** Where the news is: menu ids that get a "nowe" mark until opened. */
 export const NEW_IN = ['cwicz', 'start', 'umiem', 'mapa', 'progresje', 'jam', 'echo', 'settings', 'home', 'help'];
+/** 1.30: a place with news again gets its "nowe" back once (the seen mark is per release). */
+export const NEW_TAG = { progresje: '1.30', jam: '1.30', mapa: '1.30' };
+export const newKey = (id) => (NEW_TAG[id] ? `${id}@${NEW_TAG[id]}` : id);
 
 /** What changed on 4.12 (versions 1.23–1.27), by place. [where (menu id), what, preset?] */
 export const NEWS = [
@@ -38,6 +41,9 @@ export const NEWS = [
   ['home', 'Plan dnia to teraz Dziennik: co grałeś i jak idzie. Gotowa sesja ćwiczeń jest zwinięta, otwierasz ją, gdy chcesz plan.'],
   ['help', 'Jak to działa: tematy w tych samych grupach co menu (Na start, Graj, Zrozum, Ćwicz i słuchaj, Inne).'],
   ['piosenki', 'Piosenki bez ustawiania głosu; −½ / +½ dalej przenosi tonację. Strefy rąk w Graj ze mną.'],
+  ['progresje', 'Każdy akord w całym Trenerze: kliknięcie = słyszysz i widzisz go na klawiaturze, pół sekundy myszką = jego karta jak na Kole.'],
+  ['progresje', 'Biblioteka nigdy nie jest pusta: przy każdej rodzinie liczba progresji, a Pop i Ballada mają też progresje molowe (6 nowych). Twoja progresja z edytora Jamu jest tu w „Twoje”.'],
+  ['jam', 'Jam i Progresje to jeden zespół: te same rodziny na liście akordów, te same role, perkusista, klawisze i humanizacja (zmiana w jednym miejscu działa w obu). Twoje progresje z Progresji są na liście w Jamie.'],
   ['cwicz', 'Ćwiczenia: jedna pozycja w menu z kafelkami (Palce, Echo, Echo dynamiki, Siłownia, Nuty docelowe, Aksak, Improwizacja, Fiszki). Menu ma 14 pozycji zamiast 22.'],
   ['start', 'Wszystkie powtórki w jednym miejscu: Wróć do muzyki → Zagraj powtórki. Najwyżej 5 dziennie, najdawniejsze pierwsze. Kostki już nie ma.'],
   ['start', 'Strony do czytania (start, Co gdzie jest, pomoc, ustawienia, Dziennik) mają więcej miejsca: klawiatura na dole jest niższa.'],
@@ -108,7 +114,7 @@ export function mount(stage, ctx) {
       el('section', { class: 'mp-sec' }, el('h2', {}, 'Cały Trener'),
         sections(c).map(([g, items]) => el('div', { class: 'mp-group' }, el('h3', {}, g),
           items.map(([id, name, what]) => el('div', { class: 'mp-row' },
-            el('button', { class: `mp-go ${NEW_IN.includes(id) && !seen[id] ? 'is-new' : ''}`, onclick: () => go(id) }, name),
+            el('button', { class: `mp-go ${NEW_IN.includes(id) && !seen[newKey(id)] ? 'is-new' : ''}`, onclick: () => go(id) }, name),
             el('span', {}, what))))))));
   return { destroy() {} };
 }

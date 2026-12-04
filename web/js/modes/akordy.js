@@ -6,6 +6,7 @@ import { bottomWord, closestInversions, INV_NAMES, invPlan, invStage, invSymbol 
 import { roundResult, stepLevel } from '../drill.js';
 import * as store from '../store.js';
 import { el, status, fill, add } from '../ui.js';
+import { nameAttrs } from '../chordui.js';
 import { addLine, createDrill, drillDock, seriesCard, verdict } from '../drillui.js';
 import { Looper, playEvents, seed } from './common.js';
 
@@ -153,7 +154,7 @@ export function mount(stage, ctx) {
     const strip = [];
     chords.forEach((x, k) => {
       if (k > 0 && x.pass === 2 && chords[k - 1].pass === 1) strip.push(el('span', { class: 'cs-sep' }, plan.second === 'sevenths' ? 'drugi raz z septymami' : plan.second === 'closer' ? 'drugi raz w przewrotach' : 'drugi raz'));
-      strip.push(el('span', { class: `cs ${k < i ? 'done' : ''} ${k === i ? 'now' : ''}` }, x.symbol));
+      strip.push(el('span', { class: `cs ${k < i ? 'done' : ''} ${k === i ? 'now' : ''}`, ...nameAttrs(x.symbol), title: k === i ? 'Kliknięcie to podpowiedź: najwyżej 40 punktów' : null, onclick: k === i ? () => { hintUsed = true; } : null }, x.symbol));
     });
     fill(board, 
       plan.inv ? el('div', { class: 'prog-name' }, el('b', {}, 'Przewroty'), ` · ${plan.stage.name} · ${plan.title} · poziom ${plan.level.toFixed(1).replace('.', ',')}`) : null,
@@ -165,7 +166,7 @@ export function mount(stage, ctx) {
         : plan.inv ? null : el('div', { class: 'prog-name' }, `${PROGRESSIONS[plan.prog].name}, ${style.name.toLowerCase()}`),
       p ? el('p', { class: 'prog-about' }, el('span', { class: 'prog-rn' }, p.rn), ` ${p.about}`) : null,
       el('div', { class: 'chord-now' },
-        el('div', { class: 'chord-symbol' }, c.symbol),
+        el('div', { class: 'chord-symbol', ...nameAttrs(c.symbol), title: 'Kliknięcie to podpowiedź: najwyżej 40 punktów', onclick: () => { hintUsed = true; } }, c.symbol),
         el('div', { class: 'chord-what' }, `${CHORDS[c.type].name}: ${chordNames(c.rootPc, c.type, flat).join(' ')}`)),
       bassLine,
       el('div', { class: 'chord-strip' }, strip),

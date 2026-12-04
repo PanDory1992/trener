@@ -8,6 +8,7 @@ import * as store from '../store.js';
 import { topicTags } from '../learner.js';
 import { keyByTonic, spellPc, spellName as letterName, nameInKey, QUALITY } from '../theory.js';
 import { el, fill, add, svg, toast } from '../ui.js';
+import { nameAttrs } from '../chordui.js';
 import { fnColor, fnClass } from '../colors.js';
 import { playEvents } from './common.js';
 import { loopButton } from '../loopui.js';
@@ -256,7 +257,7 @@ export function mount(stage, ctx) {
       }));
     const chain = el('div', { class: 'th-chain', 'aria-label': 'Pięć septym' }, T.SEVENTH_CHAIN.map((x, i) => [
       i ? el('span', { class: 'th-arrow' }, x.step) : null,
-      el('button', { class: `btn tiny ${c.quality === x.q ? 'on' : ''}`, onclick: () => { l.spec = { ...x.spec, top: '-' }; l.inv = 0; save(); render(); playLab(); } }, T.buildChord(st.root, x.spec).name),
+      el('button', { class: `btn tiny ${c.quality === x.q ? 'on' : ''}`, ...nameAttrs(T.buildChord(st.root, x.spec).name, { own: true }), onclick: () => { l.spec = { ...x.spec, top: '-' }; l.inv = 0; save(); render(); playLab(); } }, T.buildChord(st.root, x.spec).name),
     ]).flat());
     const invs = el('div', { class: 'seg-ctl small', role: 'radiogroup', 'aria-label': 'Przewrót' }, T.INV_NAMES.slice(0, c.parts.length).map((nm, i) => el('button', { class: v.inv === i ? 'on' : '', onclick: () => { l.inv = i; save(); render(); playLab(); } }, nm)));
     const bottom = v.order[0];
@@ -304,7 +305,7 @@ export function mount(stage, ctx) {
           el('div', { class: 'seg-ctl small' }, [[false, 'trójdźwięki'], [true, 'septymy']].map(([v, n]) => el('button', { class: l.sev === v ? 'on' : '', onclick: () => { l.sev = v; save(); render(); } }, n)))),
         el('p', { class: 'th-big' }, el('b', {}, l.mode === 'minor' ? `${spellName(k).toLowerCase()}-moll` : `${spellName(k)}-dur`), ` · ${sig}`, l.mode === 'major' ? ` · równoległa: ${T.rootName(T.relativeMinorPc(st.root)).toLowerCase()}-moll` : ` · równoległa: ${T.rootName(st.root + 3)}-dur`),
         el('div', { class: 'pr-strip big th-fam' }, fam.map((f, i) => el('button', {
-          class: `pr-chip ${fnClass(f.fn)} ${l.sel === i ? 'sel' : ''}`, style: { '--fn': fnColor(f.fn) }, 'data-deg': String(i + 1),
+          class: `pr-chip ${fnClass(f.fn)} ${l.sel === i ? 'sel' : ''}`, style: { '--fn': fnColor(f.fn) }, 'data-deg': String(i + 1), ...nameAttrs(f.name, { num: f.number, fn: f.fn, plays: famNotes(f.chord) }),
           onclick: () => { l.sel = i; save(); render(); once(T.chordEvents(famNotes(f.chord), { len: 1.4, vel: 68 }), 1.6); },
         }, el('b', {}, f.number), el('span', {}, f.name), el('span', { class: 'pr-len' }, f.roman)))),
         el('div', { class: 'fn-legend' }, [['T', 'dom'], ['S', 'wyjście'], ['D', 'napięcie']].map(([f, w]) => el('span', { class: fnClass(f) }, el('i'), w)))),
@@ -343,7 +344,7 @@ export function mount(stage, ctx) {
         const gm = T.guideMoves(chords[i - 1], x).filter((m) => m.step !== 0);
         kids.push(el('span', { class: 'th-move', title: T.rootMotion(chords[i - 1], x) }, el('i', {}, '→'), el('small', {}, gm.map((m) => `${m.a}→${m.b}`).join(' '))));
       }
-      kids.push(el('button', { class: `pr-chip ${fnClass(x.fn)} ${nowChord === i ? 'now' : ''}`, style: { '--fn': fnColor(x.fn), '--w': String(Math.min(2, x.beats / 4)) }, 'data-ci': String(i),
+      kids.push(el('button', { class: `pr-chip ${fnClass(x.fn)} ${nowChord === i ? 'now' : ''}`, style: { '--fn': fnColor(x.fn), '--w': String(Math.min(2, x.beats / 4)) }, 'data-ci': String(i), ...nameAttrs(x.name, { num: x.number, fn: x.fn, plays: (topic().lab === 'uklad' ? voiced() : T.voiceProg(chordsNow(), 'blisko'))[i].notes }),
         onclick: () => once(T.chordEvents((topic().lab === 'uklad' ? voiced() : T.voiceProg(chordsNow(), 'blisko'))[i].notes, { len: 1.3 }), 1.4) },
       el('b', {}, x.number), el('span', {}, x.name), el('span', { class: 'pr-len' }, x.beats >= 4 ? `${x.beats / 4} ${plural(x.beats / 4, 'takt', 'takty', 'taktów')}` : `${x.beats} ud.`)));
     });
@@ -355,7 +356,7 @@ export function mount(stage, ctx) {
     for (let b = 0; b < bars; b++) {
       const inBar = chords.map((c, i) => ({ c, i })).filter(({ c }) => c.start < (b + 1) * 4 && c.start + c.beats > b * 4);
       cells.push(el('div', { class: 'th-bar', 'data-bar': String(b + 1) }, el('span', { class: 'th-bar-n' }, String(b + 1)),
-        inBar.map(({ c, i }) => el('span', { class: `th-bar-c ${fnClass(c.fn)} ${nowChord === i ? 'now' : ''}`, style: { '--fn': fnColor(c.fn) }, 'data-ci': String(i) }, el('b', {}, c.number), ` ${c.name}`))));
+        inBar.map(({ c, i }) => el('span', { class: `th-bar-c ${fnClass(c.fn)} ${nowChord === i ? 'now' : ''}`, style: { '--fn': fnColor(c.fn) }, 'data-ci': String(i), ...nameAttrs(c.name, { num: c.number, fn: c.fn }) }, el('b', {}, c.number), ` ${c.name}`))));
     }
     return el('div', { class: 'th-form' }, cells);
   }
@@ -436,7 +437,7 @@ export function mount(stage, ctx) {
       el('div', { class: 'th-row' },
         el('div', { class: 'seg-ctl small', role: 'radiogroup', 'aria-label': 'Akord' }, T.OVER.map(([q]) => el('button', { class: l.q === q ? 'on' : '', onclick: () => { l.q = q; if (!T.scalesFor(q).includes(l.scale)) l.scale = T.scalesFor(q)[0]; tally = { akord: 0, barwa: 0, blues: 0, unikany: 0, obcy: 0 }; save(); render(); playLab(); } }, rName() + QUALITY[q].sym)))),
       el('div', { class: 'th-scales chips-row' }, T.T_SCALES.map((s) => el('button', { class: `btn tiny ${l.scale === s.id ? 'on' : ''} ${fit.includes(s.id) ? 'fits' : ''}`, 'data-scale': s.id, title: s.how, onclick: () => { l.scale = s.id; save(); render(); playLab(); } }, s.name))),
-      el('p', { class: 'th-big' }, el('b', {}, `${sc.name} od ${rName()} nad ${chordName}: `), sc.how, fit.includes(sc.id) ? '' : el('span', { class: 'muted' }, ' (nad tym akordem pasuje słabiej)')),
+      el('p', { class: 'th-big' }, el('b', {}, `${sc.name} od ${rName()} nad `, el('span', nameAttrs(chordName), chordName), ': '), sc.how, fit.includes(sc.id) ? '' : el('span', { class: 'muted' }, ' (nad tym akordem pasuje słabiej)')),
       el('div', { class: 'th-over' }, over.map((n) => el('span', { class: `th-ov k-${n.kind}`, style: { '--k': T.TENSION[n.kind].css }, title: T.TENSION[n.kind].say }, el('b', {}, n.name), el('span', {}, n.deg)))),
       el('div', { class: 'th-legend' }, Object.entries(T.TENSION).map(([k, v]) => el('span', { class: 'th-lg', style: { '--k': v.css } }, el('i'), el('b', {}, v.name), `: ${v.say}`, tally[k] ? el('em', {}, ` · ${tally[k]}`) : null))),
       el('p', { class: 'th-say', 'data-last': '1' }, lastOver ? `Ostatni dźwięk: ${lastOver.name} = ${T.TENSION[lastOver.kind].name}.` : 'Graj prawą ręką nad akordem, który gra Trener (Posłuchaj + Pętla). Każdy dźwięk zaświeci swoim kolorem.'));
@@ -543,7 +544,7 @@ export function mount(stage, ctx) {
       const notes = line.filter((n) => n.beat >= b * 4 && n.beat < (b + 1) * 4);
       const rh = hits.filter((h) => h.beat >= b * 4 && h.beat < (b + 1) * 4);
       cells.push(el('div', { class: 'th-abar' },
-        el('div', { class: 'th-abar-c' }, inBar.map(({ c, i }) => el('span', { class: `${fnClass(c.fn)} ${nowChord === i ? 'now' : ''}`, style: { '--fn': fnColor(c.fn) }, 'data-ci': String(i) }, c.name))),
+        el('div', { class: 'th-abar-c' }, inBar.map(({ c, i }) => el('span', { class: `${fnClass(c.fn)} ${nowChord === i ? 'now' : ''}`, style: { '--fn': fnColor(c.fn) }, 'data-ci': String(i), ...nameAttrs(c.name, { fn: c.fn }) }, c.name))),
         el('div', { class: 'th-abar-rh' }, rh.map((h) => el('i', { style: { left: `${((h.beat - b * 4) / 4) * 100}%` }, title: `prawa: ${h.notes.map((n) => noteNameIn(ch[h.ci].chord, n)).join(' ')}` }))),
         el('div', { class: 'th-abar-b' }, notes.map((n) => el('span', { class: `r-${n.role === '→' ? 'ap' : n.role}`, style: { left: `${((n.beat - b * 4) / 4) * 100}%`, width: `${(n.len / 4) * 100}%` }, title: n.role === '→' ? 'dojście półtonem' : `${n.role} akordu` }, `${nn(n.midi)}${n.role === '→' ? '→' : ''}`)))));
     }

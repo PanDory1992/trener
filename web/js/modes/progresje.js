@@ -10,9 +10,11 @@ import { progTags, wayTags } from '../learner.js';
 import { RHYTHMS, RHYTHM, RHYTHM_TAGS, applyRhythm } from '../patterns.js';
 import { ALL_KEYS, keyName, keyByTonic, wheelIndex, makeKey, LETTERS, scaleNotes, SCALES, bassNote } from '../theory.js';
 import { stepChords, normStep, identify, stepChord } from '../chords.js';
+import { chordAttrs } from '../chordui.js';
 import { el, fill, add, toast } from '../ui.js';
 import { fnOf, fnClass, fnColor } from '../colors.js';
-import { jamCycle, countIn, GROOVE, GROOVE_GROUPS } from '../grooves.js';
+import { jamCycle, countIn, GROOVE, GROOVE_GROUPS, ROLES } from '../grooves.js';
+import { DRUMMERS } from '../drummer.js';
 import { chunkEvents } from '../bandplay.js';
 import { playEvents } from './common.js';
 import { Guide, WAYS } from './guide.js';
@@ -37,7 +39,9 @@ const CHALLENGES = [['', 'brak'], ['ct', 'Tylko dźwięki akordu'], ['third', 'T
 export const id = 'progresje';
 const TABS = [['biblioteka', 'Biblioteka'], ['warsztat', 'Warsztat'], ['ruchy', 'Ruchy'], ['przepisy', 'Przepisy'], ['trening', 'Trening'], ['album', 'Album']];
 const LENSES = [['szkielet', 'Szkielet'], ['bas', 'Bas'], ['siatka', 'Siatka'], ['graj', 'Jak zagrać']];
-const ROLE_LIST = [['sluchaj', 'Posłuchaj: gram wszystko'], ['akordy', 'Ty: akordy (gram bas i perkusję)'], ['wszystko', 'Ty: bas i akordy (gram rytm)'], ['solo', 'Ty: solo (melodia albo improwizacja)']];
+// 1.30: the same roles, names and order as in Jam
+const ROLE_LIST = Object.entries(ROLES).map(([v, r]) => [v, r.name, r.help]);
+const ARP_LIST = [['styl', 'Jak w stylu'], ['akord', 'Akordy'], ['gora', 'W górę'], ['dol', 'W dół'], ['gora2', 'Co drugi w górę'], ['dol2', 'Co drugi w dół']];
 const COLORS = [['triads', 'Jak napisane'], ['sevenths', 'Septymy'], ['ninths', 'Nony'], ['auto', 'Jak w stylu']];
 const ROLE_TONE = { 1: 'var(--role-1)', 3: 'var(--role-3)', 5: 'var(--role-5)', 7: 'var(--role-7)', 6: 'var(--role-7)', 9: 'var(--role-t)', 2: 'var(--role-t)', 4: 'var(--role-t)', 11: 'var(--role-t)', 13: 'var(--role-t)' };
 const mod12 = (x) => ((x % 12) + 12) % 12;
@@ -165,7 +169,8 @@ export function mount(stage, ctx) {
     if (!band.running || token !== band.token || !alive) return;
     const list = band.source();
     const key0 = k();
-    const cyc = jamCycle({ key: key0, prog: { steps: list }, groove: band.groove || grooveId(), tempo: band.tempo || tempo(), band: true, keysOwn: true, role, drummer: 2,
+    const J = store.mode('jam');   // 1.30: the same band as in Jam
+    const cyc = jamCycle({ key: key0, prog: { steps: list }, groove: band.groove || grooveId(), tempo: band.tempo || tempo(), band: true, keysOwn: true, role, drummer: [1, 2, 3, 4].includes(J.drummer) ? J.drummer : 3, arp: { mode: 'styl', step: 0.5, voices: 4, ...(J.arp || {}) }, human: { t: 0, v: 0, ...(J.human || {}) },
       color: st.color, prevVoicing, fill: (lap + 1) % 4 === 0, crash: lap > 0 && lap % 4 === 0, barOffset: band.bars });
     try {
       for (const part of chunkEvents(cyc.events)) await playEvents(part.events, { at: at + part.offset });
@@ -296,7 +301,7 @@ export function mount(stage, ctx) {
       const chip = el('button', {
         class: `pr-chip ${fnClass(fn)} ${i === selected ? 'sel' : ''} ${j === now ? 'now' : ''} ${hold && hold === x.chord.name ? 'held' : ''}`,
         style: { '--w': String(Math.min(3, Math.max(0.6, x.bars || 1))) },
-        title: `${x.chord.name}: ${x.chord.tones.map((t) => t.name).join(' ')}`,
+        title: `${x.chord.name}: ${x.chord.tones.map((t) => t.name).join(' ')}`, ...chordAttrs(x.chord, x.key || k0, { plays: [x.bass, ...(x.voicing || [])] }),
         onclick: () => { playChords([x], 1.1); if (onPick) onPick(i, j); },
       }, el('b', {}, x.chord.number), el('span', {}, x.chord.name), (x.bars || 1) !== 1 ? el('small', { class: 'pr-len' }, `${x.bars} t.`) : null);
       kids.push(chip);
@@ -384,7 +389,7 @@ export function mount(stage, ctx) {
       el('select', { class: 'pr-key', onchange: (e) => { const k = list[Number(e.target.value)]; key = k; setKey(k); stopAll(); if (onPick) onPick(k); else render(); } },
         list.map((k, i) => el('option', { value: String(i), selected: keyName(k) === keyName(key) }, keyName(k, true)))));
   }
-  const numbersOf = (list, k0 = key) => stepChords(k0, list, { color: 'triads' }).filter((x) => !x.rest).map((x) => el('b', { class: fnClass(fnOf(x.key, x.chord)) }, x.chord.number));
+  const numbersOf = (list, k0 = key) => stepChords(k0, list, { color: 'triads' }).filter((x) => !x.rest).map((x) => el('b', { class: fnClass(fnOf(x.key, x.chord)), ...chordAttrs(x.chord, x.key) }, x.chord.number));
 
   // ==================================================================================================================
   // Biblioteka
@@ -393,9 +398,24 @@ export function mount(stage, ctx) {
     const L = st.lib;
     const list = filterCatalog({ fam: L.fam, mode: L.mode, maxTier: L.tier || 8, text: L.text || '' });
     const mineList = st.mine.slice(0, 12);
+    // 1.30: every chip says how many it holds with the other filters; a selection never ends on an empty page
+    const countFor = (fam) => filterCatalog({ fam, mode: L.mode, maxTier: L.tier || 8, text: L.text || '' }).length;
     const famBar = el('div', { class: 'chips-row pr-fams' },
-      el('button', { class: `pick ${!L.fam ? 'on' : ''}`, onclick: () => { L.fam = null; store.save(); renderLibrary(); } }, 'Wszystkie'),
-      FAMILIES.map((f) => el('button', { class: `pick ${L.fam === f ? 'on' : ''}`, title: FAMILY_INFO[f].about, onclick: () => { L.fam = f; store.save(); renderLibrary(); } }, FAMILY_INFO[f].name)));
+      el('button', { class: `pick ${!L.fam ? 'on' : ''}`, onclick: () => { L.fam = null; store.save(); renderLibrary(); } }, 'Wszystkie', el('span', { class: 'n' }, String(countFor(null)))),
+      FAMILIES.map((f) => { const n = countFor(f); return el('button', { class: `pick ${L.fam === f ? 'on' : ''} ${n ? '' : 'zero'}`, title: n ? FAMILY_INFO[f].about : `${FAMILY_INFO[f].about} Z tymi ustawieniami nic tu nie ma.`, onclick: () => { L.fam = f; store.save(); renderLibrary(); } }, FAMILY_INFO[f].name, el('span', { class: 'n' }, String(n))); }));
+    const emptyHelp = () => {
+      // only ways out that really show something, with how many
+      const n = (o) => filterCatalog({ fam: L.fam, mode: L.mode, maxTier: L.tier || 8, text: L.text || '', ...o }).length;
+      const tries = [
+        (L.tier || 8) < 8 ? ['Wszystkie poziomy', n({ maxTier: 8 }), () => { L.tier = 8; }] : null,
+        L.mode ? ['Dur i moll', n({ mode: null }), () => { L.mode = null; }] : null,
+        L.text ? ['Bez szukania', n({ text: '' }), () => { L.text = ''; }] : null,
+        L.fam ? ['Wszystkie rodziny', n({ fam: null }), () => { L.fam = null; }] : null,
+        ['Wszystko', CATALOG.length, () => { L.fam = null; L.mode = null; L.tier = 8; L.text = ''; }],
+      ].filter((x) => x && x[1] > 0).map(([t, c, f]) => [`${t} (${c})`, f]);
+      return el('div', { class: 'panel pr-empty' }, el('p', {}, 'Z tymi ustawieniami nie ma żadnej progresji.'),
+        el('div', { class: 'chips-row' }, tries.map(([t, f]) => el('button', { class: 'btn small', onclick: () => { f(); store.save(); renderLibrary(); } }, t))));
+    };
     const search = el('input', { type: 'search', class: 'pr-search', placeholder: 'Szukaj: nazwa, nastrój, piosenka', value: L.text || '', oninput: (e) => { L.text = e.target.value; store.save(); clearTimeout(search.t); search.t = setTimeout(() => { renderLibrary(); const s = body.querySelector('.pr-search'); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }, 250); } });
     const filters = el('div', { class: 'chips-row' },
       el('div', { class: 'seg-ctl small', role: 'radiogroup', 'aria-label': 'Dur albo moll' }, [[null, 'Dur i moll'], ['major', 'Dur'], ['minor', 'Moll']].map(([v, t]) => el('button', { class: L.mode === v ? 'on' : '', onclick: () => { L.mode = v; store.save(); renderLibrary(); } }, t))),
@@ -418,14 +438,20 @@ export function mount(stage, ctx) {
           el('button', { class: 'btn tiny', onclick: () => bandStart({ laps: 1, role: 'sluchaj', source: () => withBars(p.steps), k: () => k0, groove: p.groove, bpm: p.tempo }) }, '▶ Posłuchaj'),
           el('button', { class: 'btn tiny primary', onclick: () => open(p.id) }, 'Otwórz')));
     };
+    // 1.30: your progression from Jam's editor is yours here too (the same steps, the same key mode)
+    const J = store.mode('jam');
+    const jamMine = ['major', 'minor'].filter((md) => (J.custom && J.custom[md] || []).some((x) => x && (x.k === 'chord' || Array.isArray(x))) && (!L.mode || L.mode === md))
+      .map((md) => ({ id: `own-jam-${md}`, name: `${(J.customName && J.customName[md]) || 'Własna'} (z Jamu)`, mode: md, steps: withBars(J.custom[md].map(normStep).filter(Boolean)), fromJam: true }));
+    const mineAll = [...jamMine, ...mineList.filter((m) => !L.mode || m.mode === L.mode)];
+    const openJamMine = (m) => { const i = st.mine.findIndex((x) => x.id === m.id); const entry = { id: m.id, name: m.name, mode: m.mode, steps: m.steps, at: Date.now(), from: 'jam' }; if (i >= 0) st.mine[i] = entry; else st.mine.unshift(entry); store.save(); open(m.id, { mine: true }); };
     fill(body,
       famBar, famAbout, filters,
-      mineList.length && !L.fam && !L.text ? el('div', { class: 'pr-section' }, el('h3', {}, 'Twoje'), el('div', { class: 'pr-grid' }, mineList.map((m) => el('div', { class: 'pr-card mine' },
-        el('div', { class: 'pr-card-top' }, el('b', {}, m.name), el('button', { class: 'btn tiny ghost', title: 'Usuń z twoich', onclick: () => { st.mine = st.mine.filter((x) => x.id !== m.id); if (st.cur.id === m.id) st.cur = { id: 'hymn', work: null }; store.save(); renderLibrary(); } }, '×')),
+      mineAll.length && !L.fam && !L.text ? el('div', { class: 'pr-section' }, el('h3', {}, 'Twoje'), el('div', { class: 'pr-grid' }, mineAll.map((m) => el('div', { class: 'pr-card mine' },
+        el('div', { class: 'pr-card-top' }, el('b', {}, m.name), m.fromJam ? el('span', { class: 'pr-tier' }, 'edytor Jamu') : el('button', { class: 'btn tiny ghost', title: 'Usuń z twoich', onclick: () => { st.mine = st.mine.filter((x) => x.id !== m.id); if (st.cur.id === m.id) st.cur = { id: 'hymn', work: null }; store.save(); renderLibrary(); } }, '×')),
         el('div', { class: 'num-chips' }, numbersOf(m.steps, keyFor({ mode: m.mode }, key))),
-        el('div', { class: 'pr-card-foot' }, el('button', { class: 'btn tiny primary', onclick: () => open(m.id, { mine: true }) }, 'Otwórz')))))) : null,
+        el('div', { class: 'pr-card-foot' }, el('button', { class: 'btn tiny primary', onclick: () => (m.fromJam ? openJamMine(m) : open(m.id, { mine: true })) }, 'Otwórz')))))) : null,
       el('p', { class: 'muted' }, `${list.length} ${plural(list.length, 'progresja', 'progresje', 'progresji')}. Numery w kolorach funkcji: niebieskie dom, żółte wyjście, różowe napięcie, szare spoza tonacji.`),
-      el('div', { class: 'pr-grid' }, list.map(card)));
+      list.length ? el('div', { class: 'pr-grid' }, list.map(card)) : emptyHelp());
   }
 
   // ==================================================================================================================
@@ -466,14 +492,32 @@ export function mount(stage, ctx) {
     return el('p', { class: 'pr-pedal' }, pn ? ['Pedał w tej progresji: ', el('b', { class: 'good' }, `${ped.good} dobrze`), ', ', el('b', { class: 'bad' }, `${ped.blur} rozmyte`), ', ', el('b', {}, `${ped.early} za wcześnie`), ` (${Math.round((ped.good / pn) * 100)}% trafień).`]
       : 'Graj z zespołem z pedałem. Puść go zaraz po nowym akordzie i od razu wciśnij znowu. Policzę każdą zmianę.');
   }
+  /** 1.30: the band is one band: drummer, keys and humanization are the same settings as in Jam (changed here = changed there). */
+  function bandShared() {
+    const J = store.mode('jam');
+    J.drummer = [1, 2, 3, 4].includes(J.drummer) ? J.drummer : 3;
+    J.arp = { mode: 'styl', step: 0.5, voices: 4, ...(J.arp || {}) };
+    J.human = { t: 0, v: 0, ...(J.human || {}) };
+    const set = (f) => { f(); store.save(); renderWorkshop(); if (band.running) bandStart({}); };
+    const seg = (label, items, cur, on) => el('div', { class: 'field' }, el('span', {}, label),
+      el('div', { class: 'seg-ctl small', role: 'radiogroup', 'aria-label': label }, items.map(([v, t, h]) => el('button', { class: cur === v ? 'on' : '', role: 'radio', 'aria-checked': String(cur === v), title: h || null, onclick: () => set(() => on(v)) }, t))));
+    const range = (label, val, on) => el('label', { class: 'field' }, el('span', {}, `${label} ${val}%`),
+      el('input', { type: 'range', min: '0', max: '100', step: '5', value: String(val), onchange: (e) => set(() => on(Number(e.target.value))) }));
+    return el('details', { class: 'why pr-band-more', open: st.bandMoreOpen === true, ontoggle: (e) => { st.bandMoreOpen = e.target.open; store.save(); } },
+      el('summary', {}, `Zespół: perkusista ${J.drummer}, klawisze ${ARP_LIST.find(([v]) => v === J.arp.mode)[1].toLowerCase()} (te same ustawienia co w Jamie)`),
+      el('div', { class: 'jc-row' }, seg('Perkusista', DRUMMERS.map(([v, t, d]) => [v, `${v}. ${t}`, d]), J.drummer, (v) => { J.drummer = v; })),
+      el('div', { class: 'jc-row keys-row' }, seg('Klawisze zespołu', ARP_LIST, J.arp.mode, (v) => { J.arp.mode = v; }),
+        range('Humanizacja: czas', J.human.t, (v) => { J.human.t = v; }), range('Humanizacja: siła', J.human.v, (v) => { J.human.v = v; })));
+  }
   function bandPanel() {
     return el('div', { class: 'panel pr-band' },
       el('div', { class: 'chips-row' },
-        el('label', { class: 'field inline' }, el('span', {}, 'Kto gra'), el('select', { class: 'pr-role', onchange: (e) => { st.role = e.target.value; store.save(); if (band.running) bandStart({}); } }, ROLE_LIST.map(([v, t]) => el('option', { value: v, selected: st.role === v }, t)))),
+        el('label', { class: 'field inline' }, el('span', {}, 'Twoja rola'), el('select', { class: 'pr-role', title: (ROLES[st.role] || {}).help || null, onchange: (e) => { st.role = e.target.value; store.save(); if (band.running) bandStart({}); } }, ROLE_LIST.map(([v, t, h]) => el('option', { value: v, selected: st.role === v, title: h }, t)))),
         el('label', { class: 'field inline' }, el('span', {}, 'Barwa'), el('select', { class: 'pr-color', onchange: (e) => { st.color = e.target.value; store.save(); render(); } }, COLORS.map(([v, t]) => el('option', { value: v, selected: st.color === v }, t)))),
         el('label', { class: 'field inline', title: 'Liczę, czy zmieniasz pedał zaraz po każdej zmianie akordu. Osobno dla tej progresji.' },
           el('input', { type: 'checkbox', checked: !!st.pedalOn, onchange: (e) => { st.pedalOn = e.target.checked; store.save(); renderWorkshop(); } }), el('span', {}, 'Pedał na zmianę'))),
       st.pedalOn ? pedalLine() : null,
+      bandShared(),
       el('p', { class: 'muted pr-band-say' }, band.running ? 'Zmiany w progresji słychać od następnego okrążenia.' : 'Start na pasku na dole (albo C56). Możesz zmieniać akordy w trakcie: zespół zagra nową wersję od następnego okrążenia.'));
   }
 
@@ -497,7 +541,7 @@ export function mount(stage, ctx) {
           el('button', { class: 'btn small', onclick: () => setWork(shown, 'Wziąłem wersję bez ubrań.') }, 'Weź tę wersję'))) : null,
       el('ol', { class: 'pr-why-list' }, info.map((x) => {
         const c = stepChord(key, list[x.i], { color: 'triads' });
-        return el('li', { class: fnClass(x.fn) }, el('b', {}, c.number), ` ${c.name}: `, x.why, el('small', { class: 'pr-lay' }, ` (warstwa ${x.layer})`));
+        return el('li', { class: fnClass(x.fn) }, el('b', chordAttrs(c, key), c.number), ` ${c.name}: `, x.why, el('small', { class: 'pr-lay' }, ` (warstwa ${x.layer})`));
       })),
       suggestions.length ? el('div', { class: 'pr-dress' }, el('h3', {}, 'Ubierz ją'), el('p', { class: 'muted' }, 'Ruchy, które pasują do tej progresji. Klik = zastosuj (Cofnij zawsze działa). ▶ = posłuchaj przed i po.'),
         el('div', { class: 'pr-move-chips' }, suggestions.map((m) => {
@@ -590,12 +634,12 @@ export function mount(stage, ctx) {
       playChords(ch.slice(Math.max(0, a - 1), a + 3), 0.8);
     };
     return el('div', { class: 'panel pr-chord' },
-      el('div', { class: 'pr-chord-head' }, el('h3', {}, `Zamień / Pożycz: ${c.number} (${c.name})`), el('button', { class: 'btn tiny ghost', onclick: () => { sel = null; renderWorkshop(); } }, 'Zamknij')),
+      el('div', { class: 'pr-chord-head' }, el('h3', {}, 'Zamień / Pożycz: ', el('span', chordAttrs(c, key), `${c.number} (${c.name})`)), el('button', { class: 'btn tiny ghost', onclick: () => { sel = null; renderWorkshop(); } }, 'Zamknij')),
       el('p', { class: 'muted' }, '▶ gra akord przed, nowy i następny. Klik w nazwę zamienia (albo wstawia przed, jeśli to „Wtrąć przed nim”).'),
       el('div', { class: 'pr-repl' }, groups.map((g) => el('div', { class: 'pr-repl-g' },
         el('b', { title: g.about }, g.name),
         el('div', { class: 'pr-repl-items' }, g.items.map((o) => el('span', { class: 'pr-opt' },
-          el('button', { class: `pick ${fnClass(fnOf(key, stepChord(key, o.step, { color: 'triads' })))}`, title: `${o.why}. Wspólne dźwięki: ${o.common}.`, onclick: () => setWork(applyReplacement(list, i, o), o.insert ? `Wstawione ${o.name} przed ${c.name}.` : `${c.name} → ${o.name}.`) },
+          el('button', { class: `pick ${fnClass(fnOf(key, stepChord(key, o.step, { color: 'triads' })))}`, title: `${o.why}. Wspólne dźwięki: ${o.common}.`, ...chordAttrs(stepChord(key, o.step, { color: 'triads' }), key), onclick: () => setWork(applyReplacement(list, i, o), o.insert ? `Wstawione ${o.name} przed ${c.name}.` : `${c.name} → ${o.name}.`) },
             o.move ? el('i', { class: 'pr-plr-tag' }, o.move) : null, `${o.label} `, el('small', {}, o.name)),
           el('button', { class: 'btn tiny ghost', 'aria-label': `Posłuchaj ${o.name}`, onclick: () => ctxPlay(o) }, '▶'))))))),
       here.length ? el('div', { class: 'pr-repl-g' }, el('b', {}, 'Ruchy na tym akordzie'), el('div', { class: 'pr-repl-items' }, here.map((m) => el('span', { class: 'pr-opt' },
@@ -900,7 +944,7 @@ export function mount(stage, ctx) {
     const k0 = R.key;
     fill(box,
       el('p', { class: 'pr-say' }, game.result ? `Wynik: ${game.result.score} na 100.` : game.phase === 'listen' ? 'Słuchaj całości…' : `Akord ${game.k + 1} z ${R.chords.length}: zagraj jego bas (lewa, poniżej środkowego C).`),
-      el('div', { class: 'pr-strip big' }, R.chords.map((c, j) => el('span', { class: `pr-chip ${fnClass(fnOf(k0, c))} ${j === game.k && !game.result ? 'now' : ''} ${game.answers[j] != null ? (mod12(game.answers[j]) === R.bass[j] ? 'ok' : 'bad') : ''}` },
+      el('div', { class: 'pr-strip big' }, R.chords.map((c, j) => el('span', { class: `pr-chip ${fnClass(fnOf(k0, c))} ${j === game.k && !game.result ? 'now' : ''} ${game.answers[j] != null ? (mod12(game.answers[j]) === R.bass[j] ? 'ok' : 'bad') : ''}` , ...(R.names || game.result || j < game.k ? chordAttrs(c, k0) : {}) },
         el('b', {}, R.names || game.result || j < game.k ? c.number : '?'), el('span', {}, R.names || game.result || j < game.k ? c.name : ''),
         game.answers[j] != null ? el('small', {}, `bas: ${G.triadName(`${mod12(game.answers[j])}M`)}`) : null))),
       game.result && game.result.tip ? el('p', { class: 'drill-tip' }, game.result.tip) : null,
@@ -941,7 +985,7 @@ export function mount(stage, ctx) {
     const R = game.round;
     if (!R) { fill(box, el('p', { class: 'pr-say' }, 'Start: kadencja w tonacji, potem jeden akord. Wybierz jego rolę.')); return; }
     fill(box,
-      el('p', { class: 'pr-say' }, game.result ? `${R.chord.name} w ${keyName(R.key, true)}: ${G.FN_WORDS[R.fn]}.` : 'Czym jest ostatni akord?'),
+      el('p', { class: 'pr-say' }, game.result ? [el('span', chordAttrs(R.chord, R.key), R.chord.name), ` w ${keyName(R.key, true)}: ${G.FN_WORDS[R.fn]}.`] : 'Czym jest ostatni akord?'),
       el('div', { class: 'chips-row pr-fn-btns' }, R.options.map((f) => el('button', { class: `btn ${fnClass(f)} fn-btn ${game.result && f === R.fn ? 'ok' : ''}`, disabled: !!game.result,
         onclick: () => { game.result = G.funkcjaGrade(R, f); scoreRound(game.result.score); renderGame(); renderDock(); } }, G.FN_WORDS[f]))),
       game.result && game.result.tip ? el('p', { class: 'drill-tip' }, game.result.tip) : null);

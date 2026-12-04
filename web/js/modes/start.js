@@ -12,6 +12,7 @@ import { reviewBar, dailyReviews, allReviews } from '../reviewbar.js';
 import { dueCells } from '../cells.js';
 import { dueCards } from '../music.js';
 import { MODES } from '../store.js';
+import { newKey } from './mapa.js';
 
 const DEBT_NAME = { echo: 'Echo', dynamika: 'Echo dynamiki', akordy: 'Siłownia', docelowe: 'Nuty docelowe', ucho: 'Ze słuchu', aksak: 'Aksak', improv: 'Improwizacja' };
 
@@ -45,7 +46,7 @@ export function mount(stage, ctx) {
     el('header', { class: 'mode-head' }, el('div', { class: 'mode-title' }, el('h1', {}, 'Wróć do muzyki'),
       el('p', { class: 'mode-sub' }, 'Zacznij od czegokolwiek: stylu, utworu, akordu albo ciekawości.'))),
     el('div', { class: 'start' },
-      !(store.data.settings.seenNew || {}).mapa ? el('section', { class: 'st-sec st-news' },
+      !(store.data.settings.seenNew || {})[newKey('mapa')] ? el('section', { class: 'st-sec st-news' },
         el('p', {}, el('b', {}, 'Od 4 grudnia sporo nowego. '), 'Co i gdzie: jedna strona z listą nowości i mapą całego Trenera. W menu nowe miejsca mają znaczek „nowe”.'),
         el('button', { class: 'btn primary', onclick: () => ctx.go && ctx.go('mapa') }, 'Co gdzie jest →')) : null,
       last && last.view && MODES[last.view] ? el('section', { class: 'st-sec st-last' },

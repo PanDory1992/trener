@@ -210,8 +210,9 @@ Głośność zespołu Miki ustawia **suwakami busów** (od 10.11; wtyczki na bus
 1. Skopiuj zmienione pliki do `~/mnt/CodexPedalModes/trener/...`.
 2. `md5sum` po stronie PC musi się zgadzać z kopią źródłową.
 3. Odśwież przeglądarki. Zmiana w `trener_serwer.py` wymaga restartu serwera (nadzorca).
-4. **Restart bez Mikiego** (od 15.11, po jednym ręcznym restarcie nadzorcy): w powłoce urządzenia `touch ~/mnt/CodexPedalModes/restart-trener` (serwer Trenera), `restart-bridge` (most Studio One), `restart-nadzorca` (sam nadzorca, po zmianie jego pliku), `restart-router` (router). Plik znika w ciągu 3 s; potwierdzenie w `CodexPedalModes/supervisor.log`.
-5. Silnik Spartito (nie ma go w gicie): po `git pull` na PC, gdy zmienił się `spartito.js` albo narzędzie, uruchom w folderze Trenera `python3 tools/spartito_engine.py`.
+4. **Restart bez Mikiego** (od 15.11, po jednym ręcznym restarcie nadzorcy): w powłoce urządzenia `touch ~/mnt/CodexPedalModes/restart-trener` (serwer Trenera), `restart-bridge` (most Studio One), `restart-nadzorca` (sam nadzorca, po zmianie jego pliku), `restart-router` (router). Plik znika w ciągu 3 s; potwierdzenie w `CodexPedalModes/supervisor.log`. Bez powłoki urządzenia ten sam pusty plik zapisuje się przez `device_commit_files`.
+5. **Git na PC bez Mikiego (od 05.12):** pusty plik `CodexPedalModes/sync-trener` → nadzorca (`sync_repo` w `keystation_supervisor.py`, testy w `test_supervisor.py`) robi `git fetch`; jeśli pliki na dysku są już takie jak `origin/main` (wdrożenie skopiowało je i sprawdziło md5), przesuwa tylko historię (`reset --soft` + `reset`), inaczej `git pull --ff-only`; nic nie kasuje, odmawia przy lokalnych commitach albo konflikcie. Gdy zmienił się `trener_serwer.py` albo `notes_report.py`, sam restartuje Trenera. Wynik (commit, `git status --short`) w `supervisor.log`. Zapis do `.git` przez narzędzia zdalne jest zablokowany, więc to jedyna droga. Ręcznie to samo robi „Trener - aktualizuj z GitHuba.bat” w `CodexPedalModes`. **Pełne wdrożenie z chmury:** testy → `git push` → plik `sync-trener` → w logu `status: clean` → (opcjonalnie) md5 kilku plików.
+6. Silnik Spartito (nie ma go w gicie): po `git pull` na PC, gdy zmienił się `spartito.js` albo narzędzie, uruchom w folderze Trenera `python3 tools/spartito_engine.py`.
 
 ## Git i GitHub
 

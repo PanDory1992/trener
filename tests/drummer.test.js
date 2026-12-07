@@ -71,3 +71,25 @@ test('new grooves and progressions', () => {
   for (const g of GROOVES) for (const m of ['major', 'minor']) assert.ok(PROGRESSIONS.some((p) => p.id === g.suggest[m] && p.mode === m), `${g.id} suggests ${g.suggest[m]}`);
   assert.ok(PROGRESSIONS.length >= 27);
 });
+
+// 1.31: bebop, gypsy waltz and gypsy rumba
+test('1.31: new styles play on every drummer level and keep their own pulse', async () => {
+  const { GROOVE, GROOVE_GROUPS, jamCycle } = await import('../web/js/grooves.js');
+  const { STYLE_PACKS } = await import('../web/js/style-packs.js');
+  const { keyAt } = await import('../web/js/theory.js');
+  for (const id of ['bebop', 'valseManouche', 'rumbaManouche']) {
+    const g = GROOVE[id];
+    assert.ok(g, id);
+    assert.ok(GROOVE_GROUPS.some(([, ids]) => ids.includes(id)), id + ' in a group');
+    for (const s of [...Object.values(g.drums)]) assert.equal(s.length, g.grid, id + ' drum string length');
+    for (const lv of [1, 2, 3, 4]) {
+      const r = jamCycle({ groove: id, tempo: g.tempo, prog: { id: 't', mode: 'major', steps: [[1, 0, 'maj', 1], [6, 0, 'min', 1]] }, key: keyAt(0, 'major'), band: true, role: 'sluchaj', drummer: lv, rng: () => 0.5 });
+      assert.ok(r.events.length > 0, id + ' events at level ' + lv);
+    }
+  }
+  assert.ok(STYLE_PACKS.find((p) => p.id === 'manouche').grooves.includes('valseManouche'));
+  // bebop comping never lands on beat one; the gypsy waltz has its accent on two
+  assert.ok(GROOVE.bebop.comp.every(([s]) => s % 4 !== 0));
+  const vw = GROOVE.valseManouche.comp;
+  assert.ok(vw.find(([s]) => s === 4)[3] > vw.find(([s]) => s === 0)[3]);
+});

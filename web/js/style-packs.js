@@ -10,11 +10,11 @@
  */
 export const STYLE_PACKS = [
   { id: 'jazz', name: 'Jazz', line: 'Septymy, ii–V–I i kołysane ósemki.',
-    grooves: ['swing', 'jazzBallada', 'jazzWalc', 'jazz2'], progs: ['iiVI', 'turnaround', 'autumn', 'flyMe', 'rhythmA', 'jazzMoll'], color: 'sevenths',
+    grooves: ['swing', 'bebop', 'jazzBallada', 'jazzWalc', 'jazz2'], progs: ['iiVI', 'turnaround', 'autumn', 'flyMe', 'rhythmA', 'jazzMoll'], color: 'sevenths',
     listen: ['Autumn Leaves', 'Fly Me to the Moon', 'Take the A Train'],
     tries: ['Lewa: tylko tercja i septyma, prawa: melodia.', 'To samo ii–V–I w trzech tonacjach po kole.', 'Klik na 2 i 4.'] },
   { id: 'manouche', name: 'Manouche', line: 'Jazz cygański Django: la pompe, mol z sekstą, szybkie tempa.',
-    grooves: ['manouche', 'swing'], progs: ['gypsy', 'jazzMoll', 'autumn', 'rhythmA'], tempo: 160, color: 'sevenths',
+    grooves: ['manouche', 'valseManouche', 'rumbaManouche', 'swing'], progs: ['gypsy', 'jazzMoll', 'autumn', 'rhythmA'], tempo: 160, color: 'sevenths',
     listen: ['Minor Swing', 'Dark Eyes (Les yeux noirs)', 'Nuages'],
     tries: ['Lewa pryma na 1 i 3, prawa krótki akord na 2 i 4.', 'Am6 i Dm6 zamiast zwykłych moli.', 'Najpierw wolno (120), potem w górę o 4 co okrążenie.'] },
   { id: 'soul', name: 'Soul, R&B, gospel', line: 'Ciepłe akordy z noną, bas, który śpiewa, i dużo powietrza.',

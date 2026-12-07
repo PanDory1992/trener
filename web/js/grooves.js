@@ -30,12 +30,29 @@ export const GROOVES = [
     drums: { 51: 'x...x.x.x...x.x.', 44: '....x.......x...', 36: 'o.......o.......' },
     bass: [[0, 'R', 4], [4, '3', 4], [8, '5', 4], [12, 'app', 4]],
     comp: [[0, 3, 'C', 62], [6, 2, 'C', 66]] },
+  // 1.31: bebop, the fast small-group swing (Parker, Gillespie; the Brubeck quartet's "Tangerine")
+  { id: 'bebop', name: 'Bebop (szybki swing)', family: 'swing', meter: '4/4', beats: 4, grid: 16, tempo: 232, range: [170, 320], swing: 0.1, color: 'sevenths', suggest: { major: 'turnaround', minor: 'jazzMoll' },
+    why: 'Szybki swing małych zespołów: Charlie Parker, Dizzy Gillespie, kwartet Brubecka w „Tangerine”. Bas spaceruje po ćwierćnutach, ride gra „ding, ding-a ding”, hi-hat zamyka na 2 i 4, a stopa tylko czasem wtrąca cichą „bombę”. Pianino nie gra na „raz”: komentuje krótkimi akordami przed uderzeniem, na „i” po dwójce i po czwórce. W tak szybkim tempie ósemki są prawie równe, kołysze akcent.',
+    drums: { 51: 'x...x.x.x...x.x.', 44: '....x.......x...', 38: '..........o.....', 36: '..............o.' },
+    bass: [[0, 'R', 4], [4, '3', 4], [8, '5', 4], [12, 'app', 4]], bassAlt: [[0, 'R', 4], [4, '5', 4], [8, '6', 4], [12, 'app', 4]],
+    comp: [[6, 1, 'C', 66], [14, 2, 'C', 62]] },
   // 1.23: la pompe of gypsy jazz (Django): four short strokes, accents on 2 and 4, a quick ghost upstroke just before 1 and 3
   { id: 'manouche', name: 'Manouche (la pompe)', family: 'swing', meter: '4/4', beats: 4, grid: 16, tempo: 160, range: [100, 240], swing: 0.12, color: 'sevenths', suggest: { major: 'turnaround', minor: 'jazzMoll' },
     why: 'La pompe: rytm gitary w jazzie cygańskim. Cztery krótkie uderzenia w takcie, mocniej na 2 i 4, z szybkim „wyrzutem” tuż przed 1 i 3. Kontrabas gra na 1 i 3, perkusji prawie nie ma (najwyżej miotły). Na fortepianie: lewa pryma na 1 i 3, prawa krótki akord na 2 i 4.',
     drums: { 38: '....o.......o...', 44: '....x.......x...' },
     bass: [[0, 'R', 8], [8, '5', 8]],
     comp: [[0, 1, 'C', 56], [4, 1, 'C', 74], [7, 1, 'C', 38], [8, 1, 'C', 56], [12, 1, 'C', 74], [15, 1, 'C', 38]] },
+  // 1.31: the rest of Django's rhythms: the gypsy waltz (la pompe in three) and the gypsy rumba / bolero
+  { id: 'valseManouche', name: 'Walc manouche (valse musette)', meter: '3/4', beats: 3, grid: 12, tempo: 180, range: [120, 240], swing: 0.08, color: 'sevenths', suggest: { major: 'turnaround', minor: 'kwintowyMoll' },
+    why: 'Walc w jazzie cygańskim („Indifférence”, „Montagne Sainte-Geneviève” Django): la pompe na trzy. Kontrabas na „raz”, gitara dwa krótkie uderzenia na „dwa” i „trzy”, mocniej na „dwa”, i cichy „wyrzut” tuż przed „raz”. Szybko i lekko, z tańczącą melodią. Na fortepianie: lewa pryma na „raz”, prawa krótki akord na „dwa” i „trzy”.',
+    drums: { 38: '....o...o...', 44: '....x.......' },
+    bass: [[0, 'R', 4]], bassAlt: [[0, '5', 4]],
+    comp: [[0, 1, 'C', 50], [4, 1, 'C', 72], [8, 1, 'C', 60], [11, 1, 'C', 36]] },
+  { id: 'rumbaManouche', name: 'Rumba manouche (bolero)', family: 'latin', meter: '4/4', beats: 4, grid: 16, tempo: 120, range: [90, 160], swing: 0, color: 'sevenths', suggest: { major: 'iiVI', minor: 'jazzMoll' },
+    why: 'Latynoska strona jazzu cygańskiego („Bossa Dorado”, boleros Django): gitara uderza akord w układzie 3-3-2 (raz, „i” po dwójce, czwórka), krótko i mocno. Kontrabas idzie za nią, perkusja tylko lekko. Bez swingu: ósemki są równe. Na fortepianie: lewa bas w 3-3-2, prawa ten sam rytm akordem.',
+    drums: { 36: 'x.....x.........', 37: '....x.......x...', 42: 'o.o.o.o.o.o.o.o.' },
+    bass: [[0, 'R', 6], [6, '5', 6], [12, 'R', 4]], bassAlt: [[0, 'R', 6], [6, '5', 4], [10, '5', 2], [12, 'app', 4]],
+    comp: [[0, 2, 'C', 70], [6, 2, 'C', 66], [12, 2, 'C', 70], [14, 1, 'C', 40]] },
   { id: 'jazzBallada', name: 'Jazzowa ballada', meter: '4/4', beats: 4, grid: 16, tempo: 62, range: [48, 84], swing: 0.12, color: 'ninths', suggest: { major: 'iiVI', minor: 'jazzMoll' },
     why: 'Szczotki zamiast pałek, bas na 1 i 3, a pianino trzyma bogate akordy z noną. To muzyka „po północy”. Ważne jest brzmienie każdego akordu, nie rytm.',
     drums: { 51: 'o...o...o...o...', 44: '....o.......o...' },
@@ -342,8 +359,10 @@ export function jamCycle(opts) {
     if (band) {
       // the drummer plays the groove's pattern at its level (see drummer.js); fills and crashes included
       for (const h of drumBar(g, { level: drummer, bar: barOffset + bar, last: lastBar, fill: fill && lastBar, crash: crash && bar === 0, rng })) {
-        const t = Math.max(0, t0 + stepTime(g, h.step, tm) + h.dt);
-        on(t, 9, h.n, h.v); off(t + 0.08, 9, h.n);
+        // a fast tempo leaves less than 80 ms after the last fill hit: the hit ends with the bar, never after the cycle
+        const end = t0 + tm.bar;
+        const t = Math.min(end - 0.015, Math.max(0, t0 + stepTime(g, h.step, tm) + h.dt));
+        on(t, 9, h.n, h.v); off(Math.min(t + 0.08, end), 9, h.n);
       }
     }
     if (click || (!band && role === 'wszystko')) {
@@ -453,7 +472,7 @@ export function countIn(groove, tempo, band) {
 // the style cards in three groups (any groove not listed lands in the last group)
 const GROUPED = [
   ['Pop, rock, soul', ['pop', 'ballada', 'rock', 'poppunk', 'powerballad', 'folk', 'halftime', 'motown', 'disco', 'funk', 'neosoul', 'hiphop', 'gospel', 'country', 'rocknroll']],
-  ['Jazz i blues', ['swing', 'manouche', 'jazz2', 'jazzBallada', 'jazzWalc', 'shuffle', 'purdie', 'slowblues', 'walc']],
+  ['Jazz i blues', ['swing', 'bebop', 'manouche', 'valseManouche', 'rumbaManouche', 'jazz2', 'jazzBallada', 'jazzWalc', 'shuffle', 'purdie', 'slowblues', 'walc']],
   ['Ze świata', ['bossa', 'samba', 'salsa', 'tango', 'reggae', 'afrobeat', 'mazurek', 'cocek', 'lesnoto', 'karsilama']],
 ];
 export const GROOVE_GROUPS = (() => {

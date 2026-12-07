@@ -21,7 +21,7 @@ import { BANK } from '../progbank.js';
 /** Where the news is: menu ids that get a "nowe" mark until opened. */
 export const NEW_IN = ['cwicz', 'start', 'umiem', 'mapa', 'progresje', 'jam', 'echo', 'settings', 'home', 'help'];
 /** 1.30: a place with news again gets its "nowe" back once (the seen mark is per release). */
-export const NEW_TAG = { progresje: '1.30', jam: '1.30', mapa: '1.30' };
+export const NEW_TAG = { progresje: '1.30', jam: '1.31', mapa: '1.31' };
 export const newKey = (id) => (NEW_TAG[id] ? `${id}@${NEW_TAG[id]}` : id);
 
 /** What changed on 4.12 (versions 1.23–1.27), by place. [where (menu id), what, preset?] */
@@ -33,6 +33,7 @@ export const NEWS = [
   ['progresje', 'Przepisy: wstęp i zakończenie, jazzowy wstęp i tag, soulowe wyjście.', { tab: 'przepisy' }],
   ['progresje', 'Graj ze mną: ręce i wysokość się liczą, zdanie po złym dźwięku, objazd trudnego miejsca po przejściu.', { tab: 'warsztat', lens: 'graj' }],
   ['jam', 'Pole „Wejście”: styl, akordy i tempo jednym wyborem. Po Stop: „Po jamie”, kilka zdań o twoim graniu.'],
+  ['jam', 'Trzy nowe style zespołu: Bebop (szybki swing, jak „Tangerine” Brubecka), Walc manouche (la pompe na trzy) i Rumba manouche (bolero, 3-3-2).'],
   ['jam', 'Nowy styl zespołu: Manouche (la pompe). Klik na 2 i 4 albo z taktami ciszy (obok „Klik”).'],
   ['echo', 'Frazy: krótkie frazy bluesa, manouche, soulu i funku zamiast losowego motywu.'],
   ['akordy', 'Akordy pisane poprawnie (Fm7 = F A♭ C E♭), numery dźwięków w mollu bez znaków zapytania.'],

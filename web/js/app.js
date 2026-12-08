@@ -41,12 +41,13 @@ import * as muzyka from './modes/muzyka.js';
 import * as granie from './modes/granie.js';
 import * as mapa from './modes/mapa.js';
 import * as pracownia from './modes/pracownia.js';
+import * as aranzer from './modes/aranzer.js';
 import { installChordUI, nameAttrs } from './chordui.js';
 import { DRILLS } from './modes/cwicz.js';
 import { healthIssues, healthSources } from './health.js';
 import { placesUsage } from './usage.js';
 
-const ENGINES = { start: { mount: startMount }, umiem: { mount: mountUmiem }, muzyka, granie, mapa, pracownia, cwicz, echo, dynamika, akordy, docelowe, ucho, aksak, improv, wolne, kolo, jam, piosenki, palce, nuty, progresje, teoria };
+const ENGINES = { start: { mount: startMount }, umiem: { mount: mountUmiem }, muzyka, granie, mapa, pracownia, aranzer, cwicz, echo, dynamika, akordy, docelowe, ucho, aksak, improv, wolne, kolo, jam, piosenki, palce, nuty, progresje, teoria };
 const MAIN = ['kolo', 'teoria', 'progresje', 'piosenki', 'jam'];
 const NAV = ['palce', 'echo', 'dynamika', 'akordy', 'docelowe', 'ucho', 'aksak', 'improv'];
 // 1.26 (W-26): the menu by what you want to do: play, understand, practise, listen
@@ -54,7 +55,7 @@ const NAV_GROUPS = [
   // 2.3 (C5): three places on top (Granie, Moja muzyka, Mapa); the tools below, smaller: they are not places
   ['Narzędzia', ['piosenki', 'progresje', 'jam', 'teoria', 'kolo', 'umiem', 'cwicz', 'ucho']],
 ];
-const ZOOM = { granie: [36, 84], pracownia: [33, 96], kolo: [36, 84], jam: [36, 84], piosenki: [36, 84], palce: [36, 84], progresje: [36, 84], teoria: [33, 86] };
+const ZOOM = { granie: [36, 84], pracownia: [33, 96], aranzer: [28, 100], kolo: [36, 84], jam: [36, 84], piosenki: [36, 84], palce: [36, 84], progresje: [36, 84], teoria: [33, 86] };
 // iPhone and other small screens: fewer octaves so the keys stay readable
 const ZOOM_COMPACT = { granie: [36, 84], kolo: [41, 84], jam: [36, 84], piosenki: [41, 84], palce: [36, 84], progresje: [36, 84], teoria: [36, 84] };
 const COMPACT_Q = window.matchMedia('(max-width: 900px), (max-height: 560px)');

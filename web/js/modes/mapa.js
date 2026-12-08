@@ -15,6 +15,7 @@ export const TOOLS = [
   ['Graj z materiałem', 'Utwór, progresja albo pętla, z zespołem.', [
     ['piosenki', null, 'Piosenki: twoje akordy z tekstem, zespół gra z tobą'],
     ['jam', null, 'Jam w pełnym widoku: edytor, perkusista, eksport MIDI'],
+    ['aranzer', null, 'Aranżer: ulubiony utwór z pliku MIDI na twoje dwie ręce, łatwo albo pełniej'],
     ['improv', null, 'Improwizacja: lewa trzyma bas, prawa gra według jednej zasady'],
   ]],
   ['Lewa ręka', 'Wzory akompaniamentu na twoich akordach.', [

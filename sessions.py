@@ -277,9 +277,38 @@ def update_fragment(conn, fid: int, kept=None, name=None) -> dict | None:
     return fragment(conn, fid)
 
 
+def clean_notes(notes) -> list | None:
+    """Notes from the browser, checked: [[pitch, t, dur, vel, hand?], ...] with numbers in sane ranges, else None."""
+    if not isinstance(notes, list) or not notes or len(notes) > 20000:
+        return None
+    out = []
+    for n in notes:
+        if not isinstance(n, (list, tuple)) or not 4 <= len(n) <= 5 or not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in n):
+            return None
+        p, t, d, v = n[:4]
+        if not (0 <= p <= 127 and 0 <= t < 36000 and 0 <= d < 600 and 0 <= v <= 127):
+            return None
+        out.append([int(p), round(float(t), 3), round(float(d), 3), int(v)] + ([int(n[4])] if len(n) == 5 else []))
+    return out
+
+
+def import_piece(conn, name: str, notes: list) -> dict | None:
+    """Aranżer (2.5): an arrangement of a piece from a MIDI file, kept, with no session (notes carry the hand: 0 left, 1 right)."""
+    notes = clean_notes(notes)
+    if not notes:
+        return None
+    dur = round(max(n[1] + n[2] for n in notes), 2)
+    with conn:
+        fid = conn.execute(
+            "INSERT INTO fragments (session_id, source, start, dur, n, notes, pedal, kept, name, created) VALUES (NULL, 'arr', ?, ?, ?, ?, '[]', 1, ?, ?)",
+            (time.time(), dur, len(notes), json.dumps(notes, separators=(",", ":")), (str(name or "Utwór"))[:120], time.time())).lastrowid
+    return fragment(conn, fid)
+
+
 def create_version(conn, parent_id: int, notes: list, pedal: list | None = None, name: str | None = None) -> dict | None:
-    """Warsztat: a changed copy of a fragment, kept, linked to it (wersja_od). The parent stays as it was."""
+    """Pracownia: a changed copy of a fragment, kept, linked to it (wersja_od). The parent stays as it was."""
     p = conn.execute("SELECT * FROM fragments WHERE id = ?", (parent_id,)).fetchone()
+    notes = clean_notes(notes)
     if not p or not notes:
         return None
     dur = round(max(n[1] + n[2] for n in notes), 2)
@@ -298,6 +327,9 @@ def save_analysis(conn, fid: int, analysis: dict, version: int) -> bool:
     return cur.rowcount == 1
 
 
+KEEP_COPIES = 10
+
+
 def daily_backup(conn, folder: Path, day: datetime.date) -> Path | None:
     """One copy a day next to the db (trener.kopia-RRRRMMDD.db), like trener-dane.json. Only on this PC."""
     dst = folder / f"trener.kopia-{day:%Y%m%d}.db"
@@ -308,4 +340,9 @@ def daily_backup(conn, folder: Path, day: datetime.date) -> Path | None:
         conn.backup(target)
     finally:
         target.close()
+    for old in sorted(folder.glob("trener.kopia-*.db"))[:-KEEP_COPIES]:     # keep the 10 newest, like trener-dane.json
+        try:
+            old.unlink()
+        except OSError:
+            pass
     return dst

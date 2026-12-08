@@ -54,10 +54,11 @@ ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
 DATA_FILE = ROOT / "trener-dane.json"
 DB_FILE = ROOT / "trener.db"            # 2.1: sessions and fragments (never in git; a daily copy next to it)
+MIDI_DIR = ROOT.parent / "midi"     # 2.5: MIDI files for the Aranżer (CodexPedalModes/midi, e.g. mckenzie, aranzacje)
 NOTES_DIR = ROOT.parent / "notes"   # 13.11: the router writes one file per ISO week (notes-RRRR-Wtt.csv)
 ROUTER = ("127.0.0.1", 47800)
 HTTP_ADDR = ("0.0.0.0", 47810)
-VERSION = "2.4"
+VERSION = "2.5"
 KEY_FILE = ROOT / "klucz-telefonu.txt"
 _build = {"at": 0.0, "id": ""}
 
@@ -351,6 +352,28 @@ def api_sessions(day: str) -> dict:
         return {"day": d.isoformat(), "sessions": sessions.day_sessions(db(), d.isoformat())}
 
 
+def midi_files(limit: int = 3000) -> list:
+    """The .mid files under CodexPedalModes/midi (relative paths with /), newest folders first is not needed: by name."""
+    if not MIDI_DIR.is_dir():
+        return []
+    out = [p.relative_to(MIDI_DIR).as_posix() for p in MIDI_DIR.rglob("*") if p.suffix.lower() in (".mid", ".midi") and p.is_file()]
+    return sorted(out, key=str.lower)[:limit]
+
+
+def midi_file(rel: str) -> Path | None:
+    """One file from the midi folder, never outside it (no .., no absolute paths), at most 2 MB."""
+    if not rel or "\\" in rel or rel.startswith("/") or ".." in rel.split("/"):
+        return None
+    p = (MIDI_DIR / rel).resolve()
+    try:
+        p.relative_to(MIDI_DIR.resolve())
+    except ValueError:
+        return None
+    if p.suffix.lower() not in (".mid", ".midi") or not p.is_file() or p.stat().st_size > 2_000_000:
+        return None
+    return p
+
+
 def api_capture(bus, seconds: float) -> dict:
     """Złap to: from the bus memory; after a restart (nothing in memory), from the router's log."""
     now = time.time()
@@ -628,6 +651,19 @@ def make_handler(bus: Bus):
                 return self._json(insights())
             if path == "/api/week":
                 return self._json(week())
+            if path == "/api/midi-files":
+                return self._json({"files": midi_files()})
+            if path == "/api/midi-file":
+                f = midi_file((parse_qs(url.query).get("path") or [""])[0])
+                if not f:
+                    return self._json({"error": "not found"}, 404)
+                data = f.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/midi")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
             if path == "/api/health":
                 return self._json(health(bus))
             if path == "/api/phrases":
@@ -712,6 +748,10 @@ def make_handler(bus: Bus):
             if path == "/api/capture":
                 sec = body.get("seconds", sessions.CAPTURE_S) if isinstance(body, dict) else sessions.CAPTURE_S
                 return self._json(api_capture(bus, float(sec) if isinstance(sec, (int, float)) else sessions.CAPTURE_S))
+            if path == "/api/fragments/import" and isinstance(body, dict):
+                with DB["lock"]:
+                    f = sessions.import_piece(db(), body.get("name"), body.get("notes"))
+                return self._json(f) if f else self._json({"error": "notes"}, 400)
             if path == "/api/fragments/new" and isinstance(body, dict) and isinstance(body.get("notes"), list):
                 with DB["lock"]:
                     f = sessions.create_version(db(), int(body.get("parent_id") or 0), body["notes"][:20000], body.get("pedal"), body.get("name"))

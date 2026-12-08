@@ -85,8 +85,16 @@ with tempfile.TemporaryDirectory() as tmp:
     # --- backup ---------------------------------------------------------------------------------------------------
     b = S.daily_backup(conn, tmp, DAY)
     check("daily copy next to the db, once a day", b and b.name == "trener.kopia-20261206.db" and S.daily_backup(conn, tmp, DAY) is None)
+    for k in range(1, 13):        # 2.5: only the 10 newest copies stay
+        S.daily_backup(conn, tmp, DAY + datetime.timedelta(days=k))
+    kept = sorted(x.name for x in tmp.glob("trener.kopia-*.db"))
+    check("the 10 newest copies stay, older ones go", len(kept) == 10 and kept[0] == "trener.kopia-20261209.db", kept)
+    check("notes from the browser are checked", S.clean_notes([[60, 0, 1, 80, 1]]) == [[60, 0.0, 1.0, 80, 1]] and S.clean_notes([[60, "x", 1, 80]]) is None and S.clean_notes([[200, 0, 1, 80]]) is None and S.clean_notes([]) is None and S.clean_notes([[60, 0, 1]]) is None)
+    pc = S.import_piece(conn, "Minor Swing · łatwa", [[45, 0, 0.9, 74, 0], [81, 0, 0.5, 88, 1]])
+    check("Aranżer: a piece is kept, with no session, the hand in each note", pc and pc["kept"] and pc["source"] == "arr" and pc["notes"][1][4] == 1 and S.import_piece(conn, "x", [["bad"]]) is None, pc)
+    check("a version refuses broken notes", S.create_version(conn, pc["id"], [[60, 0, "x", 80]]) is None)
     import sqlite3
-    check("the copy is a working db", sqlite3.connect(str(b)).execute("SELECT COUNT(*) FROM fragments").fetchone()[0] == 5)
+    check("the copy is a working db", sqlite3.connect(str(tmp / kept[-1])).execute("SELECT COUNT(*) FROM fragments").fetchone()[0] == 5)
 
     # --- the log -> db, import once -------------------------------------------------------------------------------
     notes = tmp / "notes"

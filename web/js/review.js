@@ -100,7 +100,7 @@ function weights(ns, t0, t1) {
 }
 
 // The chord kinds a free-playing pianist actually uses; the engine names them (identify) once they are chosen.
-const TEMPLATES = [
+export const TEMPLATES = [
   ['maj', [0, 4, 7]], ['min', [0, 3, 7]], ['dom7', [0, 4, 7, 10]], ['maj7', [0, 4, 7, 11]], ['m7', [0, 3, 7, 10]],
   ['m7b5', [0, 3, 6, 10]], ['dim', [0, 3, 6]], ['dim7', [0, 3, 6, 9]], ['aug', [0, 4, 8]], ['sus4', [0, 5, 7]],
   ['sus2', [0, 2, 7]], ['maj6', [0, 4, 7, 9]], ['m6', [0, 3, 7, 9]], ['dom7sus4', [0, 5, 7, 10]],

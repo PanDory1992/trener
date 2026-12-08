@@ -47,7 +47,8 @@ export function mount(stage, ctx) {
       el('p', { class: 'mode-sub' }, 'Co zagrałeś, co złapałeś (C57 dwa razy) i co zachowałeś. Przegląd pokazuje, dlaczego to tak brzmi.'))),
     el('div', { class: 'muzyka' },
       reviewBox,
-      el('section', { class: 'mm-sec' }, el('h2', {}, 'Złapane i zachowane'), keptBox),
+      el('section', { class: 'mm-sec' }, el('div', { class: 'mm-head' }, el('h2', {}, 'Złapane i zachowane'),
+        el('button', { class: 'btn small mm-arr', onclick: () => ctx.go && ctx.go('aranzer') }, 'Aranżer: utwór z pliku MIDI')), keptBox),
       el('section', { class: 'mm-sec' }, el('h2', {}, `Ostatnie ${DAYS} dni`), daysBox),
       songs.length ? el('section', { class: 'mm-sec' }, el('h2', {}, 'Twoje piosenki'),
         el('div', { class: 'mm-songs' }, songs.slice(0, 30).map((s) => el('button', { class: 'btn small', onclick: () => ctx.go && ctx.go('piosenki', { preset: { song: s.id } }) }, s.title || 'Bez tytułu')))) : null));
@@ -88,7 +89,7 @@ export function mount(stage, ctx) {
     const list = r.fragments || [];
     fill(keptBox, list.length ? el('ul', { class: 'mm-list' }, list.map((f) => el('li', { class: 'mm-frag' },
       el('b', { class: 'mm-name', title: 'Kliknij, żeby zmienić nazwę', onclick: () => rename(f) }, f.name || `Fraza ${hm(f.start)}`),
-      el('span', { class: 'muted' }, ` ${dayWord(dayIso(new Date(f.start * 1000)))}, ${hm(f.start)} · ${len(f.dur)} · ${f.n} ${plural(f.n, 'dźwięk', 'dźwięki', 'dźwięków')}${f.source === 'capture' ? ' · złapane' : f.source === 'version' ? ' · z Pracowni' : ''}`),
+      el('span', { class: 'muted' }, ` ${dayWord(dayIso(new Date(f.start * 1000)))}, ${hm(f.start)} · ${len(f.dur)} · ${f.n} ${plural(f.n, 'dźwięk', 'dźwięki', 'dźwięków')}${f.source === 'capture' ? ' · złapane' : f.source === 'version' ? ' · z Pracowni' : f.source === 'arr' ? ' · aranżacja' : ''}`),
       fragButtons(f))))
       : el('p', { class: 'muted' }, 'Jeszcze nic. Gdy coś ci się spodoba, naciśnij C57 dwa razy: ostatnie 2 minuty zapiszą się tutaj. Albo zachowaj frazę z dnia poniżej.'));
   }

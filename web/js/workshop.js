@@ -16,10 +16,10 @@ export function handSplit(notes) {
 /** Long-short eighths: notes on the second half of each beat move to `ratio` of it (2/3 = swing, 0.5 = straight). */
 export function setFeel(notes, bpm, ratio) {
   const beat = 60 / bpm;
-  return notes.map(([p, t, d, v]) => {
+  return notes.map(([p, t, d, v, ...h]) => {
     const b = Math.floor(t / beat + 1e-6), f = t / beat - b;
-    if (f > 0.3 && f < 0.8) return [p, Math.round((b + ratio) * beat * 1000) / 1000, d, v];
-    return [p, t, d, v];
+    if (f > 0.3 && f < 0.8) return [p, Math.round((b + ratio) * beat * 1000) / 1000, d, v, ...h];
+    return [p, t, d, v, ...h];
   });
 }
 
@@ -31,10 +31,11 @@ export function setFeel(notes, bpm, ratio) {
 export function shape(notes, o = {}) {
   const from = o.from || 0, to = o.to ?? Infinity, tempo = o.tempo || 1, shift = o.shift || 0;
   const split = o.split ?? handSplit(notes);
-  let ns = notes.filter((n) => n[1] >= from - 1e-6 && n[1] < to).map(([p, t, d, v]) => [p + shift, t - from, Math.min(d, to - t), v]);
+  let ns = notes.filter((n) => n[1] >= from - 1e-6 && n[1] < to).map(([p, t, d, v, ...h]) => [p + shift, t - from, Math.min(d, to - t), v, ...h]);
   if (o.feel && o.bpm) ns = setFeel(ns, o.bpm, o.feel === 'swing' ? 2 / 3 : 0.5);
-  ns = ns.map(([p, t, d, v]) => [p, Math.round((t / tempo) * 1000) / 1000, Math.round((d / tempo) * 1000) / 1000, v]);
-  const lh = (n) => n[0] - shift < split;
+  ns = ns.map(([p, t, d, v, ...h]) => [p, Math.round((t / tempo) * 1000) / 1000, Math.round((d / tempo) * 1000) / 1000, v, ...h]);
+  // an arrangement knows its hands (5th number: 0 left, 1 right); your own playing is split by register
+  const lh = (n) => (n.length > 4 ? n[4] === 0 : n[0] - shift < split);
   let play = o.hands === 'left' ? ns.filter(lh) : o.hands === 'right' ? ns.filter((n) => !lh(n)) : ns;
   let yours = o.hands === 'left' ? ns.filter((n) => !lh(n)) : o.hands === 'right' ? ns.filter(lh) : [];
   if (o.silence && o.bpm) {

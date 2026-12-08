@@ -37,6 +37,14 @@ test('silence: every second bar is yours', () => {
   assert.deepEqual(s.yours.map((n) => n[0]), [62]);
 });
 
+test('an arrangement keeps its hands even where they overlap in pitch', () => {
+  const arr = [[55, 0, 1, 70, 0], [52, 0, 1, 80, 1], [64, 0.5, 0.5, 80, 1]];
+  const s = shape(arr, { hands: 'left', shift: 2 });
+  assert.deepEqual(s.play.map((n) => n[0]), [57]);            // the left hand's G3, higher than the right's E3
+  assert.deepEqual(s.yours.map((n) => n[0]), [54, 66]);
+  assert.equal(setFeel([[60, 0.25, 0.2, 80, 1]], 120, 2 / 3)[0][4], 1);
+});
+
 test('events for the bus', () => {
   const ev = toEvents([[60, 0.5, 0.2, 90]], 1);
   assert.deepEqual(ev, [{ t: 1.5, m: [0x90, 60, 90] }, { t: 1.7, m: [0x80, 60, 0] }]);

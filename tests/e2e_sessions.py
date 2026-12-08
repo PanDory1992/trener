@@ -49,6 +49,16 @@ def main():
     rows.sort(key=lambda x: float(x.split(",")[0]))
     (notes / f"notes-mega-{y}-W{w:02d}.csv").write_text("\n".join(rows) + "\n", encoding="ascii")
     (SCRATCH / "CodexPedalModes" / "capture-notes").write_text("1", encoding="ascii")
+    # 2.5: a little piece for the Aranżer in CodexPedalModes/midi (C F G7 C, melody + chords), built by Trener's own writer
+    mid = SCRATCH / "CodexPedalModes" / "midi" / "test"
+    mid.mkdir(parents=True)
+    js = """import { buildMidi } from '%s/web/js/midi.js';
+const CH = [[48, 52, 55, 60], [53, 57, 60, 65], [55, 59, 62, 65], [48, 52, 55, 60]], MEL = [76, 74, 72, 74, 77, 76, 74, 72];
+const ev = [];
+for (let rep = 0; rep < 4; rep++) { CH.forEach((ch, k) => ch.forEach((p) => ev.push({ t: rep * 4 + k, m: [0x91, p, 70] }, { t: rep * 4 + k + 0.95, m: [0x81, p, 0] })));
+  MEL.forEach((p, k) => ev.push({ t: rep * 4 + k * 0.5, m: [0x90, p, 90] }, { t: rep * 4 + k * 0.5 + 0.45, m: [0x80, p, 0] })); }
+process.stdout.write(Buffer.from(buildMidi({ tempo: 120, events: ev, name: 'Test' })));""" % TRENER.as_posix()
+    (mid / "Piosenka testowa.mid").write_bytes(subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, check=True).stdout)
 
     played = []
     bus = UdpBus(on_play=lambda msgs: played.extend((time.time(), bytes(m)) for m in msgs))
@@ -161,6 +171,50 @@ def main():
             again = get(f"/api/fragments/{cf['id']}")
             ok("a version is saved, linked, and listed", len(again["versions"]) == 1 and "50%" in again["versions"][0]["name"] and pg.locator(".ws-vers li").count() == 1, str(again.get("versions")))
             pg.screenshot(path=str(SCRATCH / "pracownia.png"), full_page=True)
+
+            # --- 2.5: Aranżer ------------------------------------------------------------------------------------------
+            pg.locator(".nav-item[data-view=muzyka]").click()
+            pg.wait_for_timeout(600)
+            pg.locator(".mm-arr").click()
+            pg.wait_for_selector(".ar-pick", timeout=5000)
+            pg.locator(".ar-pick", has_text="Piosenka testowa").click()
+            pg.wait_for_selector(".ar-what", timeout=5000)
+            chords = pg.locator(".ar-chord").all_inner_texts()
+            ok("Aranżer reads the file from the midi folder: key, tempo, chords C F G7 C", "Piosenka testowa" in pg.inner_text(".ar-what") and "120 BPM" in pg.inner_text(".ar-what") and chords[:4] == ["C", "F", "G7", "C"], f"{pg.inner_text('.ar-what')} {chords[:6]}")
+            ok("easy version within the hand limits", "mieści się w oktawie" in pg.inner_text(".ar-check"), pg.inner_text(".ar-check"))
+            pg.get_by_role("button", name="Pełna").click()
+            pg.get_by_role("button", name="La pompe").click()
+            pg.screenshot(path=str(SCRATCH / "aranzer-widok.png"), full_page=True)
+            ok("full version in la pompe, still within the limits", "mieści się w oktawie" in pg.inner_text(".ar-check") and "gitara" in pg.inner_text(".ar-how"), pg.inner_text(".ar-check"))
+            t = time.time()
+            pg.get_by_role("button", name="▶ Posłuchaj").click()
+            pg.wait_for_timeout(1800)
+            ons = [m for ts, m in played if ts >= t and m[0] & 0xF0 == 0x90 and m[2] > 0]
+            ok("it plays the arrangement on channel 3", len(ons) >= 6 and all(m[0] == 0x92 for m in ons), f"{len(ons)}")
+            pg.get_by_role("button", name="■ Stop").click()
+            pg.locator(".ar-save").click()
+            pg.wait_for_selector(".ar-open", timeout=5000)
+            arr = [f for f in get("/api/fragments?kept=1")["fragments"] if f["source"] == "arr"]
+            ok("saved in Moja muzyka as an arrangement, with hands", len(arr) == 1 and arr[0]["name"] == "Piosenka testowa · pełna (la pompe)", str(arr)[:200])
+            full = get(f"/api/fragments/{arr[0]['id']}")
+            ok("every note knows its hand", all(len(n) == 5 for n in full["notes"]) and {n[4] for n in full["notes"]} == {0, 1})
+            pg.locator(".ar-open").click()
+            pg.wait_for_timeout(800)
+            pg.get_by_role("button", name="Trener lewą, ty prawą").click()
+            t = time.time()
+            pg.get_by_role("button", name="▶ Graj").click()
+            pg.wait_for_timeout(2000)
+            ons = [m for ts, m in played if ts >= t and m[0] & 0xF0 == 0x90 and m[2] > 0]
+            ok("in Pracownia Trener plays only the left hand of the arrangement", len(ons) >= 3 and all(m[1] <= 62 for m in ons), f"{[m[1] for m in ons]}")
+            pg.get_by_role("button", name="■ Stop").click()
+            pg.screenshot(path=str(SCRATCH / "aranzer.png"), full_page=True)
+            code = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:47810/api/midi-files")).status
+            try:
+                urllib.request.urlopen("http://127.0.0.1:47810/api/midi-file?path=../trener/trener_serwer.py")
+                outside = 200
+            except urllib.error.HTTPError as e:
+                outside = e.code
+            ok("the server serves the midi folder and nothing outside it", code == 200 and outside == 404, f"{code} {outside}")
 
             # --- privacy and the copy -----------------------------------------------------------------------------
             ok("trener.db next to the data, with its daily copy", (app_dir / "trener.db").exists() and any(app_dir.glob("trener.kopia-*.db")))

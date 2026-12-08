@@ -30,7 +30,7 @@ const meta = (type, bytes) => [0xff, type, ...vlq(bytes.length), ...bytes];
  * opts: { tempo, beats (per bar), events: [{ t (s), m: [status, d1, d2] }], markers: [{ t, text }], key: { sharps (-7..7), minor }, name }
  * Returns Uint8Array.
  */
-export function buildMidi({ tempo = 100, beats = 4, events = [], markers = [], key = null, name = 'Trener jam' }) {
+export function buildMidi({ tempo = 100, beats = 4, events = [], markers = [], key = null, name = 'Trener jam', names = {} }) {
   const tick = (t) => Math.round(t * (tempo / 60) * PPQ);
   const us = Math.round(60000000 / tempo);
   const t0 = [
@@ -49,7 +49,7 @@ export function buildMidi({ tempo = 100, beats = 4, events = [], markers = [], k
   });
   const tracks = [track(t0)];
   for (const [ch, items] of [...byCh.entries()].sort((a, b) => a[0] - b[0])) {
-    items.unshift({ tick: 0, order: -2e6, bytes: meta(0x03, str(TRACK_NAMES[ch] || `Kanał ${ch + 1}`)) });
+    items.unshift({ tick: 0, order: -2e6, bytes: meta(0x03, str(names[ch] || TRACK_NAMES[ch] || `Kanał ${ch + 1}`)) });
     tracks.push(track(items));
   }
   const head = chunk('MThd', [0, 1, 0, tracks.length, (PPQ >> 8) & 255, PPQ & 255]);

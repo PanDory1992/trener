@@ -44,3 +44,15 @@ assert r["settings"]["clickOut"] == "ch16" and r["modes"]["echo"]["level"] == 4,
 r = m.merge_data({"days": {"d": {"sec": 10, "places": {"jam": 30, "kolo": 10}}}}, {"days": {"d": {"sec": 5, "places": {"jam": 20, "teoria": 40}}}})
 assert r["days"]["d"] == {"sec": 10, "places": {"jam": 30, "kolo": 10, "teoria": 40}}, r
 print("merge OK")
+# 2.5: the Aranżer reads only .mid files inside CodexPedalModes/midi
+import tempfile
+d = Path(tempfile.mkdtemp())
+(d / "midi" / "a").mkdir(parents=True)
+(d / "midi" / "a" / "x.mid").write_bytes(b"MThd")
+(d / "tajne.txt").write_text("nie")
+m.MIDI_DIR = d / "midi"
+assert m.midi_files() == ["a/x.mid"], m.midi_files()
+assert m.midi_file("a/x.mid") is not None
+assert m.midi_file("../tajne.txt") is None and m.midi_file("a/../../tajne.txt") is None and m.midi_file("/etc/passwd") is None and m.midi_file("a\\x.mid") is None
+print("midi folder OK")
+

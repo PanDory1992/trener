@@ -1683,3 +1683,14 @@ body[data-view="granie"] .jam-board .jb-name { font-size: 40px; }
 .ws-row input[type=number] { width: 80px; }
 .ws-shift { min-width: 110px; text-align: center; }
 .ws-seg { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+/* 2.5: Aranżer */
+.aranzer { display: flex; flex-direction: column; gap: 12px; max-width: 960px; }
+.ar-list { columns: 2; padding-left: 1.1em; margin: 6px 0; }
+.ar-filter { min-width: 260px; background: var(--panel); color: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: 15px; }
+.ar-file { display: none; }
+.ar-tab td, .ar-tab th { padding: 2px 10px; text-align: left; }
+.ar-chordrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.ar-check { color: var(--ink-2); }
+.ar-check.bad { color: var(--bad, #b33); }
+.ar-how { margin-left: 8px; }
+.mm-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }

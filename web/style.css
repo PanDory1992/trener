@@ -1608,3 +1608,13 @@ span[data-chord]:not(.cs):not(.pr-chip):hover, b[data-chord]:hover { text-decora
 .st-row.warn b { color: var(--warn, #f2c46d); }
 .st-small { font-size: 13px; margin: 6px 0; }
 .status-box .pilot { margin: 0 0 6px; }
+.st-issues { margin: 12px 0 4px; }
+.st-issue { margin: 6px 0; padding: 8px 12px; border-radius: 10px; font-size: 14px; line-height: 1.4; background: rgba(255, 196, 0, 0.12); }
+.st-issue.bad { background: rgba(255, 80, 100, 0.16); }
+.um-proof { margin-left: 8px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer; }
+.um-proof:hover { color: var(--ink); border-color: var(--ink-3); }
+.usage-t { width: 100%; border-collapse: collapse; font-size: 14px; }
+.usage-t td { padding: 3px 4px; }
+.usage-t .num { text-align: right; white-space: nowrap; }
+.usage-bar { width: 45%; }
+.usage-bar i { display: block; height: 8px; border-radius: 4px; background: var(--c-plan, var(--ink-3)); }

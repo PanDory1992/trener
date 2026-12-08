@@ -124,4 +124,37 @@ with tempfile.TemporaryDirectory() as d:
     check("both files: raw stats only from the old rows", st["raw_notes"] == 3 and st["white"] == 60)
     check("hand trend ignores the Mega file", nr.hand_week(nr.mega_file(folder, day)) is None)
 
+# --- F4: the contract with the router (lines exactly as pedal_router.py writes them, times shifted) -----------------
+MEGA_LINES = [   # notes-mega-RRRR-Wtt.csv since 19.11: t,on|off,note,contact_us,out_vel,curve (off rows carry a release value)
+    "1700000000.6122,on,71,9434,88,rowna-ax",
+    "1700000000.6199,on,60,7590,103,rowna-ax",
+    "1700000000.7267,off,60,23390,66,rowna-ax",
+    "1700000000.7547,off,64,10149,97,rowna-ax",
+]
+OLD_LINES = [    # notes-RRRR-Wtt.csv until 19.11: t,on|off,note,raw_vel,out_vel,driver_delta
+    "1700000000.6932,on,62,106,92,0.0030",
+    "1700000000.7722,off,55,0,0,0.0650",
+]
+check("contract: every real Mega line keeps it", all(nr.check_line(x, True) for x in MEGA_LINES))
+check("contract: every real old line keeps it", all(nr.check_line(x, False) for x in OLD_LINES))
+check("contract: an old line in a Mega file breaks it (curve name expected)", not any(nr.check_line(x, True) for x in OLD_LINES))
+check("contract: a Mega line in an old file breaks it", not any(nr.check_line(x, False) for x in MEGA_LINES))
+check("contract: a new column breaks it", not nr.check_line(MEGA_LINES[0] + ",x", True))
+check("contract: a missing column breaks it", not nr.check_line("1700000000.1,on,60,100,90", True))
+check("contract: a note out of MIDI range breaks it", not nr.check_line("1700000000.1,on,200,100,90,rowna-ax", True))
+with tempfile.TemporaryDirectory() as tmp:
+    f = Path(tmp) / "notes-mega-2026-W50.csv"
+    f.write_text("\n".join(MEGA_LINES * 60) + "\n", encoding="ascii")
+    c = nr.check_tail(f)
+    check("check_tail: real Mega lines = mega, 0 bad", c["format"] == "mega" and c["bad"] == 0 and c["lines"] >= 150)
+    f.write_text("\n".join(MEGA_LINES * 30 + ["1700000001.1,on,60,9000,88"] * 40) + "\n", encoding="ascii")
+    c = nr.check_tail(f)
+    check("check_tail: a router that drops a column is seen", c["bad"] >= 38 and c["example"].startswith("1700000001.1"))
+    # and the readers still read the real lines
+    day = datetime.date.fromtimestamp(1700000000)
+    g = Path(tmp) / f"notes-mega-{day.isocalendar()[0]}-W{day.isocalendar()[1]:02d}.csv"
+    g.write_text("\n".join(MEGA_LINES) + "\n", encoding="ascii")
+    rows = nr.read_rows(g)
+    check("readers: real Mega on-rows read with out velocity, no raw", [(r[1], r[2], r[3]) for r in rows] == [(71, None, 88), (60, None, 103)])
+
 print("ALL OK" if ok else "FAILURES")

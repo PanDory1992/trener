@@ -30,6 +30,7 @@ const TAB_FN = () => ({ zywo: liveTab, czytanie: readTab, zeszyt: bookTab, spiew
 export function mount(stage, ctx) {
   const rec = store.mode('nuty');
   rec.tab = rec.tab || 'zywo';
+  if (ctx.preset && ctx.preset.tab && TAB_FN()[ctx.preset.tab]) rec.tab = ctx.preset.tab;   // F2: a link to evidence
   rec.read = rec.read || { level: 1, items: {}, keyI: 0 };
   rec.names = rec.names !== false;
   let E = null;
@@ -339,7 +340,7 @@ function exportRow(E, get) {
 // --- Zeszyt ---------------------------------------------------------------------------------------------------
 function bookTab(body, E, rec, ctx) {
   rec.saved = rec.saved || [];
-  let day = new Date().toLocaleDateString('sv');          // YYYY-MM-DD in local time
+  let day = (ctx.preset && ctx.preset.day) || new Date().toLocaleDateString('sv');   // YYYY-MM-DD in local time; F2: the evidence's day
   let list = [], pick = null, view = { bpm: 80, quant: 24, key: 0 };
   let alive = true;
   const listBox = el('div', { class: 'nuty-phrases' });

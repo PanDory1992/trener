@@ -88,14 +88,15 @@ export function mountUmiem(stage, ctx) {
       COMPS.filter((c) => c.dom === d).map((c) => { const k = claimLevel(model, c.id); const l = { widziane: 2, powtarza: 3, stabilne: 5 }[k] || 0; return el('div', { class: `um-c l${l}`, title: k ? CLAIM_WORDS[k] : 'nie wiem' }, el('i'), c.name); })))));
   // 2.0: three honest levels, each sentence with what it stands on; nothing claimed beyond the evidence
   const sec = (title, sub, list) => list.length ? el('section', { class: 'um-sec' }, el('h2', {}, title), el('p', { class: 'muted um-sub' }, sub),
-    el('ul', {}, list.map((x) => el('li', {}, x.text, el('span', { class: 'um-w' }, ` · ${x.evidence}`))))) : null;
+    el('ul', {}, list.map((x) => el('li', {}, x.text, el('span', { class: 'um-w' }, ` · ${x.evidence}`),
+      x.link ? el('button', { class: 'um-proof', type: 'button', onclick: () => ctx.go && ctx.go(x.link[0], x.link[1] ? { preset: x.link[1] } : {}) }, x.link[2]) : null)))) : null;
   fill(stage,
     el('header', { class: 'mode-head' }, el('div', { class: 'mode-title' }, el('h1', {}, 'Co już umiem zagrać'),
       el('p', { class: 'mode-sub' }, 'Tylko to, co widać w twoim graniu. Przy każdym zdaniu: na czym stoi.'))),
     el('div', { class: 'umiem' },
       stable.length || repeat.length || seen.length ? null
         : el('p', { class: 'muted' }, 'Jeszcze nic nie wiem. Zagraj cokolwiek: Jam, progresję, piosenkę. Zdania pojawią się same.'),
-      sec('Stabilne', 'W co najmniej 3 dni, w 2 tonacjach, w muzyce (nie tylko w ćwiczeniu) i po tygodniu przerwy.', stable),
+      sec('Stabilne', 'W co najmniej 3 dni, w 2 tonacjach, w muzyce (swobodna gra, Jam albo piosenka, nie tylko ćwiczenie) i po tygodniu przerwy.', stable),
       sec('Powtarza się', 'Wychodzi ci sam w co najmniej 3 różne dni.', repeat),
       sec('Widziane', 'Wyszło co najmniej raz. To jeszcze nie znaczy, że umiesz.', seen),
       map,

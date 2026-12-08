@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { COMPS, COMP, DOMAINS } from '../web/js/competencies.js';
-import { emptyModel, addEvidence, level, mastered, frontier, suggestions, canPlay, claimLevel, claimEvidence, importHistory, readPhrase, addFreePlay, dropFreePlay, dueList, progTags, grooveTags } from '../web/js/learner.js';
+import { emptyModel, addEvidence, level, mastered, frontier, suggestions, canPlay, claimLevel, claimEvidence, claimLink, importHistory, readPhrase, addFreePlay, dropFreePlay, dueList, progTags, grooveTags } from '../web/js/learner.js';
 import { RHYTHMS, applyRhythm, RHYTHM_TAGS } from '../web/js/patterns.js';
 import { styleMotif, PHRASES } from '../web/js/phrases.js';
 import { GROOVE } from '../web/js/grooves.js';
@@ -158,4 +158,15 @@ test('2.0: honest claims: one busy day is "seen", three days "repeats", stable n
   assert.match(claimEvidence(m, 'K1'), /4 dni · 3 tonacje · ćwiczenie, swobodna gra · po tygodniu przerwy · ostatnio 12\.12/);
   const cp = canPlay(m);
   assert.deepEqual([cp.stable.map((x) => x.id), cp.seen.map((x) => x.id)], [['K1'], ['S1']]);
+});
+
+test('F2: every claim links to its evidence: free play opens Zeszyt on that day, else the place it worked', () => {
+  const m = emptyModel();
+  addEvidence(m, { comps: ['K1'], ok: true, ctx: 'drill', key: 'C', day: '2026-12-01' });
+  assert.deepEqual(claimLink(m, 'K1').slice(0, 1), ['akordy']);
+  addEvidence(m, { comps: ['K1'], ok: true, ctx: 'free', key: 'G', day: '2026-12-06' });
+  addEvidence(m, { comps: ['K1'], ok: true, ctx: 'drill', key: 'G', day: '2026-12-07' });
+  assert.deepEqual(claimLink(m, 'K1'), ['nuty', { tab: 'zeszyt', day: '2026-12-06' }, 'Zobacz nuty z 06.12']);
+  assert.equal(claimLink(m, 'K3'), null);
+  assert.ok(canPlay(m).seen.concat(canPlay(m).repeat).every((x) => x.link));
 });

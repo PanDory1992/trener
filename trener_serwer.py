@@ -48,7 +48,7 @@ DATA_FILE = ROOT / "trener-dane.json"
 NOTES_DIR = ROOT.parent / "notes"   # 13.11: the router writes one file per ISO week (notes-RRRR-Wtt.csv)
 ROUTER = ("127.0.0.1", 47800)
 HTTP_ADDR = ("0.0.0.0", 47810)
-VERSION = "2.0"
+VERSION = "2.0.1"
 KEY_FILE = ROOT / "klucz-telefonu.txt"
 _build = {"at": 0.0, "id": ""}
 
@@ -279,15 +279,22 @@ def last_log(folder: Path = NOTES_DIR) -> dict:
                     continue
     except OSError:
         pass
-    return {"file": f.name, "last": last}
+    return {"file": f.name, "last": last, "check": notes_report.check_tail(f)}
 
 
 def health(bus) -> dict:
-    """2.0: Stan: is everything that listens to your playing alive? (version, router link, the note log's last line)"""
+    """Stan (F1): is everything that listens to your playing alive? Each source with the time of its last sign of life:
+    the router's note file (and whether its lines keep the contract), the bus, the saved data."""
+    now = time.time()
     log_info = last_log()
-    age = time.time() - log_info["last"] if log_info["last"] else None
-    return {"version": VERSION, "router": bus.linked, "log": log_info, "log_age": round(age) if age is not None else None,
-            "capturing": (ROOT.parent / "capture-notes").exists()}
+    age = now - log_info["last"] if log_info["last"] else None
+    try:
+        data_at = DATA_FILE.stat().st_mtime
+    except OSError:
+        data_at = None
+    return {"version": VERSION, "now": now, "router": bus.linked, "log": log_info, "log_age": round(age) if age is not None else None,
+            "capturing": (ROOT.parent / "capture-notes").exists(),
+            "bus_last": bus.last_heard or None, "data_last": data_at}
 
 
 _week_cache = {"at": 0.0, "value": None}

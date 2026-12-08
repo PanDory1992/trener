@@ -64,6 +64,8 @@ export function addEvidence(model, { comps = [], ok = false, help = false, ctx =
         e.okDays = e.okDays || {};                        // 2.0: on how many different days it worked alone
         if (day) e.okDays[day] = 1;
         e.ctx[ctx] = (e.ctx[ctx] || 0) + 1;
+        e.ctxDay = e.ctxDay || {};                        // F2: the last day it worked in each place (for the link)
+        if (day) e.ctxDay[ctx] = day;
         if (key) e.keys[key] = (e.keys[key] || 0) + 1;
       }
     }
@@ -155,13 +157,29 @@ export function claimEvidence(model, id) {
     where.length ? where.join(', ') : 'tylko z pomocą', e.cold ? 'po tygodniu przerwy' : null, last ? `ostatnio ${last}` : null].filter(Boolean).join(' · ');
 }
 
+/**
+ * F2: where to see the evidence: [view, preset, label] or null. Free play opens Zeszyt on the day it showed (the
+ * notes you played are there); a song, the Jam or an exercise opens the place where it worked.
+ */
+export function claimLink(model, id) {
+  const e = model.ev[id];
+  if (!e || !e.ok) return null;
+  const day = (c) => (e.ctxDay && e.ctxDay[c]) || e.lastOk;
+  const dm = (d) => (d ? `${d.slice(8, 10)}.${d.slice(5, 7)}` : '');
+  if (e.ctx.free) return ['nuty', { tab: 'zeszyt', day: day('free') }, `Zobacz nuty z ${dm(day('free'))}`];
+  if (e.ctx.song) return ['piosenki', null, 'Piosenki, gdzie to wyszło'];
+  if (e.ctx.jam || e.ctx.band) return ['jam', null, 'Jam, gdzie to wyszło'];
+  const c = COMP[id];
+  return c && c.go ? [c.go[0], c.go[1] || null, 'Tam, gdzie to wyszło'] : null;
+}
+
 /** "Co już umiem zagrać": what is stable, what repeats, what was seen; every sentence with what it stands on. */
 export function canPlay(model) {
   const stable = [], repeat = [], seen = [];
   for (const c of COMPS) {
     const claim = claimLevel(model, c.id);
     if (!claim) continue;
-    const item = { id: c.id, dom: c.dom, claim, words: CLAIM_WORDS[claim], evidence: claimEvidence(model, c.id), mastered: claim === 'stabilne' };
+    const item = { id: c.id, dom: c.dom, claim, words: CLAIM_WORDS[claim], evidence: claimEvidence(model, c.id), link: claimLink(model, c.id), mastered: claim === 'stabilne' };
     if (claim === 'stabilne') stable.push({ ...item, text: c.can });
     else if (claim === 'powtarza') repeat.push({ ...item, text: c.way });
     else seen.push({ ...item, text: c.way });

@@ -30,6 +30,21 @@ def main():
         shutil.rmtree(SCRATCH)
     app_dir = SCRATCH / "CodexPedalModes" / "trener"
     shutil.copytree(TRENER, app_dir, ignore=shutil.ignore_patterns("tests", "klucz-telefonu.txt", "trener-dane*.json", "trener.log"))
+    # P0 (2.0.1): a router log that broke the contract (a column missing), capture on; evidence from free play; places
+    import datetime
+    import json
+    today = datetime.date.today()
+    y, w, _ = today.isocalendar()
+    notes = SCRATCH / "CodexPedalModes" / "notes"
+    notes.mkdir(parents=True, exist_ok=True)
+    t0 = time.time() - 120
+    (notes / f"notes-mega-{y}-W{w:02d}.csv").write_text("".join(f"{t0 + i * 0.3:.4f},{'on' if i % 2 == 0 else 'off'},60,9000,88\n" for i in range(60)), encoding="ascii")
+    (SCRATCH / "CodexPedalModes" / "capture-notes").write_text("1", encoding="ascii")
+    ev = {"n": 3, "ok": 3, "solo": 3, "ctx": {"free": 2, "drill": 1}, "ctxDay": {"free": "2026-12-06"}, "keys": {"C": 1, "G": 2},
+          "first": "2026-12-05", "lastOk": "2026-12-06", "last": "2026-12-06", "cold": False, "axes": {}, "okDays": {"2026-12-05": 1, "2026-12-06": 1}}
+    seed = {"modes": {"learner": {"v": 3, "ev": {"K1": ev}, "free": [], "freeDone": {}, "busy": {}, "imported": True}},
+            "days": {today.isoformat(): {"sec": 600, "places": {"jam": 1200, "teoria": 300}}}}
+    (app_dir / "trener-dane.json").write_text(json.dumps(seed), encoding="utf-8")
     user = FakeUser()
     bus = UdpBus(on_play=user.on_play)
     user.bus = bus
@@ -59,9 +74,13 @@ def main():
             ok("no news banner, no 'nowe' marks", pg.locator(".st-news").count() == 0 and pg.locator(".nav-item.is-new").count() == 0)
             ok("no Co gdzie jest in the menu", pg.locator('.nav-item[data-view="mapa"]').count() == 0)
             pg.screenshot(path=str(SCRATCH / "start.png"), full_page=True)
+            pg.wait_for_timeout(500)
+            lk = pg.locator("#link")
+            ok("F4: a broken log format turns the dot red by itself", "bad" in (lk.get_attribute("class") or "") and "inny format" in lk.inner_text(), f"{lk.get_attribute('class')} '{lk.inner_text()}'")
             pg.click("#link")
             pg.wait_for_timeout(500)
             st = pg.inner_text(".status-box") if pg.locator(".status-box").count() else ""
+            ok("F1: Stan names every source", all(x in st for x in ["Router (szyna)", "Format zapisu", "Zapis postępów", "60 z 60"]), st.replace("\n", " | ")[:300])
             ok("the status dot opens Stan Trenera", "Połączenie" in st and "Zapis twojej gry" in st and "Klawisze pilota" in st, st.replace("\n", " | ")[:200])
             pg.get_by_role("button", name="Zamknij").click()
             pg.wait_for_timeout(300)
@@ -122,6 +141,15 @@ def main():
             ok("the map: 51 entries", pg.locator(".um-c").count() == 51)
             um = pg.inner_text(".umiem")
             ok("2.0: honest words, each with what it stands on", " · sam" not in um and "na stałe" not in um and ("Widziane" in um or "Powtarza się" in um or "Stabilne" in um or "nic nie wiem" in um), um.replace("\n", " | ")[:240])
+            ok("F2: two days of free play = only 'widziane', with what it stands on", "Widziane" in um and "2 dni · 2 tonacje" in um and "Stabilne" not in um, um.replace("\n", " | ")[:240])
+            pg.locator(".um-proof", has_text="Zobacz nuty z 06.12").click()
+            pg.wait_for_timeout(600)
+            day_in = pg.eval_on_selector(".nuty-bar input[type=date]", "e => e.value") if pg.locator(".nuty-bar input[type=date]").count() else ""
+            ok("F2: the link opens Zeszyt on that day", day_in == "2026-12-06", day_in)
+            pg.click(".nav-item[data-view=home]")
+            pg.wait_for_timeout(600)
+            us = pg.inner_text(".panel.usage") if pg.locator(".panel.usage").count() else ""
+            ok("F3: Dziennik shows where the time goes", "Gdzie spędzasz czas" in us and "20 min" in us and "Jam" in us, us.replace("\n", " | ")[:200])
             b.close()
     finally:
         server.terminate()

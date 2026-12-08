@@ -39,6 +39,8 @@ import { dropFreePlay } from './learner.js';
 import * as cwicz from './modes/cwicz.js';
 import { installChordUI, nameAttrs } from './chordui.js';
 import { DRILLS } from './modes/cwicz.js';
+import { healthIssues, healthSources } from './health.js';
+import { placesUsage } from './usage.js';
 
 const ENGINES = { start: { mount: startMount }, umiem: { mount: mountUmiem }, cwicz, echo, dynamika, akordy, docelowe, ucho, aksak, improv, wolne, kolo, jam, piosenki, palce, nuty, progresje, teoria };
 const MAIN = ['kolo', 'teoria', 'progresje', 'piosenki', 'jam'];
@@ -160,23 +162,22 @@ function setPilotLabels(labels) {
   pilotNow = PILOT_KEYS.map(([, t], i) => (what && what[i]) || t);
 }
 
-// --- 2.0: Stan -------------------------------------------------------------------------------------------------
-function ago(sec) {
-  if (sec == null) return 'nigdy';
-  if (sec < 90) return 'przed chwilą';
-  if (sec < 3600) return `${Math.round(sec / 60)} min temu`;
-  if (sec < 172800) return `${Math.round(sec / 3600)} godz. temu`;
-  return `${Math.round(sec / 86400)} dni temu`;
+// --- Stan (F1): every source with its last sign of life; the dot warns by itself (health.js) ----------------------
+let health = null;
+async function pollHealth() {
+  try { health = await bus.getJSON('/api/health'); } catch { health = null; }
+  updateLink();
 }
 async function showStatus() {
-  let h = null;
-  try { h = await bus.getJSON('/api/health'); } catch { h = null; }
-  const logOk = h && h.log_age != null && h.log_age < 86400;
+  await pollHealth();
+  const h = health;
   const row = (label, value, cls = '') => el('div', { class: `st-row ${cls}` }, el('span', { class: 'st-l' }, label), el('b', {}, value));
+  const issues = healthIssues(h);
   showOverlay(el('div', { class: 'ov-box status-box' },
     el('h2', {}, 'Stan Trenera'),
-    row('Połączenie', document.getElementById('link')?.title || '–', document.getElementById('link')?.classList.contains('ok') ? 'ok' : 'warn'),
-    row('Zapis twojej gry', h ? (h.capturing ? `włączony, ostatni dźwięk ${ago(h.log_age)}` : 'wyłączony (brak pliku capture-notes)') : 'serwer nie odpowiada', logOk ? 'ok' : 'warn'),
+    row('Połączenie', document.getElementById('link')?.title || '–', bus.link.server && bus.link.router ? 'ok' : 'warn'),
+    healthSources(h).map((x) => row(x.label, x.value, x.cls)),
+    issues.length ? el('div', { class: 'st-issues' }, issues.map((x) => el('p', { class: `st-issue ${x.cls}` }, x.text))) : null,
     h && h.log && h.log.file ? el('p', { class: 'muted st-small' }, `Plik: ${h.log.file}`) : null,
     h ? el('p', { class: 'muted st-small' }, `Wersja serwera: ${h.version}.`) : null,
     el('h3', {}, 'Klawisze pilota'),
@@ -339,7 +340,8 @@ function renderHome(stage) {
         coldPanel(),
         weekPanel(),
         progPanel(),
-        pedalPanel())),
+        pedalPanel(),
+        usagePanel())),
     el('section', { class: 'modes-grid' }, NAV.map((id) => {
       const m = store.mode(id);
       const rate = store.successRate(id);
@@ -425,6 +427,22 @@ function progPanel() {
     el('h2', {}, 'Album komórek'),
     el('p', {}, due ? el('b', {}, `${due} do powtórki dziś. `) : 'Na dziś wszystko powtórzone. ', `W albumie: ${have}.`),
     el('button', { class: 'btn small', onclick: () => go('progresje', { preset: { tab: 'album' } }) }, 'Otwórz album'));
+}
+
+// F3: where the time went in the last 14 days (minutes per place); data starts with 2.0 (08.12)
+function usagePanel() {
+  const u = placesUsage(store.data.days, store.today(), 14);
+  if (!u.rows.length) return null;
+  const name = (v) => (MODES[v] ? MODES[v].title : { home: 'Dziennik', settings: 'Ustawienia', help: 'Jak to działa', umiem: 'Co już umiem' }[v] || v);
+  const max = u.rows[0].sec;
+  return el('div', { class: 'panel usage' },
+    el('h2', {}, 'Gdzie spędzasz czas'),
+    el('p', { class: 'muted' }, u.daysWithData < 14 ? `Od ${u.since.slice(8, 10)}.${u.since.slice(5, 7)}: ${u.daysWithData} ${plural(u.daysWithData, 'dzień', 'dni', 'dni')} z 14. Pełny obraz po dwóch tygodniach.` : 'Ostatnie 14 dni.'),
+    el('table', { class: 'usage-t' }, u.rows.slice(0, 12).map((r) => el('tr', {},
+      el('td', {}, name(r.view)),
+      el('td', { class: 'usage-bar' }, el('i', { style: { width: `${Math.max(3, (r.sec / max) * 100)}%` } })),
+      el('td', { class: 'num' }, `${Math.round(r.sec / 60)} min`),
+      el('td', { class: 'num muted' }, `${r.days} ${plural(r.days, 'dzień', 'dni', 'dni')}`)))));
 }
 
 function pedalPanel() {
@@ -716,8 +734,11 @@ function updateLink() {
   else if (!bus.link.router) { text = 'Router nie odpowiada'; cls = 'bad'; }
   else if (routerState.connected === false) { text = 'Router działa, klawiatura odłączona'; cls = 'warn'; }
   else { text = `Połączono${routerState.touch ? `, czucie ${routerState.touch === 'light' ? 'Light' : routerState.touch === 'heavy' ? 'Heavy' : 'Acoustic'}` : ''}`; cls = 'ok'; }
+  // F1: a quiet log, capture off or a changed log format turn the dot yellow (red for the format) without a click
+  const issue = cls === 'ok' && healthIssues(health)[0];
+  if (issue) { text = issue.text; cls = issue.cls; }
   // 2.0: all well = just the dot (the words are in the tooltip and in Stan); a problem = the words
-  p.textContent = cls === 'ok' ? '' : text;
+  p.textContent = cls === 'ok' ? '' : issue ? issue.short : text;
   p.title = text;
   p.className = `pill link ${cls}`;
 }
@@ -829,6 +850,8 @@ async function main() {
   onKeyChange(() => { const b = document.getElementById('whatplay'); const m = document.getElementById('whatmini'); if (!held.size) { if (b) fill(b); if (m) fill(m); } renderWhat(); });
   updateLink();
   setInterval(updateLink, 2000);
+  pollHealth();
+  setInterval(pollHealth, 60000);
   setInterval(() => maybeEndTip('time'), 30000);
   watchVersion();
   document.addEventListener('keydown', onKey);

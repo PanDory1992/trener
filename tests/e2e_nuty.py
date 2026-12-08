@@ -5,6 +5,7 @@ the engine is blocked to check the mode explains what is missing. Needs web/js/s
 Run: python3 tests/e2e_nuty.py <out-dir>
 """
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -73,7 +74,8 @@ def main():
             pg.wait_for_timeout(1500)
 
             ok("nav: Nuty apart from the exercises", pg.locator(".nav-group-nuty").count() == 1 and pg.locator(".nav-item.nav-nuty").count() == 1)
-            ok("server says 2.0", json.loads(pg.evaluate("fetch('/api/now').then(r => r.text())"))["version"] == "2.0")
+            want = re.search(r'^VERSION = "([^"]+)"', (TRENER / "trener_serwer.py").read_text(encoding="utf-8"), re.M).group(1)
+            ok(f"server says {want}", json.loads(pg.evaluate("fetch('/api/now').then(r => r.text())"))["version"] == want)
             pg.click(".nav-item.nav-nuty")
             pg.wait_for_selector(".nuty-chord .nuty-score svg", timeout=5000)
             tabs = pg.inner_text(".nuty-tabs")

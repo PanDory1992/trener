@@ -43,6 +43,51 @@ def is_mega(path: Path) -> bool:
     return path.name.startswith("notes-mega-")
 
 
+# F4: the contract with the router. One line per key event, six columns. If the router ever writes something else,
+# check_tail() sees it on the same day (Stan turns yellow) instead of the reports going quiet for weeks.
+LOG_FORMATS = {
+    "mega": "t,on|off,note,contact_us,out_vel,curve",      # since 19.11: off rows carry a release value in out_vel
+    "old": "t,on|off,note,raw_vel,out_vel,driver_delta",
+}
+
+
+def check_line(line: str, mega: bool) -> bool:
+    """Does one line keep the contract of its format?"""
+    p = line.strip().split(",")
+    if len(p) != 6 or p[1] not in ("on", "off"):
+        return False
+    try:
+        float(p[0])
+        if not 0 <= int(p[2]) <= 127:
+            return False
+        if mega:
+            if float(p[3]) < 0 or not 0 <= int(p[4]) <= 127 or not p[5] or p[5][0].isdigit():
+                return False
+        else:
+            if not (0 <= int(p[3]) <= 127 and 0 <= int(p[4]) <= 127):
+                return False
+            float(p[5])
+    except ValueError:
+        return False
+    return True
+
+
+def check_tail(path: Path, n: int = 200) -> dict:
+    """The last n lines of a note file against the contract: {format, lines, bad, example}."""
+    mega = is_mega(path)
+    try:
+        size = path.stat().st_size
+        with path.open("rb") as f:
+            start = max(0, size - 64 * n)
+            f.seek(start)
+            lines = f.read().decode("ascii", errors="replace").splitlines()
+            lines = [x for x in (lines[1:] if start else lines) if x.strip()][-n:]   # from mid-file: the first line is cut
+    except OSError:
+        return {"format": "mega" if mega else "old", "lines": 0, "bad": 0, "example": None}
+    bad = [x for x in lines if not check_line(x, mega)]
+    return {"format": "mega" if mega else "old", "lines": len(lines), "bad": len(bad), "example": bad[0][:80] if bad else None}
+
+
 def week_label(day: datetime.date) -> str:
     y, w, _ = day.isocalendar()
     return f"{y}-W{w:02d}"
@@ -247,7 +292,7 @@ def day_phrases(folder: Path, day: datetime.date, pause: float = PHRASE_PAUSE, m
                 if len(p) > 4 and p[4].strip():
                     vel = int(p[4])
                 else:
-                    vel = 0 if mega else int(p[3])     # a Mega key-up has no velocity; its 4th column is a time
+                    vel = 0 if mega else int(p[3])     # (old files) the 4th column; in Mega it is a contact time
             except ValueError:
                 continue
             if lo <= t < hi:

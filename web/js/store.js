@@ -9,6 +9,8 @@ export const MODES = {
   start: { title: 'Wróć do muzyki', long: 'Wróć do muzyki', color: 'var(--c-plan)', blurb: 'Wejścia w muzykę, propozycje i to, co do powtórki.' },
   mapa: { title: 'Co gdzie jest', long: 'Co gdzie jest', color: 'var(--ink-3)', blurb: 'Co nowego i co jest w całym Trenerze.' },
   cwicz: { title: 'Ćwiczenia', long: 'Ćwiczenia', color: 'var(--c-echo)', blurb: 'Ćwiczenia z wynikiem: palce, echo, akordy, rytm, improwizacja.' },
+  granie: { title: 'Granie', long: 'Granie', color: 'var(--c-jam)', blurb: 'Zagraj cokolwiek. Zespół jednym kliknięciem.' },
+  mapa: { title: 'Mapa', long: 'Mapa', color: 'var(--c-plan)', blurb: 'Co można: narzędzia, style, obok tego, co robisz.' },
   muzyka: { title: 'Moja muzyka', long: 'Moja muzyka', color: 'var(--c-plan)', blurb: 'Co zagrałeś, złapałeś i zachowałeś, z przeglądem harmonii.' },
   umiem: { title: 'Co już umiem', long: 'Co już umiem zagrać', color: 'var(--c-plan)', blurb: 'Zdania o tym, co już grasz.' },
   kolo: { title: 'Koło tonacji', long: 'Koło tonacji', color: 'var(--c-kolo)', blurb: 'Gamy, akordy i ich przewroty w każdej tonacji, pokazane na klawiszach.' },

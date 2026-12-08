@@ -159,7 +159,7 @@ def main():
             ok("a lone Esc after a pause does not leave", pg.locator(".jam-pack").count() == 1)
             pg.keyboard.press("Escape")
             pg.wait_for_timeout(500)
-            ok("two Esc in a row: back to Koło", pg.locator(".jam-pack").count() == 0)
+            ok("two Esc in a row: back to Granie", pg.evaluate("document.body.dataset.view") == "granie")
             b.close()
     finally:
         server.terminate()

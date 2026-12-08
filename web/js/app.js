@@ -38,24 +38,24 @@ import { mount as startMount, mountUmiem, RESUMABLE } from './modes/start.js';
 import { dropFreePlay } from './learner.js';
 import * as cwicz from './modes/cwicz.js';
 import * as muzyka from './modes/muzyka.js';
+import * as granie from './modes/granie.js';
+import * as mapa from './modes/mapa.js';
 import { installChordUI, nameAttrs } from './chordui.js';
 import { DRILLS } from './modes/cwicz.js';
 import { healthIssues, healthSources } from './health.js';
 import { placesUsage } from './usage.js';
 
-const ENGINES = { start: { mount: startMount }, umiem: { mount: mountUmiem }, muzyka, cwicz, echo, dynamika, akordy, docelowe, ucho, aksak, improv, wolne, kolo, jam, piosenki, palce, nuty, progresje, teoria };
+const ENGINES = { start: { mount: startMount }, umiem: { mount: mountUmiem }, muzyka, granie, mapa, cwicz, echo, dynamika, akordy, docelowe, ucho, aksak, improv, wolne, kolo, jam, piosenki, palce, nuty, progresje, teoria };
 const MAIN = ['kolo', 'teoria', 'progresje', 'piosenki', 'jam'];
 const NAV = ['palce', 'echo', 'dynamika', 'akordy', 'docelowe', 'ucho', 'aksak', 'improv'];
 // 1.26 (W-26): the menu by what you want to do: play, understand, practise, listen
 const NAV_GROUPS = [
-  ['Graj', ['muzyka', 'piosenki', 'progresje', 'jam']],
-  ['Zrozum', ['teoria', 'kolo', 'umiem']],
-  ['Ćwicz', ['cwicz']],   // 1.29: one page with tiles instead of 8 entries
-  ['Słuch', ['ucho']],
+  // 2.3 (C5): three places on top (Granie, Moja muzyka, Mapa); the tools below, smaller: they are not places
+  ['Narzędzia', ['piosenki', 'progresje', 'jam', 'teoria', 'kolo', 'umiem', 'cwicz', 'ucho']],
 ];
-const ZOOM = { kolo: [36, 84], jam: [36, 84], piosenki: [36, 84], palce: [36, 84], progresje: [36, 84], teoria: [33, 86] };
+const ZOOM = { granie: [36, 84], kolo: [36, 84], jam: [36, 84], piosenki: [36, 84], palce: [36, 84], progresje: [36, 84], teoria: [33, 86] };
 // iPhone and other small screens: fewer octaves so the keys stay readable
-const ZOOM_COMPACT = { kolo: [41, 84], jam: [36, 84], piosenki: [41, 84], palce: [36, 84], progresje: [36, 84], teoria: [36, 84] };
+const ZOOM_COMPACT = { granie: [36, 84], kolo: [41, 84], jam: [36, 84], piosenki: [41, 84], palce: [36, 84], progresje: [36, 84], teoria: [36, 84] };
 const COMPACT_Q = window.matchMedia('(max-width: 900px), (max-height: 560px)');
 const isCompact = () => COMPACT_Q.matches;
 function rangeFor(id) { return isCompact() ? (ZOOM_COMPACT[id] || [36, 96]) : (ZOOM[id] || []); }
@@ -73,8 +73,8 @@ let plan = null;          // today's planned blocks
 let run = null;           // running plan session
 let lastNoteAt = 0;
 let playSec = 0;
-const READING = new Set(['start', 'umiem', 'muzyka', 'cwicz', 'help', 'settings', 'home']);
-const FREE_VIEWS = new Set(['start', 'umiem', 'muzyka', 'cwicz', 'nowe', 'wolne', 'home', 'help', 'settings']);   // here playing is free playing            // 1.26 (W-24): playing time since the last body check
+const READING = new Set(['start', 'umiem', 'muzyka', 'mapa', 'cwicz', 'help', 'settings', 'home']);
+const FREE_VIEWS = new Set(['start', 'granie', 'mapa', 'umiem', 'muzyka', 'cwicz', 'nowe', 'wolne', 'home', 'help', 'settings']);   // here playing is free playing            // 1.26 (W-24): playing time since the last body check
 let lastRepeatAt = 0;         // 2.1: C57 twice within 0.6 s = Złap to
 let lastEndAt = 0;           // the last Esc / C60 (a second one within 2 s leaves the mode)
 let insight = null;
@@ -104,8 +104,10 @@ function layout() {
     el('aside', { class: 'rail', id: 'rail' },
       el('div', { class: 'brand' }, el('span', { class: 'brand-mark', 'aria-hidden': 'true' }), el('span', {}, 'Trener')),
       el('nav', { 'aria-label': 'Tryby' },
-        navItem('start', MODES.start.title, MODES.start.color, 'nav-main nav-start'),
-        ...NAV_GROUPS.flatMap(([g, ids]) => [el('div', { class: 'nav-group' }, g), ...ids.map((id) => navItem(id, MODES[id].title, MODES[id].color, MAIN.includes(id) ? 'nav-main' : ''))]),
+        navItem('granie', MODES.granie.title, MODES.granie.color, 'nav-main nav-place nav-start'),
+        navItem('muzyka', MODES.muzyka.title, MODES.muzyka.color, 'nav-main nav-place'),
+        navItem('mapa', MODES.mapa.title, MODES.mapa.color, 'nav-main nav-place'),
+        ...NAV_GROUPS.flatMap(([g, ids]) => [el('div', { class: 'nav-group' }, g), ...ids.map((id) => navItem(id, MODES[id].title, MODES[id].color, 'nav-tool'))]),
         // Nuty (Spartito) is a world of its own: the rest of Trener works without notation
         el('div', { class: 'nav-group nav-group-nuty' }, 'Z nutami'),
         navItem('nuty', MODES.nuty.title, MODES.nuty.color, 'nav-nuty'),
@@ -250,7 +252,8 @@ function refreshNav() {
 
 // --- navigation ------------------------------------------------------------------------------------
 function go(id, ctxExtra = {}) {
-  if (!ENGINES[id] && !['home', 'settings', 'help'].includes(id)) id = 'start';   // 2.0: a removed place (Fiszki, Co gdzie jest) opens the start
+  if (id === 'start') id = 'granie';      // 2.3: Granie replaced "Wróć do muzyki" (its content lives on in Mapa)
+  if (!ENGINES[id] && !['home', 'settings', 'help'].includes(id)) id = 'granie';   // a removed place (Fiszki…) opens Granie
   if (run && !ctxExtra.fromRun && id !== view) {
     if (!window.confirm('Przerwać dzisiejszą sesję?')) return;
     endRun(false);
@@ -316,7 +319,7 @@ function renderHome(stage) {
       el('section', { class: 'hero' },
         el('p', { class: 'hello' }, `${greeting()}, Miki.`),
         el('h1', { class: 'hero-title' }, 'Dziennik'),
-        el('p', { class: 'muted' }, 'Co grałeś i jak idzie. Co zagrać, podpowiada ekran Wróć do muzyki.'),
+        el('p', { class: 'muted' }, 'Co grałeś i jak idzie. Co jeszcze można, pokazuje Mapa.'),
         // 1.28: the old prescribed session is still here, folded: a plan when you want one, never a curriculum
         el('details', { class: 'plan-opt', open: !!store.data.settings.planOpen, ontoggle: (e) => { if (store.data.settings.planOpen !== e.target.open) { store.data.settings.planOpen = e.target.open; store.save(); } } },
         el('summary', {}, `Sesja ćwiczeń, gdy chcesz plan (${total} minut)`),
@@ -668,11 +671,11 @@ function pilot(action) {
     if (run) { blockOver(); return; }
     // 1.23: Esc / C60 = Stop in the current mode; a second press within 2 s goes back to the start screen
     const now = Date.now();
-    if (view !== 'start' && now - lastEndAt < 2000) { lastEndAt = 0; go('start'); return; }
+    if (view !== 'granie' && now - lastEndAt < 2000) { lastEndAt = 0; go('granie'); return; }
     lastEndAt = now;
     if (instance && instance.onPilot) instance.onPilot('end');
     bus.stop();
-    if (view !== 'start') toast('Stop. Jeszcze raz Esc (C60): Wróć do muzyki.');
+    if (view !== 'granie') toast('Stop. Jeszcze raz Esc (C60): Granie.');
     return;
   }
   if (action === 'pause' && run) { run.paused = !run.paused; if (!run.paused) run.endAt = Date.now() + (run.leftMs || 0); else run.leftMs = run.endAt - Date.now(); renderRunbar(); }
@@ -863,7 +866,7 @@ async function main() {
   setInterval(placeTick, 10000);
   document.body.classList.toggle('scena', !!store.data.settings.scena);
   const q = new URLSearchParams(location.search);
-  go(q.get('start') === '1' || !navigator.webdriver ? 'start' : 'kolo');
+  go(q.get('start') === '1' || !navigator.webdriver ? 'granie' : 'kolo');
   renderWhat();
   onKeyChange(() => { const b = document.getElementById('whatplay'); const m = document.getElementById('whatmini'); if (!held.size) { if (b) fill(b); if (m) fill(m); } renderWhat(); });
   updateLink();

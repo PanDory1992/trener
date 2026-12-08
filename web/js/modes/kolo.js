@@ -281,7 +281,7 @@ export function mount(stage, ctx) {
     if (!alive) return;
     const due = reviews.due();
     // 1.29: reviews and suggestions live on Wróć do muzyki; here only a way there
-    fill(p2Bar, due.length && !walkCurrent() ? el('button', { class: 'btn small ghost p2-go', onclick: () => ctx.go && ctx.go('start') }, `Powtórki na dziś: ${due.length} → Wróć do muzyki`) : null);
+    fill(p2Bar, due.length && !walkCurrent() ? el('button', { class: 'btn small ghost p2-go', onclick: () => ctx.go && ctx.go('mapa') }, `Powtórki na dziś: ${due.length} → Mapa`) : null);
     fill(p2Msg,
       diceWhy && item && item.id === diceWhy.id ? el('p', { class: 'p2-why' }, diceWhy.text) : null,
       reviews.banner());

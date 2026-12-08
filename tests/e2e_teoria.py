@@ -54,8 +54,8 @@ def main():
             pg.goto("http://127.0.0.1:47810/")
             pg.wait_for_timeout(1500)
 
-            nav = [x.inner_text() for x in pg.locator("nav .nav-main .nav-label").all()]
-            ok("nav (1.26): Teoria in Zrozum, next to Koło", nav[4:6] == ["Teoria", "Koło tonacji"], str(nav))
+            nav = [x.inner_text() for x in pg.locator("nav .nav-tool .nav-label").all()]
+            ok("nav (2.3): Teoria among the tools, next to Koło", nav[3:5] == ["Teoria", "Koło tonacji"], str(nav))
             pg.click("nav >> text=Teoria")
             pg.wait_for_timeout(500)
             tabs = [x.inner_text().strip() for x in pg.locator(".th-tabs .tab").all()]

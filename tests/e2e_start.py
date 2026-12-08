@@ -65,14 +65,20 @@ def main():
             pg.goto("http://127.0.0.1:47810/?start=1")
             pg.wait_for_timeout(1500)
 
-            # --- the start screen ---------------------------------------------------------------------------------
-            ok("start screen first", "Wróć do muzyki" in pg.inner_text(".mode-head h1"))
-            ok("14 equal doors", pg.locator(".st-door").count() == 14, str(pg.locator(".st-door").count()))
+            # --- 2.3: Granie first, three places, the tools below ---------------------------------------------------
+            ok("Granie first: the mirror says Zagraj cokolwiek", pg.locator(".gr-big").count() == 1 and "Zagraj cokolwiek" in pg.inner_text(".gr-big"))
+            ok("one Zespół button in the bar", pg.get_by_role("button", name="Zespół", exact=True).count() == 1)
+            places = [x.inner_text() for x in pg.locator("nav .nav-place .nav-label").all()]
+            ok("three places: Granie, Moja muzyka, Mapa", places == ["Granie", "Moja muzyka", "Mapa"], str(places))
+            ok("the tools below, smaller", pg.locator(".nav-group", has_text="Narzędzia").count() == 1 and pg.locator("nav .nav-tool").count() >= 8)
+            pg.click(".nav-item[data-view=mapa]")
+            pg.wait_for_timeout(600)
+            ok("Mapa: 14 equal doors into styles", pg.locator(".st-door").count() == 14, str(pg.locator(".st-door").count()))
+            ok("Mapa: every tool, by what it is for", pg.locator(".mp-group").count() == 6 and pg.locator(".mp-tool").count() >= 18)
             ok("no competency ids on screen", not any(f" {x}{n} " in f" {pg.inner_text('#stage')} " for x in "OTRHKAISCM" for n in range(1, 8)))
-            ok("menu by what you want: Graj, Zrozum, Ćwicz, Słuch", all(g in pg.inner_text("nav") .replace("\n", " ").title() or g.upper() in pg.inner_text("nav") for g in ["Graj", "Zrozum", "Ćwicz", "Słuch"]))
             # --- 2.0: no news banner, no "nowe", no Co gdzie jest, no Fiszki; the status dot instead of the top bar ---------
             ok("no news banner, no 'nowe' marks", pg.locator(".st-news").count() == 0 and pg.locator(".nav-item.is-new").count() == 0)
-            ok("no Co gdzie jest in the menu", pg.locator('.nav-item[data-view="mapa"]').count() == 0)
+            ok("no Co gdzie jest (the old page): Mapa is the new one", "Co gdzie jest" not in pg.inner_text("nav"))
             pg.screenshot(path=str(SCRATCH / "start.png"), full_page=True)
             pg.wait_for_timeout(500)
             lk = pg.locator("#link")
@@ -87,11 +93,11 @@ def main():
             pg.click(".nav-item[data-view=cwicz]")
             pg.wait_for_timeout(300)
             ok("Ćwiczenia without Fiszki", pg.locator(".cw-tile[data-view=fiszki]").count() == 0 and pg.locator(".cw-tile").count() >= 7, str(pg.locator(".cw-tile").count()))
-            pg.click(".nav-item[data-view=start]")
+            pg.click(".nav-item[data-view=mapa]")
             pg.wait_for_timeout(400)
             pg.locator(".st-door", has_text="Manouche").click()
             pg.wait_for_timeout(600)
-            ok("a door opens the Jam with that style", pg.eval_on_selector(".jam-style", "e => e.value") == "manouche" and pg.eval_on_selector(".jam-pack", "e => e.value") == "manouche")
+            ok("a door opens Granie with that style", pg.evaluate("document.body.dataset.view") == "granie" and pg.eval_on_selector(".jam-style", "e => e.value") == "manouche" and pg.eval_on_selector(".jam-pack", "e => e.value") == "manouche")
 
             # --- Progresje: a rhythm, play along, a pass in time, then a detour -----------------------------------
             pg.click("nav >> text=Progresje")

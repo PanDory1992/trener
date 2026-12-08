@@ -126,7 +126,11 @@ export function mount(stage, ctx) {
   }
   const trailBox = el('div', { class: 'trail', 'aria-label': 'Twoje ostatnie dźwięki jako numery w tonacji' });
   const below = el('div', { class: 'jam-below' });
-  const startBtn = el('button', { class: 'btn primary big', onclick: () => (running ? stop() : start()) }, 'Start');
+  // 2.3 (C5): Granie mounts this same Jam, compact: its own top (Ostatnio, the mirror), one "Zespół" button,
+  // the editor and the rare settings under "Więcej". Every Jam function stays; nothing is a second engine.
+  const gr = ctx.granie || null;
+  const IDLE = gr ? 'Zespół' : 'Start';
+  const startBtn = el('button', { class: `btn primary big${gr ? ' gr-band' : ''}`, onclick: () => (running ? stop() : start()) }, IDLE);
   let peekUntil = 0, peekTimer = null;
   const lightsOn = () => st.lights || Date.now() < peekUntil;
   function peekLights() {
@@ -136,21 +140,27 @@ export function mount(stage, ctx) {
   }
   const lightsBox = el('input', { type: 'checkbox', checked: st.lights, onchange: (e) => { st.lights = e.target.checked; store.save(); shown.mark = null; if (!running) idleBoard(); } });
   add(stage,
-    el('header', { class: 'mode-head' }, el('div', { class: 'mode-title' },
+    gr ? gr.top : el('header', { class: 'mode-head' }, el('div', { class: 'mode-title' },
       el('h1', {}, 'Jam'),
       el('p', { class: 'mode-sub' }, 'Wybierz styl i akordy. Ja gram zespół, ty swoją partię. Nikt cię nie ocenia, po prostu grasz.'))),
-    quick, customBox, controlsWrap, board, chalBox, afterBox,
+    gr ? board : null,
+    quick,
+    gr ? el('details', { class: 'gr-more', open: st.grMore ? '' : null, ontoggle: (e) => { st.grMore = e.target.open; store.save(); } },
+      el('summary', {}, 'Więcej: akordy po kolei, edytor, wszystkie ustawienia zespołu'), customBox, controlsWrap) : null,
+    gr ? null : customBox, gr ? null : controlsWrap, gr ? null : board, chalBox, afterBox,
 
     below);
 
   // the play bar above the keyboard: Start, style, tempo, challenge, save, lights
+  const saveBtn = el('button', { class: 'btn', onclick: () => saveJam() }, 'Zapisz ten jam');
+  const toProg = el('button', { class: 'btn', title: 'Ta progresja w zakładce Progresje: szkielet, bas, siatka, Zamień / Pożycz', onclick: () => {
+    const p = prog(); const k = { li: key.li, acc: key.acc, mode: key.mode };
+    ctx.go && ctx.go('progresje', p.id === 'custom' ? { preset: { steps: p.steps.map(normStep).filter((x) => x && x.k === 'chord').map((x) => ({ ...x, bars: x.bars || st.bpc || 1 })), title: p.name, key: k, from: 'jam' } } : { preset: { prog: p.id, key: k } });
+  } }, 'W Progresjach');
+  // in Granie the bar keeps only what you touch while playing; the challenge and the rest go under "Więcej"
+  if (gr) controls.before(el('div', { class: 'actions gr-extra' }, chalPick, saveBtn, toProg));
   ctx.dock(el('div', { class: 'dock-stack' },
-    el('div', { class: 'actions jam-actions' }, startBtn, dockDyn, chalPick,
-      el('button', { class: 'btn', onclick: () => saveJam() }, 'Zapisz ten jam'),
-      el('button', { class: 'btn', title: 'Ta progresja w zakładce Progresje: szkielet, bas, siatka, Zamień / Pożycz', onclick: () => {
-        const p = prog(); const k = { li: key.li, acc: key.acc, mode: key.mode };
-        ctx.go && ctx.go('progresje', p.id === 'custom' ? { preset: { steps: p.steps.map(normStep).filter((x) => x && x.k === 'chord').map((x) => ({ ...x, bars: x.bars || st.bpc || 1 })), title: p.name, key: k, from: 'jam' } } : { preset: { prog: p.id, key: k } });
-      } }, 'W Progresjach'),
+    el('div', { class: 'actions jam-actions' }, startBtn, dockDyn, gr ? null : chalPick, gr ? null : saveBtn, gr ? null : toProg,
       el('label', { class: 'field inline', title: 'Światła na stałe. Bez tego C58 pokazuje je na 4 sekundy.' }, lightsBox, el('span', {}, 'Światła na stałe'))),
     // what you played, as numbers in the key: right under the buttons, close to the keys
     el('div', { class: 'trail-wrap' }, el('span', { class: 'doors-label' }, 'Co grasz:'), trailBox)));
@@ -241,7 +251,7 @@ export function mount(stage, ctx) {
         el('p', {}, pk.line, ' Posłuchaj: ', pk.listen.join(', '), '.'),
         el('p', {}, 'Spróbuj: ', pk.tries.join(' · '))) : null,
       el('label', { class: 'field' }, el('span', {}, 'Tonacja'),
-        el('select', { class: 'jam-key', onchange: (e) => { const k = ALL_KEYS[Number(e.target.value)]; key = k; setKey(k); manual.key = true; changed(); } },
+        el('select', { class: 'jam-key', onchange: (e) => { const k = ALL_KEYS[Number(e.target.value)]; key = k; setKey(k); manual.key = true; st.keyPicked = !!gr; changed(); } },
           el('optgroup', { label: 'Durowe' }, ALL_KEYS.map((k, i) => (k.mode === 'major' ? el('option', { value: i, selected: keyName(k) === keyName(key) }, keyName(k, true)) : null))),
           el('optgroup', { label: 'Molowe' }, ALL_KEYS.map((k, i) => (k.mode === 'minor' ? el('option', { value: i, selected: keyName(k) === keyName(key) }, keyName(k, true)) : null))))),
       el('label', { class: 'field' }, el('span', {}, 'Akordy'),
@@ -510,13 +520,15 @@ export function mount(stage, ctx) {
     const o = opts();
     manual = { key: false, tempo: false };
     if (!o.prog.steps.some((x) => { const n = normStep(x); return n && n.k === 'chord' && !n.skip; })) { toast('Najpierw ułóż własną progresję.'); return; }
+    // "Jak pasuje" (Granie): the band starts in the key you were just playing, unless you picked one by hand
+    if (gr && gr.keyHint && !st.keyPicked) { const k = gr.keyHint(); if (k && keyName(k) !== keyName(key)) { key = k; setKey(k); store.save(); renderControls(); renderBelow(); Object.assign(o, opts()); } }
     running = true;
     chalReset(); renderChal();
     startBtn.textContent = '■ Stop';
     startBtn.classList.add('running');
     const ci = countIn(o.groove, o.tempo, o.band);
     let t0;
-    try { t0 = await playEvents(ci.events, { lead: 0.4 }); } catch { if (token === runToken) { running = false; startBtn.textContent = 'Start'; toast('Serwer Trenera nie odpowiada.'); } return; }
+    try { t0 = await playEvents(ci.events, { lead: 0.4 }); } catch { if (token === runToken) { running = false; startBtn.textContent = IDLE; toast('Serwer Trenera nie odpowiada.'); } return; }
     if (!running || !alive || token !== runToken) return;
     await schedule(t0 + ci.seconds, null, 0, null, token, 0, null);
     loop();
@@ -677,7 +689,7 @@ export function mount(stage, ctx) {
     runToken++;
     // what was counted stays on screen; the windows of laps that will not sound are dropped
     tally.third.open = []; tally.qa.open = []; tally.summary = null;
-    startBtn.textContent = 'Start';
+    startBtn.textContent = IDLE;
     startBtn.classList.remove('running');
     if (was) bus.stop();
     if (!silent && alive) idleBoard();
@@ -757,7 +769,7 @@ export function mount(stage, ctx) {
       if (running) countChallenge(e);
       if (running) perfNote(e);
     },
-    pilotLabels: ['Start / Stop', 'Od nowa', 'Światła wł./wył.', 'Stop', 'Koniec'],
+    pilotLabels: ['Start / Stop', 'Od nowa', 'Światła na 4 s', 'Stop', 'Koniec'],
     onPilot(a) {
       if (a === 'start') { running ? stop() : start(); }
       if (a === 'repeat') start();

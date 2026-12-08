@@ -86,8 +86,8 @@ def main():
             pg.wait_for_timeout(1500)
 
             # --- nav and the Warsztat ------------------------------------------------------------------------------
-            nav = [x.inner_text() for x in pg.locator("nav .nav-main .nav-label").all()]
-            ok("nav (1.26): Wróć do muzyki, then Graj and Zrozum", nav[:6] == ["Wróć do muzyki", "Piosenki", "Progresje", "Jam", "Teoria", "Koło tonacji"], str(nav))
+            nav = [x.inner_text() for x in pg.locator("nav .nav-place .nav-label").all()] + [x.inner_text() for x in pg.locator("nav .nav-tool .nav-label").all()]
+            ok("nav (2.3): three places, then the tools", nav[:8] == ["Granie", "Moja muzyka", "Mapa", "Piosenki", "Progresje", "Jam", "Teoria", "Koło tonacji"], str(nav))
             pg.click("nav >> text=Progresje")
             pg.wait_for_timeout(500)
             tabs = [x.inner_text() for x in pg.locator(".tabs .tab").all()]

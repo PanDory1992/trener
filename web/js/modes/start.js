@@ -30,7 +30,7 @@ export function mount(stage, ctx) {
 
   // W-17: everything due today, from every corner of Trener
   // 1.29: the one place for reviews; at most 5 a day, the oldest first, the rest waits
-  const walker = reviewBar({ itemId: () => null, go: (v, x) => ctx.go && ctx.go(v, x || {}), rerender: () => ctx.go && ctx.go('start'), way: () => 'tempo' });
+  const walker = reviewBar({ itemId: () => null, go: (v, x) => ctx.go && ctx.go(v, x || {}), rerender: () => ctx.go && ctx.go(ctx.mapa ? 'mapa' : 'start'), way: () => 'tempo' });
   const revToday = dailyReviews();
   const revWaiting = allReviews().length - revToday.length;
   const album = ((store.data.modes.progresje || {}).album) || {};
@@ -41,26 +41,27 @@ export function mount(stage, ctx) {
   const mine = ((store.data.modes.jam || {}).saved || []).slice(0, 6);
 
   fill(stage,
-    el('header', { class: 'mode-head' }, el('div', { class: 'mode-title' }, el('h1', {}, 'Wróć do muzyki'),
-      el('p', { class: 'mode-sub' }, 'Zacznij od czegokolwiek: stylu, utworu, akordu albo ciekawości.'))),
+    el('header', { class: 'mode-head' }, el('div', { class: 'mode-title' }, el('h1', {}, ctx.mapa ? 'Mapa' : 'Wróć do muzyki'),
+      el('p', { class: 'mode-sub' }, ctx.mapa ? 'Co można: obok tego, co robisz, do powtórki, wejścia w style i wszystkie narzędzia. Nic tu nie jest obowiązkowe.' : 'Zacznij od czegokolwiek: stylu, utworu, akordu albo ciekawości.'))),
     el('div', { class: 'start' },
-      last && last.view && MODES[last.view] ? el('section', { class: 'st-sec st-last' },
+      ctx.mapa ? null : last && last.view && MODES[last.view] ? el('section', { class: 'st-sec st-last' },
         goBtn(ctx, `Graj dalej: ${MODES[last.view].title}`, [last.view, null], 'btn primary big'),
         goBtn(ctx, 'Przegląd dzisiejszej gry', ['muzyka', { review: 'today' }], 'btn big st-review')) : el('section', { class: 'st-sec st-last' },
         goBtn(ctx, 'Przegląd dzisiejszej gry', ['muzyka', { review: 'today' }], 'btn big st-review')),
-      el('section', { class: 'st-sec' }, el('h2', {}, 'Wejścia'),
-        el('div', { class: 'st-doors' },
-          STYLE_PACKS.map((p) => el('button', { class: 'st-door', title: p.line, onclick: () => ctx.go && ctx.go('jam', { preset: { pack: p.id } }) }, el('b', {}, p.name), el('span', {}, p.line))),
-          mine.map((s, i) => el('button', { class: 'st-door mine', onclick: () => ctx.go && ctx.go('jam', { preset: { saved: i } }) }, el('b', {}, s.name), el('span', {}, 'Twoje'))))),
-      sug.length ? el('section', { class: 'st-sec' }, el('h2', {}, 'Może teraz'),
+      sug.length ? el('section', { class: 'st-sec' }, el('h2', {}, ctx.mapa ? 'Obok tego, co robisz' : 'Może teraz'),
         el('div', { class: 'st-sug' }, sug.map((x) => goBtn(ctx, x.text, x.go, `btn st-sug-${x.kind}`)))) : null,
+      el('section', { class: 'st-sec' }, el('h2', {}, ctx.mapa ? 'Wejścia w style' : 'Wejścia'),
+        el('div', { class: 'st-doors' },
+          STYLE_PACKS.map((p) => el('button', { class: 'st-door', title: p.line, onclick: () => ctx.go && ctx.go(ctx.mapa ? 'granie' : 'jam', { preset: { pack: p.id } }) }, el('b', {}, p.name), el('span', {}, p.line))),
+          mine.map((s, i) => el('button', { class: 'st-door mine', onclick: () => ctx.go && ctx.go(ctx.mapa ? 'granie' : 'jam', { preset: { saved: i } }) }, el('b', {}, s.name), el('span', {}, 'Twoje'))))),
       revToday.length || due.length ? el('section', { class: 'st-sec st-due-sec' }, el('h2', {}, 'Do powtórki dziś'),
         revToday.length ? el('p', {}, el('button', { class: 'btn primary p2-due', title: revToday.map((x) => x.prompt).join('\n'), onclick: () => walker.start(revToday) }, `Zagraj powtórki (${revToday.length})`),
           el('span', { class: 'muted' }, ' po jednym przejściu bez świateł: ', revToday.map((x) => x.title).join(', '), '.')) : null,
         revWaiting > 0 ? el('p', { class: 'muted' }, `Najwyżej 5 powtórek dziennie. ${revWaiting} czeka na kolejne dni, najdawniejsze pójdą pierwsze.`) : null,
         due.length ? el('div', { class: 'st-due' }, due.map((d) => goBtn(ctx, d.text, d.go, 'btn small'))) : null) : null,
       el('section', { class: 'st-sec' }, freeBox),
-      el('p', {}, el('button', { class: 'btn ghost', onclick: () => ctx.go && ctx.go('umiem') }, 'Co już umiem zagrać →'))));
+      el('p', {}, el('button', { class: 'btn ghost', onclick: () => ctx.go && ctx.go('umiem') }, 'Co już umiem zagrać →')),
+      ctx.mapa || null));
 
   function renderFree() {
     const on = store.data.settings.freePlay !== false;
@@ -102,6 +103,6 @@ export function mountUmiem(stage, ctx) {
       sec('Powtarza się', 'Wychodzi ci sam w co najmniej 3 różne dni.', repeat),
       sec('Widziane', 'Wyszło co najmniej raz. To jeszcze nie znaczy, że umiesz.', seen),
       map,
-      el('p', {}, el('button', { class: 'btn ghost', onclick: () => ctx.go && ctx.go('start') }, '← Wróć do muzyki'))));
+      el('p', {}, el('button', { class: 'btn ghost', onclick: () => ctx.go && ctx.go('mapa') }, '← Mapa'))));
   return { destroy() {} };
 }

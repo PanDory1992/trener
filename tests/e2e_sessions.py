@@ -123,7 +123,9 @@ def main():
             # --- 2.2: Przegląd dzisiejszej gry (start screen) and Moja muzyka ------------------------------------------
             pg.goto("http://127.0.0.1:47810/?start=1")
             pg.wait_for_timeout(1200)
-            pg.get_by_role("button", name="Przegląd dzisiejszej gry").click()
+            pg.click(".nav-item[data-view=muzyka]")
+            pg.wait_for_timeout(1500)
+            pg.locator(".mm-sess-rev").first.click()
             pg.wait_for_selector(".rv-session", timeout=8000)
             rv = pg.inner_text(".rv-session")
             ok("Przegląd sesji: keys, chords you lean on, phrases", "Przegląd sesji" in rv and "C-dur" in rv and "Akordy, na których stoisz" in rv, rv.replace("\n", " | ")[:300])

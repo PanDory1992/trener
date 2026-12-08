@@ -74,6 +74,7 @@ let lastNoteAt = 0;
 let playSec = 0;
 const READING = new Set(['start', 'umiem', 'cwicz', 'help', 'settings', 'home']);
 const FREE_VIEWS = new Set(['start', 'umiem', 'cwicz', 'nowe', 'wolne', 'home', 'help', 'settings']);   // here playing is free playing            // 1.26 (W-24): playing time since the last body check
+let lastRepeatAt = 0;         // 2.1: C57 twice within 0.6 s = Złap to
 let lastEndAt = 0;           // the last Esc / C60 (a second one within 2 s leaves the mode)
 let insight = null;
 let weekRep = null;              // /api/week: dynamics this week vs the last one
@@ -182,7 +183,7 @@ async function showStatus() {
     h ? el('p', { class: 'muted st-small' }, `Wersja serwera: ${h.version}.`) : null,
     el('h3', {}, 'Klawisze pilota'),
     el('div', { class: 'pilot' }, PILOT_KEYS.map(([k], i) => el('button', { class: 'pk', type: 'button', onclick: () => { hideOverlay(); pilot(PILOT[12 + i]); } }, el('kbd', {}, k), el('span', {}, pilotNow[i])))),
-    el('p', { class: 'muted st-small' }, 'Na klawiaturze komputera: spacja = start, R = powtórz, H = podpowiedź, P = pauza, Esc = koniec, L = pętla.'),
+    el('p', { class: 'muted st-small' }, 'C57 dwa razy szybko (albo R dwa razy) = Złap to: ostatnie 2 minuty twojej gry zostają zapisane. Na klawiaturze komputera: spacja = start, R = powtórz, H = podpowiedź, P = pauza, Esc = koniec, L = pętla.'),
     el('div', { class: 'row' },
       bus.remote ? null : el('button', { class: 'btn ghost', type: 'button', onclick: () => { hideOverlay(); showPhone(); } }, 'Na telefonie'),
       el('button', { class: 'btn', type: 'button', onclick: () => hideOverlay() }, 'Zamknij'))));
@@ -641,7 +642,23 @@ function renderHelp(stage) {
 }
 
 // --- events -------------------------------------------------------------------------------------------------
+// --- 2.1: Złap to (C57 twice, or R twice): the last 2 minutes of your playing, kept ---------------------------------
+async function catchIt() {
+  bus.stop();                          // the first C57 may have started a replay: it is not what you meant
+  let r = null;
+  try { r = await bus.postJSON('/api/capture', { seconds: 120 }); } catch { r = null; }
+  if (!r) { toast('Nie udało się złapać: serwer nie odpowiada.', 'bad'); return; }
+  if (!r.ok) { toast(r.say || 'Nic do złapania.'); return; }
+  const sec = Math.round(r.dur);
+  toast(`Złapane: ${sec < 60 ? `${sec} s` : `${Math.floor(sec / 60)} min ${sec % 60} s`}, ${r.n} ${plural(r.n, 'dźwięk', 'dźwięki', 'dźwięków')}${r.pedal ? ' z pedałem' : ''}. Zapisane jako „${r.name}”.`, 'good');
+}
+
 function pilot(action) {
+  if (action === 'repeat') {
+    const now = Date.now();
+    if (now - lastRepeatAt < 600) { lastRepeatAt = 0; catchIt(); return; }
+    lastRepeatAt = now;
+  }
   if (!document.getElementById('overlay').hidden) {
     if (action === 'start' && run) nextBlock();
     return;

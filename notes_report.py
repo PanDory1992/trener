@@ -268,11 +268,12 @@ PHRASE_PAUSE = 3.0       # silence (no key down) longer than this ends a phrase
 PHRASE_MIN = 6           # shorter phrases (a key tried, a chord checked) are left out
 
 
-def day_phrases(folder: Path, day: datetime.date, pause: float = PHRASE_PAUSE, max_bytes: int = 60_000_000) -> list[dict]:
-    """Phrases played on `day` (local time): [{start, dur, n, notes: [[pitch, t, d, vel], ...]}], t and d in
-    seconds from the phrase start. A phrase ends when no key has been down for `pause` seconds."""
-    lo = datetime.datetime.combine(day, datetime.time()).timestamp()
-    hi = lo + 86400
+def day_events(folder: Path, day: datetime.date, max_bytes: int = 60_000_000, lo: float | None = None, hi: float | None = None) -> list[tuple]:
+    """Key events played on `day` (local time), or between lo and hi: [(t, on, note, vel)] sorted, from both formats."""
+    if lo is None:
+        lo = datetime.datetime.combine(day, datetime.time()).timestamp()
+    if hi is None:
+        hi = lo + 86400
     events = []
     for path in week_files(folder, day):
         mega = is_mega(path)
@@ -298,11 +299,17 @@ def day_phrases(folder: Path, day: datetime.date, pause: float = PHRASE_PAUSE, m
             if lo <= t < hi:
                 events.append((t, p[1] == "on", note, vel))
     events.sort()
+    return events
+
+
+def split_phrases(events: list[tuple], pause: float = PHRASE_PAUSE, min_notes: int = PHRASE_MIN) -> list[dict]:
+    """Pure: [(t, on, note, vel)] sorted -> phrases [{start, dur, n, notes: [[pitch, t, d, vel], ...]}], t and d in
+    seconds from the phrase start. A phrase ends when no key has been down for `pause` seconds."""
     out, cur, held, last_up = [], None, {}, None
     for t, on, note, vel in events:
         if on:
             if cur is None or (not held and last_up is not None and t - last_up > pause):
-                if cur and len(cur["notes"]) >= PHRASE_MIN:
+                if cur and len(cur["notes"]) >= min_notes:
                     out.append(cur)
                 cur, held = {"start": t, "notes": []}, {}
             if note in held:                                  # pressed again without a release
@@ -316,10 +323,15 @@ def day_phrases(folder: Path, day: datetime.date, pause: float = PHRASE_PAUSE, m
             n[2] = max(0.03, round(t - cur["start"] - n[1], 3))
             if not held:
                 last_up = t
-    if cur and len(cur["notes"]) >= PHRASE_MIN:
+    if cur and len(cur["notes"]) >= min_notes:
         out.append(cur)
     for ph in out:
         ph["n"] = len(ph["notes"])
         ph["dur"] = round(max(n[1] + n[2] for n in ph["notes"]), 2)
         ph["start"] = round(ph["start"], 3)
     return out
+
+
+def day_phrases(folder: Path, day: datetime.date, pause: float = PHRASE_PAUSE, max_bytes: int = 60_000_000) -> list[dict]:
+    """Phrases played on `day` (local time): [{start, dur, n, notes: [[pitch, t, d, vel], ...]}] (Zeszyt)."""
+    return split_phrases(day_events(folder, day, max_bytes), pause)

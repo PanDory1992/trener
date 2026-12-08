@@ -73,3 +73,5 @@ export async function getJSON(url) {
 }
 
 export function saveData(obj) { return post('/api/data', obj); }
+/** 2.1: POST to the API and read the JSON answer (fragments, capture). */
+export function postJSON(url, body) { return post(url, body); }

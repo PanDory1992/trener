@@ -13,3 +13,6 @@ web-1.0-kopia/
 # Spartito engine: Miki's own code, kept local (15.11.2026). Build: python3 tools/spartito_engine.py
 spartito-src/
 web/js/spartito/engine.js
+# 2.1: your playing (sessions, fragments) and its daily copies: only on the PC, never in git
+trener.db*
+trener.kopia-*.db

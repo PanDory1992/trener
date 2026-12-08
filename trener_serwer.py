@@ -16,6 +16,12 @@ network (iPhone, another computer) only with the key from klucz-telefonu.txt
   GET  /api/week         weekly dynamics report (this week vs the last one) and one task
   GET  /api/phrases      ?day=YYYY-MM-DD: that day's playing split into phrases (Nuty → Zeszyt)
   GET  /api/phone        (this PC only) the address with the key, for the QR code
+  2.1 (sessions.py, trener.db):
+  GET  /api/sessions     ?day=YYYY-MM-DD: sessions and fragments of a day (cut from the router's log)
+  GET  /api/fragments    ?kept=1 (yours) or ?days=7 (recent); GET /api/fragments/<id>: one with its notes
+  POST /api/fragments/<id>            {kept?, name?}   (PATCH works too)
+  POST /api/fragments/<id>/analysis   {analysis, v}    (the browser's harmony engine writes its result)
+  POST /api/capture      {seconds?}: Złap to, the last 2 minutes as a kept fragment
 Stdlib only, so it runs with the same Python as the router.
 """
 
@@ -41,14 +47,17 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import notes_report
+import sessions
+from collections import deque
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
 DATA_FILE = ROOT / "trener-dane.json"
+DB_FILE = ROOT / "trener.db"            # 2.1: sessions and fragments (never in git; a daily copy next to it)
 NOTES_DIR = ROOT.parent / "notes"   # 13.11: the router writes one file per ISO week (notes-RRRR-Wtt.csv)
 ROUTER = ("127.0.0.1", 47800)
 HTTP_ADDR = ("0.0.0.0", 47810)
-VERSION = "2.0.1"
+VERSION = "2.1"
 KEY_FILE = ROOT / "klucz-telefonu.txt"
 _build = {"at": 0.0, "id": ""}
 
@@ -91,6 +100,8 @@ class Bus:
         self.clients_lock = threading.Lock()
         self.last_heard = 0.0
         self.linked = False
+        self.keys = deque(maxlen=40000)     # 2.1: your keys (t, on, note, vel) for Złap to; ~20 min of busy playing
+        self.pedal = deque(maxlen=4000)     # (t, value) of the sustain pedal (the router's log has no pedal)
         self.last_client_seen = time.time()
         self.heap: list = []
         self.seq = 0
@@ -150,7 +161,19 @@ class Bus:
                 continue
             if isinstance(event, dict):
                 event["now"] = round(self.last_heard, 4)
+                self.remember(event)
                 self.broadcast(event)
+
+    def remember(self, e: dict):
+        """2.1: keep your recent keys and pedal (not Trener's own notes) for Złap to."""
+        try:
+            t = float(e.get("ts") or e["now"])
+            if e.get("t") == "note" and e.get("src", "keys") == "keys":
+                self.keys.append((t, bool(e.get("on")), int(e["note"]), int(e.get("vel") or 0)))
+            elif e.get("t") == "pedal" and (e.get("cc") == 64 or e.get("pedal") == "sustain"):
+                self.pedal.append((t, int(e.get("value") or 0)))
+        except (KeyError, TypeError, ValueError):
+            pass
 
     # --- scheduler ------------------------------------------------------------
     def schedule(self, t0: float, events: list) -> int:
@@ -282,6 +305,80 @@ def last_log(folder: Path = NOTES_DIR) -> dict:
     return {"file": f.name, "last": last, "check": notes_report.check_tail(f)}
 
 
+# --- 2.1: sessions and fragments (trener.db) ---------------------------------------------------------------
+DB = {"conn": None, "lock": threading.Lock(), "last_cut": None, "import": None}
+
+
+def db():
+    if DB["conn"] is None:
+        DB["conn"] = sessions.open_db(DB_FILE)
+    return DB["conn"]
+
+
+def cut_today(force: bool = False):
+    with DB["lock"]:
+        r = sessions.cut_day(db(), NOTES_DIR, date.today(), force=force)
+        DB["last_cut"] = time.time()
+        return r
+
+
+def db_worker():
+    """Once: import the last 4 weeks; then every 5 min cut today and keep one copy of the db a day."""
+    try:
+        with DB["lock"]:
+            DB["import"] = sessions.import_recent(db(), NOTES_DIR, date.today())
+        log.info("Sessions import: %s", DB["import"])
+    except Exception as e:      # the db must never take the server down
+        log.warning("Sessions import failed: %s", e)
+    while True:
+        try:
+            cut_today()
+            with DB["lock"]:
+                if sessions.daily_backup(db(), ROOT, date.today()):
+                    log.info("trener.db: daily copy made")
+        except Exception as e:
+            log.warning("Sessions cut failed: %s", e)
+        time.sleep(300)
+
+
+def api_sessions(day: str) -> dict:
+    try:
+        d = date.fromisoformat(day) if day else date.today()
+    except ValueError:
+        return {"error": "day"}
+    with DB["lock"]:
+        sessions.cut_day(db(), NOTES_DIR, d)
+        return {"day": d.isoformat(), "sessions": sessions.day_sessions(db(), d.isoformat())}
+
+
+def api_capture(bus, seconds: float) -> dict:
+    """Złap to: from the bus memory; after a restart (nothing in memory), from the router's log."""
+    now = time.time()
+    seconds = max(10.0, min(600.0, seconds))
+    keys = [k for k in list(bus.keys) if k[0] >= now - seconds]
+    pedal = [p for p in list(bus.pedal) if p[0] >= now - seconds]
+    if not any(k[1] for k in keys):
+        keys = notes_report.day_events(NOTES_DIR, date.today(), lo=now - seconds, hi=now + 1)
+        pedal = []
+    with DB["lock"]:
+        got = sessions.capture(db(), keys, pedal, now, seconds)
+    if not got:
+        return {"ok": False, "say": f"Nic nie zagrałeś w ostatnich {round(seconds / 60) if seconds >= 60 else round(seconds)} {'min' if seconds >= 60 else 's'}."}
+    return {"ok": True, **got}
+
+
+def db_info() -> dict:
+    try:
+        with DB["lock"]:
+            c = db()
+            n_s = c.execute("SELECT COUNT(*) FROM sessions").fetchone()[0]
+            n_f = c.execute("SELECT COUNT(*) FROM fragments").fetchone()[0]
+            n_k = c.execute("SELECT COUNT(*) FROM fragments WHERE kept = 1").fetchone()[0]
+        return {"sessions": n_s, "fragments": n_f, "kept": n_k, "last_cut": DB["last_cut"]}
+    except Exception as e:
+        return {"error": str(e)}
+
+
 def health(bus) -> dict:
     """Stan (F1): is everything that listens to your playing alive? Each source with the time of its last sign of life:
     the router's note file (and whether its lines keep the contract), the bus, the saved data."""
@@ -294,7 +391,7 @@ def health(bus) -> dict:
         data_at = None
     return {"version": VERSION, "now": now, "router": bus.linked, "log": log_info, "log_age": round(age) if age is not None else None,
             "capturing": (ROOT.parent / "capture-notes").exists(),
-            "bus_last": bus.last_heard or None, "data_last": data_at}
+            "bus_last": bus.last_heard or None, "data_last": data_at, "db": db_info()}
 
 
 _week_cache = {"at": 0.0, "value": None}
@@ -535,6 +632,20 @@ def make_handler(bus: Bus):
                 return self._json(health(bus))
             if path == "/api/phrases":
                 return self._json(phrases(parse_qs(url.query).get("day", [""])[0]))
+            if path == "/api/sessions":
+                return self._json(api_sessions(parse_qs(url.query).get("day", [""])[0]))
+            if path == "/api/fragments":
+                q = parse_qs(url.query)
+                with DB["lock"]:
+                    if q.get("kept"):
+                        return self._json({"fragments": sessions.kept_fragments(db())})
+                    days = min(60, max(1, int((q.get("days") or ["7"])[0]) if (q.get("days") or ["7"])[0].isdigit() else 7))
+                    return self._json({"fragments": sessions.recent_fragments(db(), time.time() - days * 86400)})
+            m = re.fullmatch(r"/api/fragments/(\d+)", path)
+            if m:
+                with DB["lock"]:
+                    f = sessions.fragment(db(), int(m.group(1)))
+                return self._json(f) if f else self._json({"error": "not found"}, 404)
             if path == "/":
                 path = "/index.html"
             target = (WEB / path.lstrip("/")).resolve()
@@ -596,6 +707,18 @@ def make_handler(bus: Bus):
             if path == "/api/stop":
                 bus.stop_all()
                 return self._json({"ok": True})
+            if path == "/api/capture":
+                sec = body.get("seconds", sessions.CAPTURE_S) if isinstance(body, dict) else sessions.CAPTURE_S
+                return self._json(api_capture(bus, float(sec) if isinstance(sec, (int, float)) else sessions.CAPTURE_S))
+            m = re.fullmatch(r"/api/fragments/(\d+)(/analysis)?", path)
+            if m and isinstance(body, dict):
+                fid = int(m.group(1))
+                with DB["lock"]:
+                    if m.group(2):
+                        ok = isinstance(body.get("analysis"), dict) and sessions.save_analysis(db(), fid, body["analysis"], int(body.get("v") or 1))
+                        return self._json({"ok": bool(ok)}, 200 if ok else 404)
+                    f = sessions.update_fragment(db(), fid, kept=body.get("kept"), name=body.get("name"))
+                return self._json(f) if f else self._json({"error": "not found"}, 404)
             if path == "/api/data":
                 if not isinstance(body, dict):
                     return self._json({"error": "object expected"}, 400)
@@ -603,6 +726,9 @@ def make_handler(bus: Bus):
                 return self._json({"ok": True, "mastery": merged.get("mastery", {}), "songs": merged.get("songs"),
                                    "settings": merged.get("settings"), "at": merged.get("at")})
             self.send_error(404)
+
+        def do_PATCH(self):
+            return self.do_POST()
 
         def _events(self):
             q = bus.subscribe()
@@ -706,6 +832,7 @@ def main(argv=None):
 
     if "--no-idle-exit" not in argv:
         threading.Thread(target=watchdog, daemon=True).start()
+    threading.Thread(target=db_worker, daemon=True).start()
     try:
         server.serve_forever(poll_interval=0.5)
     finally:

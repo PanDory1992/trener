@@ -20,6 +20,7 @@ import { ROLE_TONE } from './kolo.js';
 import { fnOf, fnClass, fnColor } from '../colors.js';
 import { WindowTally, thirdPc } from '../feedback.js';
 import { afterJam, beatOffset, swingFeel, pompe } from '../detectors.js';
+import { bandSwing } from '../bandfeel.js';
 import { grooveTags } from '../learner.js';
 
 export const id = 'jam';
@@ -726,7 +727,7 @@ export function mount(stage, ctx) {
     const c = w.c;
     const r = { b: c.barOffset * c.groove.beats + w.rel / c.tm.beat, dur: null, note: e.note, vel: e.vel, t, beatSec: c.tm.beat };
     perf.push(r); perfOpen.set(e.note, r);
-    perfGrid = { beats: c.groove.beats, swing: c.groove.swing || 0, beatSec: c.tm.beat, pompe: c.groove.id === 'manouche' };
+    perfGrid = { beats: c.groove.beats, swing: st.band ? bandSwing(c.groove, 60 / c.tm.beat, st.polish !== false) : c.groove.swing || 0, beatSec: c.tm.beat, pompe: c.groove.id === 'manouche' };
   }
   function showAfter() {
     if (!perfGrid || perf.length < 12) { fill(afterBox); return; }

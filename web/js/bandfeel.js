@@ -18,6 +18,17 @@ const LAID = new Set(['funk', 'neosoul', 'hiphop', 'motown', 'purdie', 'halftime
 const LONG_BASS = new Set(['ballada', 'jazzBallada', 'powerballad', 'gospel', 'slowblues']);
 export const ARC_BARS = 16;
 
+/**
+ * How much the band really swings (offbeat eighth later by this part of a beat): the style's own swing, or with
+ * the band polished (2.8) in the swing family up to 200 BPM, 0.06 more. One source for the playing and for
+ * „Po jamie” (2.9.2: it compared your eighths with the style's old value and said you swing more than the band).
+ */
+export function bandSwing(g, tempo, polished = true) {
+  const s = g.swing || 0;
+  if (!polished || s <= 0 || familyOf(g) !== 'swing' || tempo > 200) return s;
+  return Math.min(0.25, s + 0.06);
+}
+
 /** Events → notes {ch, p, t, end, v} (each on paired with its off) and back. */
 export function toNotes(events) {
   const open = new Map(), notes = [];
@@ -66,8 +77,9 @@ export function polish(events, { g, beat, bar, tempo, keysCh = 2, barOffset = 0 
   });
 
   // swing: the off-beat eighth of drums and bass later (at 200+ BPM eighths are almost even anyway)
-  if (fam === 'swing' && tempo <= 200 && g.swing > 0) {
-    const target = Math.min(0.75, 0.5 + g.swing + 0.06);
+  const sw = bandSwing(g, tempo);
+  if (sw !== (g.swing || 0)) {
+    const target = 0.5 + sw;
     ns = ns.map((n) => {
       if (n.ch !== DRUM && n.ch !== BASS) return n;
       const f = frac(n.t, beat);

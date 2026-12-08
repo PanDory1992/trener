@@ -69,6 +69,11 @@ def main():
             pg.wait_for_timeout(600)
             pg.locator("label:has-text('Perkusja i bas') input").check()
             pg.wait_for_timeout(200)
+            # 2.9.2: the 16-bar breathing of the polished band (2.8) can hide part of the soft/loud difference this
+            # test measures; here we check only that the band follows your dynamics, so the band as before
+            open_jam_settings(pg)
+            pg.locator("input.jam-polish").uncheck()
+            pg.wait_for_timeout(200)
             pg.locator(".jam-actions").get_by_role("button", name="Start", exact=True).click()
             # two chords per bar: the board shows Am then G within one bar (96 BPM → bar 2.5 s)
             names = []

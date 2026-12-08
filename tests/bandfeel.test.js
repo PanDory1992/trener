@@ -58,3 +58,25 @@ test('the band breathes over 16 bars', () => {
   const vel = (off) => { const c = lap('pop', { barOffset: off }); const d = ch(c, 9); return d.reduce((s, n) => s + n.v, 0) / d.length; };
   assert.ok(vel(8) > vel(0) + 5);
 });
+
+// 2.9.2: „Po jamie” compared your eighths with the style's old swing, not with what the polished band plays
+import { bandSwing } from '../web/js/bandfeel.js';
+import { afterJam } from '../web/js/detectors.js';
+test('bandSwing is what the band really plays, and „Po jamie” measures you against it', () => {
+  assert.ok(Math.abs(bandSwing(GROOVE.swing, 126) - 0.22) < 1e-9);
+  assert.equal(bandSwing(GROOVE.swing, 126, false), GROOVE.swing.swing);
+  assert.equal(bandSwing(GROOVE.bebop, 232), GROOVE.bebop.swing);
+  assert.equal(bandSwing(GROOVE.pop, 96), 0);
+  // the band's own offbeat eighths sit where bandSwing says
+  const c = lap('swing'), beat = c.tm.beat;
+  const offs = ch(c, 9).map((n) => (n.t / beat) % 1).filter((f) => f > 0.55 && f < 0.85);
+  const mean = offs.reduce((s, x) => s + x, 0) / offs.length;
+  assert.ok(Math.abs(mean - (0.5 + bandSwing(GROOVE.swing, GROOVE.swing.tempo))) < 0.03, `band offbeat at ${mean.toFixed(3)}`);
+  // you play exactly with the polished band: „jak zespół”, not „mocniej niż zespół”
+  const sw = bandSwing(GROOVE.swing, 126);
+  const notes = Array.from({ length: 16 }, (_, i) => [{ b: i, dur: 0.3, note: 64 }, { b: i + 0.5 + sw, dur: 0.2, note: 62 }]).flat();
+  const lines = afterJam(notes, { beats: 4, swing: sw, beatSec: 60 / 126 }).join(' ');
+  assert.ok(/jak zespół/.test(lines), lines);
+  const stale = afterJam(notes, { beats: 4, swing: GROOVE.swing.swing, beatSec: 60 / 126 }).join(' ');
+  assert.ok(!/jak zespół/.test(stale), 'with the old value the same playing was called different: ' + stale);
+});

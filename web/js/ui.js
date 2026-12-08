@@ -1,6 +1,6 @@
 // Small UI toolkit: elements, the live keyboard, charts.
-import { BLACK, noteName, onsetsBeats, plural } from './music.js';
-import { data, levelWord, mode as modeRec, successRate } from './store.js';
+import { BLACK, noteName, onsetsBeats } from './music.js';
+import { data } from './store.js';
 
 export function el(tag, attrs = {}, ...kids) {
   const node = document.createElement(tag);
@@ -149,30 +149,6 @@ export class Keyboard {
   clearAll() {
     for (const k of this.keys.values()) k.classList.remove('down', 'trainer');
   }
-}
-
-// --- level header for a mode ----------------------------------------------------------------------
-export function levelHeader(id, title, sub) {
-  const m = modeRec(id);
-  const rate = successRate(id);
-  const pct = ((m.level - 1) / 11) * 100;
-  return el('header', { class: 'mode-head' },
-    el('div', { class: 'mode-title' },
-      el('h1', {}, title),
-      sub ? el('p', { class: 'mode-sub' }, sub) : null),
-    el('div', { class: 'level', title: 'Poziom dopasowuje się sam: po udanej próbie rośnie trochę, po nieudanej spada bardziej. Ustala się tam, gdzie trafiasz mniej więcej 4 na 5.' },
-      el('div', { class: 'level-top' },
-        el('span', { class: 'level-num' }, m.level.toFixed(1)),
-        el('span', { class: 'level-word' }, levelWord(m.level))),
-      el('div', { class: 'level-bar' }, el('span', { style: { width: `${pct}%` } })),
-      el('div', { class: 'level-rate' }, rate == null ? 'jeszcze bez prób' : `${Math.round(rate * 100)}% udanych (${Math.min(20, m.hist.length)} ${plural(Math.min(20, m.hist.length), 'ostatnia próba', 'ostatnie próby', 'ostatnich prób')})`)));
-}
-
-export function refreshLevel(container, id) {
-  const old = container.querySelector('.mode-head .level');
-  if (!old) return;
-  const fresh = levelHeader(id, '', '').querySelector('.level');
-  old.replaceWith(fresh);
 }
 
 /** Big status line: "Słuchaj", "Twoja kolej"... */

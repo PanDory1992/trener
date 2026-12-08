@@ -60,7 +60,6 @@ const patternCache = new Map();
 function patternTokens(rn, mode) {
   const id = `${mode}|${rn}`;
   if (!patternCache.has(id)) {
-    const key = { tonicPc: 0, li: 0, acc: 0, mode };
     patternCache.set(id, parseNumerals(rn).map((s) => ({ semi: mod12([0, 2, 4, 5, 7, 9, 11][s.d - 1] + s.a), base: base(s.q) })));
   }
   return patternCache.get(id);

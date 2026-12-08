@@ -105,7 +105,6 @@ const BORROWED_FN = { '2:-1': 'S', '3:-1': 'T', '4:0': 'S', '5:0': 'D', '6:-1': 
 export function undress(key, steps, n, { plain = false } = {}) {
   const list = steps.map(normStep).filter(Boolean);
   const info = analyze(key, list);
-  const byI = new Map(info.map((x) => [x.i, x]));
   const out = list.map((s) => ({ ...s }));
   // targets first (a secondary dominant becomes the chord it leads to, so do those after the others)
   const prim = (f) => { const [d, a, q] = PRIMARY[key.mode][f] || PRIMARY[key.mode].T; return { d, a, q }; };
@@ -335,8 +334,6 @@ export function wayPlan(key, steps, way, { color = 'triads' } = {}) {
 }
 
 // --- Zamień / Pożycz -------------------------------------------------------------------------------------------------
-const label = (key, st) => stepChord(key, st, { color: 'triads' }).number;
-const nameOf = (key, st) => stepChord(key, st, { color: 'triads' }).name;
 const stepOfPc = (key, pc, q) => { const sp = simpleSpell(key, mod12(pc)); return asStep(key, sp.li, mod12(pc), q); };
 
 /**
@@ -421,4 +418,4 @@ export function applyReplacement(steps, i, option) {
   return out;
 }
 
-export { label as stepLabel, nameOf as stepName, keyName, degreeOf, degLabel, scaleName };
+export { keyName, degreeOf, degLabel, scaleName };

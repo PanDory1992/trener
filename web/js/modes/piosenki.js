@@ -22,14 +22,11 @@ import { analyzePass } from '../feedback.js';
 import { reviewBar } from '../reviewbar.js';
 import {
   parseChart, guessKeys, numberOf, inFamily, moveChord, chordObj, shiftedKey, explainOutside, findProgressions,
-  bestShift, degreeIn, sectionKey, STARTERS,
+  degreeIn, sectionKey, STARTERS,
 } from '../songs.js';
 
 export const id = 'piosenki';
-export const RANGE = [36, 84];
 
-const semis = (n) => `${n} ${n === 1 ? 'półton' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'półtony' : 'półtonów'}`;
-const NOTE = (m) => `${['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'][((m % 12) + 12) % 12]}${Math.floor(m / 12) - 1}`;
 
 function chordMarks(c, notes, fn = null) {
   return notes.map((n) => {
@@ -65,7 +62,6 @@ export function mount(stage, ctx) {
   }
   let alive = true;
   let editing = null;        // null | {id?, title, text}
-  let capture = null;        // {what: 'voice'|'melody', lo?}
   let item = null;
 
   const listBox = el('div', { class: 'song-list' });
@@ -278,33 +274,6 @@ export function mount(stage, ctx) {
     const ev = [];
     notes.forEach((n, i) => { ev.push({ t: i * 0.012, m: [0x90, n, vel] }, { t: dur, m: [0x80, n, 0] }); });
     playEvents(ev, { lead: 0.05 }).catch(() => {});
-  }
-
-  function voiceRow(a) {
-    const voice = store.data.settings.voice || null;
-    const mel = a.m.melody || null;
-    const fit = voice && mel ? bestShift(mel, voice) : null;
-    const nowShift = a.m.shift || 0;
-    const nowOct = a.m.octave || 0;
-    const octTxt = (o) => (o < 0 ? ', śpiewasz oktawę niżej' : o > 0 ? ', śpiewasz oktawę wyżej' : '');
-    let advice = null;
-    if (fit) {
-      const target = shiftedKey(a.orig, fit.shift);
-      const T = nowShift + 12 * nowOct;
-      const cur = { low: mel.lo + T - voice.lo, high: voice.hi - (mel.hi + T) };
-      const curTxt = cur.low >= 0 && cur.high >= 0 ? `Teraz pasuje${octTxt(nowOct)}: zapas ${semis(cur.low)} na dole, ${semis(cur.high)} na górze.` : cur.low < 0 ? `Teraz za nisko o ${semis(-cur.low)}${octTxt(nowOct)}.` : `Teraz za wysoko o ${semis(-cur.high)}${octTxt(nowOct)}.`;
-      const same = fit.shift === nowShift && fit.octave === nowOct;
-      advice = el('span', { class: 'voice-advice' }, curTxt, ' ',
-        fit.fits
-          ? (same ? el('b', {}, 'To najlepsza tonacja dla ciebie.') : el('button', { class: 'pick small on', onclick: () => { a.m.shift = fit.shift; a.m.octave = fit.octave; store.save(); renderCard(); } }, `Najlepiej ${keyName(target, true)} (${fit.shift > 0 ? '+' : ''}${fit.shift}${octTxt(fit.octave)}): zapas ${fit.room.low} / ${fit.room.high}`))
-          : el('b', {}, `Melodia jest szersza niż twój zakres o ${semis(-Math.min(fit.room.low, fit.room.high))}. Wybierz, czy wolisz zapas na dole, czy na górze.`));
-    }
-    return el('div', { class: 'voice-row' },
-      el('span', {}, 'Twój głos: ', el('b', {}, voice ? `${NOTE(voice.lo)}–${NOTE(voice.hi)}` : 'nieustawiony'), ' '),
-      el('button', { class: 'pick small', onclick: () => { capture = { what: 'voice' }; setStatus('Zagraj na klawiaturze najniższy dźwięk, który śpiewasz swobodnie.', 'turn'); } }, voice ? 'zmień' : 'ustaw'),
-      el('span', {}, ' · Melodia: ', el('b', {}, mel ? `${NOTE(mel.lo)}–${NOTE(mel.hi)}` : '?'), ' '),
-      el('button', { class: 'pick small', title: 'Zagraj najniższy i najwyższy dźwięk melodii tak, jak śpiewasz ją w oryginalnej tonacji', onclick: () => { capture = { what: 'melody' }; setStatus(`Zagraj najniższy dźwięk melodii (tak, jak ją śpiewasz w ${keyName(a.orig, true)}).`, 'turn'); } }, mel ? 'zmień' : 'ustaw'),
-      advice);
   }
 
   function stepsInside(a, sec) {
@@ -556,15 +525,6 @@ export function mount(stage, ctx) {
 
   return {
     onNote(e) {
-      if (capture && e.on) {
-        const a = analyse(current());
-        if (capture.lo == null) { capture.lo = e.note; setStatus(capture.what === 'voice' ? 'Teraz najwyższy dźwięk, który śpiewasz swobodnie.' : 'Teraz najwyższy dźwięk melodii.', 'turn'); return; }
-        const r = { lo: Math.min(capture.lo, e.note), hi: Math.max(capture.lo, e.note) };
-        if (capture.what === 'voice') { store.data.settings.voice = r; toast(`Twój głos: ${NOTE(r.lo)}–${NOTE(r.hi)}.`); }
-        else { a.m.melody = r; toast(`Melodia: ${NOTE(r.lo)}–${NOTE(r.hi)}.`); }
-        capture = null; store.save(); renderCard();
-        return;
-      }
       guide.feed(e);
     },
     // C56–C60 follow "Kto gra": with the band, C56 plays this part with the band (again = stop), C57 from the start

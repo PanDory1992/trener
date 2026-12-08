@@ -3,7 +3,7 @@
 //
 // The trick that lets a MIDI keyboard "see" fingers: in a fixed five-finger position every key has
 // one finger. Play the right key and you used the right finger (as long as the hand stays put).
-import { fingering, keyName, scaleNotes } from './theory.js';
+import { fingering, scaleNotes } from './theory.js';
 
 const mod12 = (x) => ((x % 12) + 12) % 12;
 export const FINGER_SIGN = ['', '①', '②', '③', '④', '⑤'];
@@ -259,5 +259,4 @@ export function crossingStats(notes, steps, hand) {
   return { ratio: Math.round(ratio * 100) / 100, worst: { label: worst.label, ratio: Math.round((worst.gap / med) * 100) / 100 } };
 }
 
-export const keyLabel = (k) => keyName(k, true);
 export { mod12 };

@@ -4,11 +4,7 @@ import { handsOf } from '../handzones.js';
 import * as bus from '../bus.js';
 import { getKey, setKey } from '../key.js';
 import * as store from '../store.js';
-import {
-  ALL_KEYS, chord, degreeChord, family, fingering, inversions, keyAt, keyName, keySignature, PATTERNS, PROGRESSIONS,
-  progressionChords, relativeOf, SCALES, scaleNotes, stepPattern, stepKey, voicing, bassNote, wheelIndex, whyFamily, whyInversions, whyScale,
-  WHEEL_MAJOR, SCALE_GROUPS, MINORISH, keyByTonic, makeKey, LETTERS,
-} from '../theory.js';
+import { ALL_KEYS, degreeChord, family, fingering, inversions, keyAt, keyName, keySignature, PATTERNS, PROGRESSIONS, progressionChords, relativeOf, SCALES, scaleNotes, stepPattern, stepKey, voicing, bassNote, wheelIndex, whyFamily, whyInversions, whyScale, SCALE_GROUPS, MINORISH, keyByTonic, makeKey, LETTERS } from '../theory.js';
 import { ScaleDetector, runShape } from '../scaledetect.js';
 import { el, fill, add, svg, toast } from '../ui.js';
 import { chordAttrs } from '../chordui.js';
@@ -20,7 +16,7 @@ import { fnOf, fnColor, fnClass, FN } from '../colors.js';
 import { analyzePass, chordToneShare, thirdOnChanges, challengeLine, thirdPc, silentDrift, detourStep } from '../feedback.js';
 import { silentBar } from '../click.js';
 import { walkCurrent } from '../suggest.js';
-import { reviewBar, allSongs } from '../reviewbar.js';
+import { reviewBar } from '../reviewbar.js';
 
 export const id = 'kolo';
 export const RANGE = [36, 84];
@@ -276,7 +272,6 @@ export function mount(stage, ctx) {
   }
 
   // --- Kostka, powtórki, podpowiedzi ----------------------------------------------------------------------
-  function go(open) { if (open && ctx.go) ctx.go(open.view, { preset: open.preset }); }
   function renderP2() {
     if (!alive) return;
     const due = reviews.due();
@@ -584,8 +579,7 @@ export function mount(stage, ctx) {
       const c = fam[selChord];
       steps = inversions(c, 55).map((inv) => ({ notes: inv.notes, marks: chordMarks(c, inv.notes, { fn: fnOf(key, c) }), label: c.name, sub: inv.name, beats: 2, vel: 60, fn: fnOf(key, c) }));
     } else {
-      let prev = null;
-      steps = fam.map((c) => { const v = voicing(c, { prev: null, center: 62, lo: 55, hi: 72 }); prev = v; return { notes: v, marks: chordMarks(c, v, { fn: fnOf(key, c) }), label: c.number, sub: c.name, small: c.tones.map((t) => t.name).join(' '), beats: 2, vel: 60, fn: fnOf(key, c) }; });
+      steps = fam.map((c) => { const v = voicing(c, { prev: null, center: 62, lo: 55, hi: 72 }); return { notes: v, marks: chordMarks(c, v, { fn: fnOf(key, c) }), label: c.number, sub: c.name, small: c.tones.map((t) => t.name).join(' '), beats: 2, vel: 60, fn: fnOf(key, c) }; });
     }
     const sel = selChord != null ? fam[selChord] : null;
     useItem(invMode && sel ? `akordy|przewroty|${selChord}${st.sevenths ? 7 : 3}` : `akordy|rodzina|${st.sevenths ? 7 : 3}`);
@@ -649,7 +643,7 @@ export function mount(stage, ctx) {
       prevName = c.name;
       const root = bassNote(c, 43);
       const byBeat = new Map();
-      for (const [b, what, d] of pat.ev) {
+      for (const [b, what] of pat.ev) {
         const n = what === 'R' ? [root] : what === '5' ? [root + 7] : what === 'C' ? v : [v[Number(what.slice(1)) % v.length]];
         const h = what === 'R' || what === '5' ? 'L' : 'R';
         if (!byBeat.has(b)) byBeat.set(b, []);

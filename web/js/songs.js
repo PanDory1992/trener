@@ -290,35 +290,6 @@ export function findProgressions(key, chords) {
   return found;
 }
 
-// --- the voice ----------------------------------------------------------------------------------------------
-/**
- * Best key for a melody range [lo, hi] (MIDI, in the original key) inside a voice range.
- * You may also sing it an octave lower or higher (a man singing a woman's song): the total move
- * T = shift + 12·octave, the key moves by shift (−6…+5), the voice by T.
- * Returns { shift, octave, room: {low, high}, fits } — room = semitones to spare below and above.
- */
-export function bestShift(melody, voice) {
-  if (!melody || !voice) return null;
-  let best = null;
-  for (let T = -19; T <= 19; T++) {
-    const shift = ((((T + 6) % 12) + 12) % 12) - 6;
-    const octave = (T - shift) / 12;
-    const low = melody.lo + T - voice.lo;
-    const high = voice.hi - (melody.hi + T);
-    const worst = Math.min(low, high);
-    // fit first, then balance, then a small key change, then the original octave
-    const score = worst * 10 - Math.abs(low - high) - Math.abs(shift) * 0.3 - Math.abs(octave) * 0.5;
-    if (!best || score > best.score) best = { shift, octave, room: { low, high }, fits: worst >= 0, score };
-  }
-  return best;
-}
-
-// --- durations → steps ------------------------------------------------------------------------------------
-/** Beats per chord for a section: as written (bars), or a fixed number of bars per chord. */
-export function sectionBeats(sec, barsPerChord = 0) {
-  return sec.chords.map((_, i) => (barsPerChord ? 4 * barsPerChord : sec.beats[i] || 4));
-}
-
 // --- starter songs: chords only, no lyrics (simplified; check against the recording) ---------------------
 export const STARTERS = [
   { id: 'st-standbyme', title: 'Stand by Me (Ben E. King)', note: 'Zwrotka. Jedna progresja na całą piosenkę: 1 – 6m – 4 – 5.',

@@ -4,7 +4,7 @@
 // what the band rework (E4) changes. Not in the menu: Mapa → Słuch, and Pomoc.
 import * as bus from '../bus.js';
 import * as store from '../store.js';
-import { el, fill, toast } from '../ui.js';
+import { el, fill } from '../ui.js';
 import { TESTS, pair } from '../listening.js';
 
 const PICKS = [['1', 'Lepiej 1'], ['same', 'Bez różnicy'], ['2', 'Lepiej 2']];

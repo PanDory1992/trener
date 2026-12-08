@@ -9,7 +9,7 @@
 import { ALL_KEYS, keyAt, QUALITY } from './theory.js';
 import { stepChords, identify } from './chords.js';
 import { CATALOG, signature, withBars } from './progs.js';
-import { triadOfChord, plr, plrPath, triadId, parseTriad, triadPcs, PLR_SAY, analyze } from './lenses.js';
+import { plr, plrPath, triadId, parseTriad, triadPcs, PLR_SAY } from './lenses.js';
 import { fnOf } from './colors.js';
 
 const mod12 = (x) => ((x % 12) + 12) % 12;

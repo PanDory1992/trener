@@ -131,13 +131,6 @@ h2 { font-size: 20px; font-weight: 700; }
 .mode-title { max-width: 62ch; min-width: 0; }
 .mode-sub { color: var(--ink-2); margin: 8px 0 0; }
 .mode-sub.small { font-size: 14px; color: var(--ink-3); margin: 0; }
-.level { min-width: 210px; background: var(--panel); border-radius: 14px; padding: 12px 16px; border: 1px solid var(--line); }
-.level-top { display: flex; align-items: baseline; gap: 10px; }
-.level-num { font: 800 30px/1 var(--display); color: var(--mode); font-variant-numeric: tabular-nums; }
-.level-word { color: var(--ink-2); }
-.level-bar { height: 6px; background: #1a1630; border-radius: 3px; margin: 10px 0 6px; overflow: hidden; }
-.level-bar span { display: block; height: 100%; background: var(--mode); border-radius: 3px; }
-.level-rate { font-size: 13px; color: var(--ink-3); }
 .level-change { color: var(--ink-2); font-size: 15px; }
 
 .status-wrap { margin: 6px 0 18px; }
@@ -820,10 +813,9 @@ body.compact .fing-hint, body.compact .walk-label { display: none; }
 .song-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .song-head h2 { font-size: 28px; margin: 0; }
 .song-tools { display: flex; gap: 6px; }
-.key-row, .voice-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.key-row b, .voice-row b { color: var(--c-song); }
+.key-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.key-row b { color: var(--c-song); }
 .key-pick { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; margin-left: 6px; font: inherit; font-size: 13px; }
-.voice-advice { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--ink-2); }
 .song-title-in, .song-text-in { width: 100%; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font: inherit; }
 .song-text-in { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 14px; line-height: 1.45; resize: vertical; }
 .song-chart { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; max-height: 300px; overflow: auto;
@@ -862,10 +854,9 @@ body.compact .song-card .mastery { order: 5; }
 body.compact .song-card .song-chart { order: 6; }
 body.compact .song-card .song-head { order: 7; }
 body.compact .song-card .key-row { order: 8; }
-body.compact .song-card .voice-row { order: 9; }
 body.compact .song-card .pat-row { order: 10; }
 body.compact .song-card .song-steps { order: 11; }
-body.compact .key-row, body.compact .voice-row { font-size: 14px; }
+body.compact .key-row { font-size: 14px; }
 .sc-key { color: var(--ink-3); font-weight: 600; }
 
 /* --- Prio 2 --- */

@@ -4,7 +4,6 @@
 
 export const SP = 10;                       // staff space in SVG units
 export const RED = [0.86, 0.16, 0.22, 1];
-export const GREEN = [0.13, 0.55, 0.25, 1];
 const ENGRAVE = { split: 60, quant: 12, tuplets: true, overlap: 'tie', extraBar: false };
 
 /** Trener's key (theory.js) → key signature in fifths, -6..6, as Spartito counts it. */

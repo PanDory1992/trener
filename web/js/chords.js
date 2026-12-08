@@ -150,7 +150,6 @@ export function normStep(s) {
   if (!s || typeof s !== 'object') return null;
   return { k: 'chord', a: 0, bars: 0, ...s };
 }
-export const isMarker = (s) => s && (s.k === 'sec' || s.k === 'text' || s.k === 'mod');
 
 /** Chord object of a chord step in a key (with number, slash bass, own formula). */
 export function stepChord(key, s, { color = 'auto', jazz = false, ninths = false } = {}) {

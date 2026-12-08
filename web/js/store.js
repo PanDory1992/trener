@@ -205,14 +205,6 @@ export function dayRec(d = today()) {
   return data.days[d];
 }
 
-export function levelWord(level) {
-  if (level < 3) return 'rozgrzewka';
-  if (level < 5) return 'podstawy';
-  if (level < 7) return 'średni';
-  if (level < 9) return 'zaawansowany';
-  return 'mistrzowski';
-}
-
 export function newId() {
   return Math.random().toString(36).slice(2, 10);
 }

@@ -95,24 +95,6 @@ test('progressions found inside', () => {
   assert.ok(ids.includes('smutnyPop') && ids.includes('hymn'), ids.join());
 });
 
-test('voice fit: an octave lower counts', () => {
-  // melody A3–E5 (57–76), voice A2–G4 (45–67): an octave lower and +1 or +2
-  const b = S.bestShift({ lo: 57, hi: 76 }, { lo: 45, hi: 67 });
-  assert.ok(b.fits, JSON.stringify(b));
-  assert.equal(b.octave, -1);
-  assert.ok(Math.abs(b.shift) <= 2);
-});
-
-test('voice fit', () => {
-  // melody G3–C5 (55–72), voice A2–A4 (45–69): move down 4 → D♭? room
-  const b = S.bestShift({ lo: 55, hi: 72 }, { lo: 45, hi: 69 });
-  assert.ok(b.fits);
-  assert.ok(b.shift < 0);
-  assert.equal(b.room.low >= 0 && b.room.high >= 0, true);
-  const tooWide = S.bestShift({ lo: 40, hi: 75 }, { lo: 45, hi: 69 });
-  assert.equal(tooWide.fits, false);
-});
-
 test('starters parse and have a key', () => {
   for (const s of S.STARTERS) {
     const r = S.parseChart(s.text);

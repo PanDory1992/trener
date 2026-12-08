@@ -2,7 +2,6 @@
 // 1.10: a score and one tip, tolerances that fit the Keystation, your loudness drawn live, the error loop and series.
 import * as bus from '../bus.js';
 import { dynamicsPhrase, gradeDynamics, motifEvents, noteName, SHAPES } from '../music.js';
-import * as store from '../store.js';
 import { curveChart, el, legend, status, verdictChips, fill, add } from '../ui.js';
 import { Capture, Looper, seed } from './common.js';
 import { loopOn } from '../loop.js';

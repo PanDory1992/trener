@@ -5,13 +5,13 @@ import { CATALOG, FAMILIES, FAMILY_INFO, BY_ID, keyFor, filterCatalog } from '..
 import { STYLE_PACKS, PACK } from '../style-packs.js';
 import { getKey, setKey } from '../key.js';
 import * as store from '../store.js';
-import { countIn, GROOVE, GROOVES, GROOVE_GROUPS, jamCycle, ROLES, answerBar, bassMidi, KEYS_CH } from '../grooves.js';
+import { countIn, GROOVE, GROOVE_GROUPS, jamCycle, ROLES, answerBar, bassMidi, KEYS_CH } from '../grooves.js';
 import { progEditor } from '../editor.js';
 import { normStep, stepsToChart, detectKey, stepChords, identify, scaleMode, rekey } from '../chords.js';
 import { buildMidi, keySignature } from '../midi.js';
 import { DRUMMERS } from '../drummer.js';
 
-import { ALL_KEYS, family, keyAt, keyName, nameInKey, PROGRESSIONS, scaleNotes, stepKey, wheelIndex, FAMILY, degreeChord, keyByTonic } from '../theory.js';
+import { ALL_KEYS, keyName, nameInKey, PROGRESSIONS, scaleNotes, stepKey, wheelIndex, keyByTonic } from '../theory.js';
 import { el, fill, add, toast } from '../ui.js';
 import { chordAttrs } from '../chordui.js';
 import { playEvents, clickPatternSelect } from './common.js';

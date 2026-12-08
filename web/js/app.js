@@ -49,7 +49,6 @@ import { healthIssues, healthSources } from './health.js';
 import { placesUsage } from './usage.js';
 
 const ENGINES = { start: { mount: startMount }, umiem: { mount: mountUmiem }, muzyka, granie, mapa, pracownia, aranzer, odsluch, cwicz, echo, dynamika, akordy, docelowe, ucho, aksak, improv, wolne, kolo, jam, piosenki, palce, nuty, progresje, teoria };
-const MAIN = ['kolo', 'teoria', 'progresje', 'piosenki', 'jam'];
 const NAV = ['palce', 'echo', 'dynamika', 'akordy', 'docelowe', 'ucho', 'aksak', 'improv'];
 // 1.26 (W-26): the menu by what you want to do: play, understand, practise, listen
 const NAV_GROUPS = [

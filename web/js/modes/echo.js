@@ -5,7 +5,7 @@ import * as bus from '../bus.js';
 import { PHRASE_STYLES, styleMotif } from '../phrases.js';
 import { echoMotif, easierMotif, gradeEcho, gradeLegato, motifEvents, noteName, SCALES, variedMotif } from '../music.js';
 import * as store from '../store.js';
-import { el, rollChart, status, toast, verdictChips, legend, fill, add } from '../ui.js';
+import { el, rollChart, status, verdictChips, legend, fill, add } from '../ui.js';
 import { Capture, Looper, seed } from './common.js';
 import { loopOn } from '../loop.js';
 import { Coach, SAY, speedCurve } from '../drill.js';

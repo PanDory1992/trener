@@ -4,7 +4,7 @@
 // A Koło progression and its bank twin become one entry (one name, one "why"); the entry keeps both ids, so
 // "umiem" from the Koło and the Siłownia's history still point at it.
 // Every entry has editor steps ({k:'chord', d, a, q, bars, bass}), the same model as Jam's editor.
-import { PROGRESSIONS, QUALITY, degreeOf, keyByTonic, ALL_KEYS } from './theory.js';
+import { PROGRESSIONS, QUALITY, keyByTonic, ALL_KEYS } from './theory.js';
 import { BANK } from './progbank.js';
 import { stepChords, normStep } from './chords.js';
 import { FAMILY_INFO, THEORY_META, BANK_META, NEW_PROGRESSIONS, FAMILY_GROOVE, PROG_GROOVE } from './progs-data.js';
@@ -178,6 +178,3 @@ export function findInSteps(steps, mode) {
   }
   return found;
 }
-
-/** Root pitch class of a step in a key. */
-export const rootPcOf = (key, s) => degreeOf(key, s.d, s.a).pc;

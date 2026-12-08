@@ -3,7 +3,7 @@
 // apply(steps, key, at, variant) → new steps or null (cannot be done here). Steps are the editor's model; the moves
 // keep the total length: an inserted chord takes the second half of the chord before it.
 import { FAMILY, seventhOf, ninthOf, QUALITY } from './theory.js';
-import { stepChord, normStep, simpleSpell, asStep } from './chords.js';
+import { stepChord, simpleSpell, asStep } from './chords.js';
 import { withBars, parseNumerals } from './progs.js';
 import { triadOf, commonTones } from './lenses.js';
 
@@ -176,7 +176,7 @@ const MOVES_RAW = [
     hear: 'Soul, standardy jazzowe, ballady.',
     demo: ['ii7 V7 Imaj7 Imaj7', 1],
     where: (st, key) => chordIdx(st).filter((i) => st[i].d === 5 && st[i].a === 0 && isTonic(st[nextChord(st, i)])),
-    apply(steps, key, i) { const s = steps[i]; return split(steps, i, [{ d: 4, a: 0, q: 'm7', frac: 0.5 }, { d: 7, a: -1, q: 'dom7', frac: 0.5 }]); } },
+    apply(steps, key, i) { return split(steps, i, [{ d: 4, a: 0, q: 'm7', frac: 0.5 }, { d: 7, a: -1, q: 'dom7', frac: 0.5 }]); } },
   { id: 'septymy', name: 'Wszystko z septymą', group: 'Kolory', level: 2,
     say: 'Każdy trójdźwięk dostaje swoją septymę z tonacji: C → Cmaj7, Dm → Dm7, G → G7.',
     rule: 'Funkcje się nie zmieniają, zmienia się kolor. 5 dostaje małą septymę (dominanta), reszta septymy z gamy.',

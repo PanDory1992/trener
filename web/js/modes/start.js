@@ -4,7 +4,7 @@
 // playing. "Co już umiem zagrać" (umiem): sentences about music, never ids; the map only on request.
 import * as bus from '../bus.js';
 import * as store from '../store.js';
-import { el, fill, toast } from '../ui.js';
+import { el, fill } from '../ui.js';
 import { STYLE_PACKS } from '../style-packs.js';
 import { suggestions, canPlay, addFreePlay, dueList, claimLevel, CLAIM_WORDS } from '../learner.js';
 import { COMPS, DOMAINS } from '../competencies.js';

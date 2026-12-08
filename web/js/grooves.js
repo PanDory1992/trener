@@ -205,23 +205,6 @@ export const GROOVES = [
 ];
 export const GROOVE = Object.fromEntries(GROOVES.map((g) => [g.id, g]));
 
-/**
- * A drum fill for the end of the last bar: snare, then toms going down, louder towards the end.
- * Returns { from (first step of the fill), hits: [[step, note, vel]] } on the groove's grid.
- */
-export function fillPattern(g) {
-  const spb = g.grid / g.beats;
-  const len = Math.max(2, Math.min(g.grid - 1, Math.round(g.beats >= 4 ? spb * 2 : spb * 1.5)));
-  const from = g.grid - len;
-  const toms = [38, 38, 50, 48, 47, 45, 43, 43];
-  const hits = [];
-  for (let s = from; s < g.grid; s++) {
-    const k = Math.min(toms.length - 1, Math.floor(((s - from) / len) * toms.length));
-    hits.push([s, toms[k], Math.round(70 + 45 * ((s - from) / len))]);
-  }
-  return { from, hits };
-}
-
 export const ROLES = {
   solo: { name: 'Ty: solo', help: 'Gram akordy i bas, ty improwizujesz prawą ręką. Mocne kropki to dźwięki akordu, słabe to reszta skali.', trainer: { comp: true, bass: true } },
   akordy: { name: 'Ty: akordy', help: 'Gram bas (i perkusję z zespołem), ty grasz akordy prawą ręką. Na klawiszach widzisz układ, który najmniej skacze.', trainer: { comp: false, bass: true } },
@@ -229,7 +212,6 @@ export const ROLES = {
   sluchaj: { name: 'Posłuchaj', help: 'Gram wszystko. Słuchaj, patrz na klawisze i rozpoznawaj numery akordów.', trainer: { comp: true, bass: true } },
 };
 
-const VEL = { X: 108, x: 82, o: 46 };
 
 /** Seconds per beat and per step for a groove at a tempo. */
 export function timing(groove, tempo) {

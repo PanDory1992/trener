@@ -205,9 +205,6 @@ export function mount(stage, ctx) {
   function playLab() { const p = LAB_SOUND[topic().lab](); if (p) { stopAll(); playPass(p); } }
 
   // --- keyboard marks ----------------------------------------------------------------------------------------------
-  function marksOf(notes, roles, names) {
-    return notes.map((n, i) => ({ note: n, text: names ? names[i] : nn(n), sub: roles ? roles[i] : '', tone: ROLE_TONE[roles && roles[i]] || 'var(--mode)' }));
-  }
   function markKeys(list = null) { ctx.keyboard.mark(list || (LAB_MARKS[topic().lab] || (() => []))()); }
 
   // --- 1. Numery --------------------------------------------------------------------------------------------------
@@ -307,7 +304,7 @@ export function mount(stage, ctx) {
     const k = rk(l.mode);
     const wh = T.wheel();
     const cur = l.mode === 'minor' ? wh.find((w) => w.minorPc === st.root) : wh.find((w) => w.pc === st.root);
-    const R1 = 120, R2 = 84, R0 = 52, C = 130;
+    const R1 = 120, R0 = 52, C = 130;
     const ang = (i) => ((i * 30) - 90) * Math.PI / 180;
     const wheelSvg = svg('svg', { class: 'th-wheel', viewBox: '0 0 260 260', role: 'img', 'aria-label': 'Koło kwintowe' },
       wh.map((w) => {

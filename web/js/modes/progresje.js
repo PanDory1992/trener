@@ -24,7 +24,7 @@ import { reviewBar } from '../reviewbar.js';
 import { createPedalCoach } from '../pedalcoach.js';
 import { stepLevel } from '../drill.js';
 import { CATALOG, BY_ID, progFor, FAMILY_INFO, FAMILIES, filterCatalog, keyFor, withBars, barsOf } from '../progs.js';
-import { analyze, undress, topLayer, LAYERS, motions, motionProfile, MOTIONS, bassLine, triadOfChord, plr, plrPath, PLR_SAY, replacements, applyReplacement, WAYS_TO_PLAY, wayPlan, triadPcs, parseTriad } from '../lenses.js';
+import { analyze, undress, topLayer, LAYERS, motions, motionProfile, MOTIONS, bassLine, triadOfChord, plrPath, PLR_SAY, replacements, applyReplacement, WAYS_TO_PLAY, wayPlan, triadPcs, parseTriad } from '../lenses.js';
 import { MOVES, MOVE_BY_ID, MOVE_GROUPS, applyMove, movesFor, demoOf } from '../moves.js';
 import { RECIPES, runRecipe } from '../recipes.js';
 import { CELLS, CELL_BY_ID, cellsInSteps, collect, review as reviewCell, dueCells, cellStage, songCells } from '../cells.js';
@@ -590,7 +590,7 @@ export function mount(stage, ctx) {
     const moves = [];
     for (let j = 0; j + 1 < path.length; j++) moves.push({ from: ch[j].name, to: ch[j + 1].name, p: plrPath(path[j], path[j + 1]) });
     const box = el('div', { class: 'pr-grid-box' });
-    const drawGrid = () => fill(box, tonnetzSvg({ key, centerPc: key.tonicPc, path, held: liveTriad, now: nowK >= 0 ? path[nowK] : null, onPick: (t) => { const { root, kind } = parseTriad(t); const c = { tones: triadPcs(t).map((x) => ({ pc: x })), root: { pc: root } }; playChords([{ chord: c, voicing: triadPcs(t).map((x) => 60 + mod12(x - 0)).sort((a, b) => a - b), bass: 36 + root }], 1.2); } }));
+    const drawGrid = () => fill(box, tonnetzSvg({ key, centerPc: key.tonicPc, path, held: liveTriad, now: nowK >= 0 ? path[nowK] : null, onPick: (t) => { const { root } = parseTriad(t); const c = { tones: triadPcs(t).map((x) => ({ pc: x })), root: { pc: root } }; playChords([{ chord: c, voicing: triadPcs(t).map((x) => 60 + mod12(x - 0)).sort((a, b) => a - b), bass: 36 + root }], 1.2); } }));
     drawGrid();
     gridRedraw = drawGrid;
     return el('div', { class: 'pr-lens' },

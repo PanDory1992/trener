@@ -118,8 +118,6 @@ export class Capture {
   cancel() { this.closed = true; clearTimeout(this.timer); this.resolve(null); }
 }
 
-export function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
-
 export function seed() { return (Date.now() ^ (Math.random() * 1e9)) >>> 0; }
 
 /**

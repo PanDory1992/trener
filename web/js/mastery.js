@@ -58,14 +58,6 @@ export function dueReviews(day) {
     .map(([id]) => id);
 }
 
-/** Things with a review coming later (for the list in Fiszki): [{id, due, step}] soonest first. */
-export function upcomingReviews(day) {
-  return Object.entries(all())
-    .filter(([, r]) => r && typeof r === 'object' && r.stage >= 2 && dueOf(r) && !isDue(r, day))
-    .map(([id, r]) => ({ id, due: dueOf(r), step: r.step || 0 }))
-    .sort((a, b) => a.due.localeCompare(b.due) || a.id.localeCompare(b.id));
-}
-
 export function get(id) {
   const r = all()[id];
   return r ? { stage: 0, fade: 0, cleanRun: 0, best: 0, passes: 0, ...r } : { stage: 0, fade: 0, cleanRun: 0, best: 0, passes: 0 };

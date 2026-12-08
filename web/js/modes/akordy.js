@@ -2,13 +2,13 @@
 import * as bus from '../bus.js';
 import { checkChord, chordGymPlan, chordNames, chordPcs, chordTone, CHORDS, movement, pcName, progressionChords, PROGRESSIONS, referenceVoicing, rng, roleIn, VOICING_STYLES } from '../music.js';
 import { BANK_BY_ID, bankChords, bankStyle, FAMILIES, keyName, nextSet, PASS_SAY, secondPass, setTonic, withSevenths } from '../progbank.js';
-import { bottomWord, closestInversions, INV_NAMES, invPlan, invStage, invSymbol } from '../inversions.js';
+import { bottomWord, closestInversions, INV_NAMES, invPlan, invSymbol } from '../inversions.js';
 import { roundResult, stepLevel } from '../drill.js';
 import * as store from '../store.js';
 import { el, status, fill, add } from '../ui.js';
 import { nameAttrs } from '../chordui.js';
 import { addLine, createDrill, drillDock, seriesCard, verdict } from '../drillui.js';
-import { Looper, playEvents, seed } from './common.js';
+import { Looper, seed } from './common.js';
 
 export const id = 'akordy';
 const ROLE_TONE = { 1: 'var(--role-1)', 2: 'var(--role-3)', 3: 'var(--role-3)', 4: 'var(--role-3)', 5: 'var(--role-5)', 6: 'var(--role-7)', 7: 'var(--role-7)', 9: 'var(--role-t)', 11: 'var(--role-t)', 13: 'var(--role-t)' };
@@ -122,11 +122,6 @@ export function mount(stage, ctx) {
     rec.realRecent = [...(rec.realRecent || []).filter((x) => x !== pid), pid].slice(-RECENT);
     store.save();
     return { real: pid, keyPc: setTonic(set, pid), style: bankStyle(level, p, r), fam: set.fam, k: set.at + 1, n: set.ids.length, fresh };
-  }
-
-  function planTitle() {
-    if (plan.real) { const p = BANK_BY_ID[plan.real]; return `${p.name} w ${keyName(plan.keyPc, p.minor)}`; }
-    return `${PROGRESSIONS[plan.prog].name} od ${pcName(plan.keyPc, [5, 10, 3, 8, 1].includes(plan.keyPc))}`;
   }
 
   /** The style actually checked: with "Dowolny przewrót" on, the root need not be at the bottom. */

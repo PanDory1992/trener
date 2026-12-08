@@ -8,7 +8,6 @@
 
 import { COMPS, COMP } from './competencies.js';
 
-export const LEVEL_WORDS = ['', 'zaczynasz', 'z pomocą', 'sam', 'z zespołem', 'w różnych tonacjach'];
 const PLAY_CTX = new Set(['band', 'jam', 'song', 'free']);
 
 export function emptyModel() { return { v: 3, ev: {}, free: [], freeDone: {}, busy: {}, imported: false }; }

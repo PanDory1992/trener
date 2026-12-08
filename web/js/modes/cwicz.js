@@ -1,5 +1,4 @@
 // 1.29: one menu entry for the exercises with points (the menu went from 22 to 14 entries)
-import * as store from '../store.js';
 import { MODES } from '../store.js';
 import { el, fill } from '../ui.js';
 

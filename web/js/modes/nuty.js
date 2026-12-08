@@ -5,7 +5,7 @@
 //   Śpiewnik  a song from Piosenki: the band plays, you play the melody, out comes a lead sheet (chords, words)
 // The engine (Miki's Spartito, web/js/spartito/engine.js) is kept off git; without it this mode says so.
 import * as store from '../store.js';
-import { el, fill, add, status } from '../ui.js';
+import { el, fill, status } from '../ui.js';
 import { nameAttrs } from '../chordui.js';
 import { getKey, setKey, onKeyChange } from '../key.js';
 import { keyName, stepKey, wheelIndex, spellName } from '../theory.js';
@@ -16,11 +16,7 @@ import { parseChart, guessKeys, degreeIn, STARTERS } from '../songs.js';
 import { GROOVES } from '../grooves.js';
 import { songBand, chunkEvents } from '../bandplay.js';
 import { layoutSvg, label } from '../spartito/svg.js';
-import {
-  SP, RED, layout, chordNotes, sequenceNotes, stavesFor, groupOnsets, isMeter, fifthsOf, placeWords,
-  READ_LEVELS, levelItems, pickItem, checkCard, cardScore, noteCard, nextReadLevel, median,
-  engrave, estimateTempo, guessFifths, phraseNotes, melodyFrom, lyricWords, spaceSystems, sheetMarks,
-} from '../spartito/notes.js';
+import { SP, layout, chordNotes, sequenceNotes, stavesFor, groupOnsets, isMeter, fifthsOf, placeWords, READ_LEVELS, levelItems, pickItem, checkCard, cardScore, noteCard, nextReadLevel, median, engrave, estimateTempo, guessFifths, phraseNotes, melodyFrom, lyricWords, spaceSystems, sheetMarks } from '../spartito/notes.js';
 
 export const id = 'nuty';
 const SERIES = 20;

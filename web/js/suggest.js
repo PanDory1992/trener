@@ -1,9 +1,7 @@
 // Kostka i delikatne podpowiedzi: what to play when you do not want to choose, and a few quiet hints
 // computed from your progress. Also what every "umiem" item is (title, a "Zagraj …" prompt, how to open it).
 // Pure (tested in node): everything comes in as arguments (mastery records, today, a random function).
-import {
-  keyAt, keyName, keySignature, SCALES, PROGRESSIONS, PATTERNS, progressionChords, family, LETTERS,
-} from './theory.js';
+import { keyAt, keyName, keySignature, SCALES, PROGRESSIONS, PATTERNS, family, LETTERS } from './theory.js';
 import { FADE_NAMES, NEED_CLEAN, dueOf, isDue, daysBetween } from './mastery.js';
 import { plural } from './music.js';
 import { parseChart } from './songs.js';

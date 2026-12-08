@@ -1676,3 +1676,10 @@ body[data-view="granie"] .whatplay { display: none; }        /* the mirror is th
 body[data-view="granie"] .jam-board { padding: 8px 16px; min-height: 0; }
 body[data-view="granie"] .jam-board .jb-name { font-size: 40px; }
 .gr-extra { margin: 6px 0 10px; }
+/* 2.4: Warsztat */
+.warsztat { display: flex; flex-direction: column; gap: 10px; max-width: 900px; }
+.ws-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ws-l { min-width: 130px; color: var(--ink-2); }
+.ws-row input[type=number] { width: 80px; }
+.ws-shift { min-width: 110px; text-align: center; }
+.ws-seg { display: inline-flex; gap: 4px; flex-wrap: wrap; }

@@ -57,7 +57,7 @@ DB_FILE = ROOT / "trener.db"            # 2.1: sessions and fragments (never in 
 NOTES_DIR = ROOT.parent / "notes"   # 13.11: the router writes one file per ISO week (notes-RRRR-Wtt.csv)
 ROUTER = ("127.0.0.1", 47800)
 HTTP_ADDR = ("0.0.0.0", 47810)
-VERSION = "2.2"
+VERSION = "2.4"
 KEY_FILE = ROOT / "klucz-telefonu.txt"
 _build = {"at": 0.0, "id": ""}
 
@@ -712,6 +712,10 @@ def make_handler(bus: Bus):
             if path == "/api/capture":
                 sec = body.get("seconds", sessions.CAPTURE_S) if isinstance(body, dict) else sessions.CAPTURE_S
                 return self._json(api_capture(bus, float(sec) if isinstance(sec, (int, float)) else sessions.CAPTURE_S))
+            if path == "/api/fragments/new" and isinstance(body, dict) and isinstance(body.get("notes"), list):
+                with DB["lock"]:
+                    f = sessions.create_version(db(), int(body.get("parent_id") or 0), body["notes"][:20000], body.get("pedal"), body.get("name"))
+                return self._json(f) if f else self._json({"error": "parent"}, 404)
             m = re.fullmatch(r"/api/fragments/(\d+)(/analysis)?", path)
             if m and isinstance(body, dict):
                 fid = int(m.group(1))

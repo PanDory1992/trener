@@ -245,7 +245,8 @@ def fragment(conn, fid: int) -> dict | None:
         return None
     d = frag_summary(r)
     d.update(notes=json.loads(r["notes"]), pedal=json.loads(r["pedal"] or "[]"),
-             analysis=json.loads(r["analysis"]) if r["analysis"] else None, analysis_v=r["analysis_v"])
+             analysis=json.loads(r["analysis"]) if r["analysis"] else None, analysis_v=r["analysis_v"],
+             versions=[frag_summary(v) for v in conn.execute("SELECT * FROM fragments WHERE parent_id = ? ORDER BY id", (fid,))])
     return d
 
 
@@ -273,6 +274,21 @@ def update_fragment(conn, fid: int, kept=None, name=None) -> dict | None:
             conn.execute("UPDATE fragments SET kept = ? WHERE id = ?", (1 if kept else 0, fid))
         if name is not None:
             conn.execute("UPDATE fragments SET name = ? WHERE id = ?", (str(name)[:120] or None, fid))
+    return fragment(conn, fid)
+
+
+def create_version(conn, parent_id: int, notes: list, pedal: list | None = None, name: str | None = None) -> dict | None:
+    """Warsztat: a changed copy of a fragment, kept, linked to it (wersja_od). The parent stays as it was."""
+    p = conn.execute("SELECT * FROM fragments WHERE id = ?", (parent_id,)).fetchone()
+    if not p or not notes:
+        return None
+    dur = round(max(n[1] + n[2] for n in notes), 2)
+    with conn:
+        n_v = conn.execute("SELECT COUNT(*) FROM fragments WHERE parent_id = ?", (parent_id,)).fetchone()[0]
+        fid = conn.execute(
+            "INSERT INTO fragments (session_id, source, start, dur, n, notes, pedal, kept, name, parent_id, created) VALUES (?, 'version', ?, ?, ?, ?, ?, 1, ?, ?, ?)",
+            (p["session_id"], p["start"] + 0.001 * (n_v + 1), dur, len(notes), json.dumps(notes), json.dumps(pedal or []),
+             (name or f"{p['name'] or 'Fraza'} · wersja {n_v + 1}")[:120], parent_id, time.time())).lastrowid
     return fragment(conn, fid)
 
 

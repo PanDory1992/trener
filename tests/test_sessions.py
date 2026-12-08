@@ -60,7 +60,9 @@ with tempfile.TemporaryDirectory() as tmp:
     check("a kept fragment is never rewritten by a later cut", S.fragment(conn, fid)["n"] == 8 and S.fragment(conn, fid)["name"] == "Mój pomysł")
     sf = S.session_fragments(conn, day[0]["id"])
     check("a session's fragments with their notes (for Przegląd sesji)", len(sf) == 2 and all(len(f["notes"]) == f["n"] for f in sf))
-    check("kept list", [x["name"] for x in S.kept_fragments(conn)] == ["Mój pomysł"])
+    v = S.create_version(conn, fid, [[62, 0, 0.5, 80], [64, 0.5, 0.5, 80]], [], None)
+    check("Warsztat: a version is kept, named and linked, the parent untouched", v and v["kept"] and v["parent_id"] == fid and v["name"].endswith("wersja 1") and S.fragment(conn, fid)["n"] == 8 and [x["id"] for x in S.fragment(conn, fid)["versions"]] == [v["id"]], v)
+    check("kept list", [x["name"] for x in S.kept_fragments(conn)][-1] == "Mój pomysł")
     check("analysis saved with its version", S.save_analysis(conn, fid, {"key": "C"}, 3) and S.fragment(conn, fid)["analysis"] == {"key": "C"} and S.fragment(conn, fid)["analysis_v"] == 3)
     check("analysis of a missing fragment = False", not S.save_analysis(conn, 9999, {}, 1))
 
@@ -84,7 +86,7 @@ with tempfile.TemporaryDirectory() as tmp:
     b = S.daily_backup(conn, tmp, DAY)
     check("daily copy next to the db, once a day", b and b.name == "trener.kopia-20261206.db" and S.daily_backup(conn, tmp, DAY) is None)
     import sqlite3
-    check("the copy is a working db", sqlite3.connect(str(b)).execute("SELECT COUNT(*) FROM fragments").fetchone()[0] == 4)
+    check("the copy is a working db", sqlite3.connect(str(b)).execute("SELECT COUNT(*) FROM fragments").fetchone()[0] == 5)
 
     # --- the log -> db, import once -------------------------------------------------------------------------------
     notes = tmp / "notes"

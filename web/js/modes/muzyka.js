@@ -77,6 +77,7 @@ export function mount(stage, ctx) {
   const fragButtons = (f) => el('span', { class: 'mm-acts' },
     el('button', { class: 'btn small primary mm-rev', onclick: () => openFragment(f.id) }, 'Przegląd'),
     el('button', { class: 'btn small', onclick: () => listen(f.id) }, 'Posłuchaj'),
+    el('button', { class: 'btn small mm-ws', onclick: () => ctx.go && ctx.go('warsztat', { preset: { fragment: f.id } }) }, 'Warsztat'),
     f.kept ? el('button', { class: 'btn small ghost', onclick: () => setKept(f.id, false) }, 'Odłóż')
       : el('button', { class: 'btn small ghost mm-keep', onclick: () => setKept(f.id, true) }, 'Zachowaj'));
 
@@ -166,6 +167,7 @@ export function mount(stage, ctx) {
     fill(reviewBox, reviewCard(an,
       el('div', {}, el('h2', {}, `Przegląd: ${f.name || `fraza z ${hm(f.start)}`}`), el('p', { class: 'muted' }, `${dayWord(dayIso(new Date(f.start * 1000)))}, ${hm(f.start)} · ${len(f.dur)} · ${f.n} ${plural(f.n, 'dźwięk', 'dźwięki', 'dźwięków')}`)),
       el('div', { class: 'rv-acts' }, el('button', { class: 'btn', onclick: () => listen(id) }, 'Posłuchaj'),
+        el('button', { class: 'btn', onclick: () => ctx.go && ctx.go('warsztat', { preset: { fragment: id } }) }, 'Warsztat'),
         f.kept ? null : el('button', { class: 'btn', onclick: () => setKept(id, true) }, 'Zachowaj'))));
     reviewBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }

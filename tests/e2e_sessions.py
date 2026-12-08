@@ -50,7 +50,8 @@ def main():
     (notes / f"notes-mega-{y}-W{w:02d}.csv").write_text("\n".join(rows) + "\n", encoding="ascii")
     (SCRATCH / "CodexPedalModes" / "capture-notes").write_text("1", encoding="ascii")
 
-    bus = UdpBus()
+    played = []
+    bus = UdpBus(on_play=lambda msgs: played.extend((time.time(), bytes(m)) for m in msgs))
     bus.state_fn = lambda: {"v": 1, "connected": True, "mode": "sustain", "pedal": 0, "touch": "acoustic", "updated": time.time()}
     bus.start()
     threading.Thread(target=lambda: [(bus.state(bus.state_fn()), time.sleep(1)) for _ in iter(int, 1)], daemon=True).start()
@@ -143,6 +144,23 @@ def main():
             stored = get(f"/api/fragments/{cf['id']}")
             ok("its analysis is stored with its version (not computed twice)", stored.get("analysis_v") == 1 and stored["analysis"] and "key" in stored["analysis"])
             pg.screenshot(path=str(SCRATCH / "muzyka.png"), full_page=True)
+
+            # --- 2.4: Warsztat on a fragment ------------------------------------------------------------------------------
+            pg.locator(".mm-review .rv-acts").get_by_role("button", name="Warsztat").click()
+            pg.wait_for_timeout(800)
+            ok("Warsztat opens on the fragment", pg.evaluate("document.body.dataset.view") == "warsztat" and "Moja fraza" in pg.inner_text(".ws-what"), pg.inner_text("#stage")[:120])
+            pg.get_by_role("button", name="50%").click()
+            t = time.time()
+            pg.get_by_role("button", name="▶ Graj").click()
+            pg.wait_for_timeout(2500)
+            ons = [m for ts, m in played if ts >= t and m[0] & 0xF0 == 0x90 and m[2] > 0]
+            ok("it plays your notes on channel 3, at half speed (10 notes in 0.8 s → about 1.6 s)", len(ons) >= 8 and all(m[0] == 0x92 for m in ons), f"{len(ons)} {[hex(m[0]) for m in ons[:3]]}")
+            pg.get_by_role("button", name="■ Stop").click()
+            pg.get_by_role("button", name="Zapisz jako wersję").click()
+            pg.wait_for_timeout(800)
+            again = get(f"/api/fragments/{cf['id']}")
+            ok("a version is saved, linked, and listed", len(again["versions"]) == 1 and "50%" in again["versions"][0]["name"] and pg.locator(".ws-vers li").count() == 1, str(again.get("versions")))
+            pg.screenshot(path=str(SCRATCH / "warsztat.png"), full_page=True)
 
             # --- privacy and the copy -----------------------------------------------------------------------------
             ok("trener.db next to the data, with its daily copy", (app_dir / "trener.db").exists() and any(app_dir.glob("trener.kopia-*.db")))

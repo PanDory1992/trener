@@ -12,6 +12,7 @@ export const MODES = {
   granie: { title: 'Granie', long: 'Granie', color: 'var(--c-jam)', blurb: 'Zagraj cokolwiek. Zespół jednym kliknięciem.' },
   mapa: { title: 'Mapa', long: 'Mapa', color: 'var(--c-plan)', blurb: 'Co można: narzędzia, style, obok tego, co robisz.' },
   aranzer: { title: 'Aranżer', long: 'Aranżer', color: 'var(--c-jam)', blurb: 'Ulubiony utwór z pliku MIDI na twoje dwie ręce.' },
+  odsluch: { title: 'Odsłuch zespołu', long: 'Odsłuch zespołu', color: 'var(--c-jam)', blurb: 'Osiem par na ślepo: co sprawia, że zespół brzmi lepiej.' },
   pracownia: { title: 'Pracownia', long: 'Pracownia',  color: 'var(--c-jam)', blurb: 'Twój fragment w pętli, wolniej, jedną ręką, w innej tonacji.' },
   muzyka: { title: 'Moja muzyka', long: 'Moja muzyka', color: 'var(--c-plan)', blurb: 'Co zagrałeś, złapałeś i zachowałeś, z przeglądem harmonii.' },
   umiem: { title: 'Co już umiem', long: 'Co już umiem zagrać', color: 'var(--c-plan)', blurb: 'Zdania o tym, co już grasz.' },

@@ -42,12 +42,13 @@ import * as granie from './modes/granie.js';
 import * as mapa from './modes/mapa.js';
 import * as pracownia from './modes/pracownia.js';
 import * as aranzer from './modes/aranzer.js';
+import * as odsluch from './modes/odsluch.js';
 import { installChordUI, nameAttrs } from './chordui.js';
 import { DRILLS } from './modes/cwicz.js';
 import { healthIssues, healthSources } from './health.js';
 import { placesUsage } from './usage.js';
 
-const ENGINES = { start: { mount: startMount }, umiem: { mount: mountUmiem }, muzyka, granie, mapa, pracownia, aranzer, cwicz, echo, dynamika, akordy, docelowe, ucho, aksak, improv, wolne, kolo, jam, piosenki, palce, nuty, progresje, teoria };
+const ENGINES = { start: { mount: startMount }, umiem: { mount: mountUmiem }, muzyka, granie, mapa, pracownia, aranzer, odsluch, cwicz, echo, dynamika, akordy, docelowe, ucho, aksak, improv, wolne, kolo, jam, piosenki, palce, nuty, progresje, teoria };
 const MAIN = ['kolo', 'teoria', 'progresje', 'piosenki', 'jam'];
 const NAV = ['palce', 'echo', 'dynamika', 'akordy', 'docelowe', 'ucho', 'aksak', 'improv'];
 // 1.26 (W-26): the menu by what you want to do: play, understand, practise, listen
@@ -75,7 +76,7 @@ let plan = null;          // today's planned blocks
 let run = null;           // running plan session
 let lastNoteAt = 0;
 let playSec = 0;
-const READING = new Set(['start', 'umiem', 'muzyka', 'mapa', 'cwicz', 'help', 'settings', 'home']);
+const READING = new Set(['start', 'umiem', 'muzyka', 'odsluch', 'mapa', 'cwicz', 'help', 'settings', 'home']);
 const FREE_VIEWS = new Set(['start', 'granie', 'mapa', 'umiem', 'muzyka', 'cwicz', 'nowe', 'wolne', 'home', 'help', 'settings']);   // here playing is free playing            // 1.26 (W-24): playing time since the last body check
 let lastRepeatAt = 0;         // 2.1: C57 twice within 0.6 s = Złap to
 let lastEndAt = 0;           // the last Esc / C60 (a second one within 2 s leaves the mode)

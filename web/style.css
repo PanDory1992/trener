@@ -1701,3 +1701,15 @@ body[data-view="granie"] .jam-board .jb-name { font-size: 40px; }
 /* 2.6: W twojej grze */
 .th-game-list { margin: 4px 0 10px; padding-left: 1.1em; }
 .th-game-list li { margin: 2px 0; }
+
+/* 2.7 Odsłuch zespołu */
+.odsluch { display: grid; gap: 14px; max-width: 760px; }
+.od-steps { display: flex; gap: 6px; flex-wrap: wrap; }
+.od-dot { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--ink-2); font: inherit; cursor: pointer; }
+.od-dot.done { background: var(--c-jam); color: #fff; border-color: var(--c-jam); }
+.od-dot.on { outline: 2px solid var(--ink); outline-offset: 2px; }
+.od-play, .od-pick, .od-nav { display: flex; gap: 10px; flex-wrap: wrap; }
+.od-reveal { border-left: 3px solid var(--c-jam); padding: 8px 12px; display: grid; gap: 8px; }
+.od-reveal p { margin: 0; }
+.od-note { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; }
+.od-end { font-weight: 600; }

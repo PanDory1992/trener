@@ -33,6 +33,7 @@ export const TOOLS = [
     ['ucho', null, 'Ze słuchu: melodia, którą odnajdujesz na klawiszach'],
     ['echo', null, 'Echo: posłuchaj i zagraj z pamięci'],
     ['progresje', { tab: 'trening' }, 'Gry słuchu: bas, dom, jakość akordu, swing'],
+    ['odsluch', null, 'Odsłuch zespołu: osiem par na ślepo, co sprawia, że zespół brzmi lepiej'],
   ]],
   ['Nuty', 'Osobny świat z pięciolinią.', [
     ['nuty', null, 'Nuty: na żywo, czytanie, Zeszyt z twojej gry, Śpiewnik'],

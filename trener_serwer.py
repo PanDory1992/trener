@@ -58,7 +58,7 @@ MIDI_DIR = ROOT.parent / "midi"     # 2.5: MIDI files for the Aranżer (CodexPed
 NOTES_DIR = ROOT.parent / "notes"   # 13.11: the router writes one file per ISO week (notes-RRRR-Wtt.csv)
 ROUTER = ("127.0.0.1", 47800)
 HTTP_ADDR = ("0.0.0.0", 47810)
-VERSION = "2.5"
+VERSION = "2.6"
 KEY_FILE = ROOT / "klucz-telefonu.txt"
 _build = {"at": 0.0, "id": ""}
 
@@ -350,6 +350,26 @@ def api_sessions(day: str) -> dict:
     with DB["lock"]:
         sessions.cut_day(db(), NOTES_DIR, d)
         return {"day": d.isoformat(), "sessions": sessions.day_sessions(db(), d.isoformat())}
+
+
+def api_take(bus, body: dict) -> dict:
+    """2.6 Wtedy i dziś: your keys between t0 and t1 (server time) as a take of a piece; from the bus memory, else the log."""
+    try:
+        t0, t1 = float(body["t0"]), float(body["t1"])
+    except (KeyError, TypeError, ValueError):
+        return {"ok": False}
+    piece, name = str(body.get("piece") or "")[:80], str(body.get("name") or "Utwór")
+    meta_ = body.get("meta") if isinstance(body.get("meta"), dict) else {}
+    if not piece or not 0 < t1 - t0 <= 900:
+        return {"ok": False}
+    keys = [k for k in list(bus.keys) if t0 - 0.5 <= k[0] <= t1 + 1]
+    pedal = [p for p in list(bus.pedal) if t0 - 60 <= p[0] <= t1 + 1]
+    if not any(k[1] for k in keys):
+        keys = notes_report.day_events(NOTES_DIR, date.today(), lo=t0 - 0.5, hi=t1 + 1)
+        pedal = []
+    with DB["lock"]:
+        got = sessions.take(db(), keys, pedal, t0, t1, piece, name, meta_)
+    return {"ok": True, **got} if got else {"ok": False}
 
 
 def midi_files(limit: int = 3000) -> list:
@@ -651,6 +671,9 @@ def make_handler(bus: Bus):
                 return self._json(insights())
             if path == "/api/week":
                 return self._json(week())
+            if path == "/api/takes":
+                with DB["lock"]:
+                    return self._json({"pieces": sessions.pieces(db())})
             if path == "/api/midi-files":
                 return self._json({"files": midi_files()})
             if path == "/api/midi-file":
@@ -678,6 +701,8 @@ def make_handler(bus: Bus):
                     if q.get("kept"):
                         return self._json({"fragments": sessions.kept_fragments(db())})
                     days = min(60, max(1, int((q.get("days") or ["7"])[0]) if (q.get("days") or ["7"])[0].isdigit() else 7))
+                    if q.get("notes"):
+                        return self._json({"fragments": sessions.recent_with_notes(db(), time.time() - days * 86400)})
                     return self._json({"fragments": sessions.recent_fragments(db(), time.time() - days * 86400)})
             m = re.fullmatch(r"/api/fragments/(\d+)", path)
             if m:
@@ -748,6 +773,8 @@ def make_handler(bus: Bus):
             if path == "/api/capture":
                 sec = body.get("seconds", sessions.CAPTURE_S) if isinstance(body, dict) else sessions.CAPTURE_S
                 return self._json(api_capture(bus, float(sec) if isinstance(sec, (int, float)) else sessions.CAPTURE_S))
+            if path == "/api/takes" and isinstance(body, dict):
+                return self._json(api_take(bus, body))
             if path == "/api/fragments/import" and isinstance(body, dict):
                 with DB["lock"]:
                     f = sessions.import_piece(db(), body.get("name"), body.get("notes"))

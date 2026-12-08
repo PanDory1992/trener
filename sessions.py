@@ -60,6 +60,10 @@ def open_db(path: Path) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.executescript(SCHEMA)
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(fragments)")}
+    for col in ("piece", "meta"):          # 2.6: takes of a piece (Wtedy i dziś)
+        if col not in cols:
+            conn.execute(f"ALTER TABLE fragments ADD COLUMN {col} TEXT")
     conn.execute("INSERT OR IGNORE INTO meta VALUES ('schema', ?)", (str(SCHEMA_VERSION),))
     conn.commit()
     return conn
@@ -222,7 +226,9 @@ def capture(conn, events: list[tuple], pedal: list[tuple], t_end: float, seconds
 # --- reading ----------------------------------------------------------------------------------------------------
 def frag_summary(r) -> dict:
     return {"id": r["id"], "session_id": r["session_id"], "source": r["source"], "start": r["start"], "dur": r["dur"],
-            "n": r["n"], "kept": bool(r["kept"]), "name": r["name"], "parent_id": r["parent_id"], "analysed": r["analysis"] is not None}
+            "n": r["n"], "kept": bool(r["kept"]), "name": r["name"], "parent_id": r["parent_id"], "analysed": r["analysis"] is not None,
+            "piece": r["piece"] if "piece" in r.keys() else None,
+            "meta": json.loads(r["meta"]) if "meta" in r.keys() and r["meta"] else None}
 
 
 def day_sessions(conn, day: str) -> list[dict]:
@@ -261,7 +267,53 @@ def session_fragments(conn, sid: int, limit: int = 150) -> list[dict]:
 
 
 def kept_fragments(conn, limit: int = 200) -> list[dict]:
-    return [frag_summary(r) for r in conn.execute("SELECT * FROM fragments WHERE kept = 1 ORDER BY start DESC LIMIT ?", (limit,))]
+    return [frag_summary(r) for r in conn.execute("SELECT * FROM fragments WHERE kept = 1 AND source != 'take' ORDER BY start DESC LIMIT ?", (limit,))]
+
+
+TAKE_GAP = 1200.0       # one take of a piece per sitting: a new one within 20 min replaces the last
+
+
+def take(conn, events: list[tuple], pedal: list[tuple], t0: float, t1: float, piece: str, name: str, meta_: dict | None = None) -> dict | None:
+    """Wtedy i dziś (2.6): you went through a whole piece (with the band, or with Trener playing one hand). Your
+    keys between t0 and t1 become a take of that piece; the latest take of a sitting replaces the earlier one."""
+    if not piece or t1 <= t0:
+        return None
+    f = window_fragment([e for e in events if t0 - 0.2 <= e[0] <= t1 + 0.5], pedal, t1 + 0.5, t1 + 0.5 - (t0 - 0.2))
+    if not f or f["n"] < 8:
+        return None
+    m = json.dumps(meta_ or {})
+    with conn:
+        old = conn.execute("SELECT id FROM fragments WHERE source = 'take' AND piece = ? AND start > ? ORDER BY start DESC LIMIT 1",
+                           (piece, f["start"] - TAKE_GAP)).fetchone()
+        args = (f["start"], f["dur"], f["n"], json.dumps(f["notes"]), json.dumps(f["pedal"]), str(name)[:120], m)
+        if old:
+            conn.execute("UPDATE fragments SET start = ?, dur = ?, n = ?, notes = ?, pedal = ?, name = ?, meta = ?, analysis = NULL WHERE id = ?", (*args, old[0]))
+            fid = old[0]
+        else:
+            fid = conn.execute("INSERT INTO fragments (session_id, source, start, dur, n, notes, pedal, kept, name, meta, piece, created) VALUES (NULL, 'take', ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)",
+                               (*args, piece, time.time())).lastrowid
+    return frag_summary(conn.execute("SELECT * FROM fragments WHERE id = ?", (fid,)).fetchone())
+
+
+def pieces(conn) -> list[dict]:
+    """Every piece with takes, newest first: {piece, name, takes (oldest first)}."""
+    out = {}
+    for r in conn.execute("SELECT * FROM fragments WHERE source = 'take' ORDER BY start"):
+        p = out.setdefault(r["piece"], {"piece": r["piece"], "name": r["name"], "takes": []})
+        p["name"] = r["name"]
+        p["takes"].append(frag_summary(r))
+    return sorted(out.values(), key=lambda p: -p["takes"][-1]["start"])
+
+
+def recent_with_notes(conn, since: float, limit: int = 60, min_n: int = 12) -> list[dict]:
+    """E1 (2.6) "W twojej grze": your recent playing with its notes (and any stored analysis), richest-first within the limit."""
+    out = []
+    for r in conn.execute("SELECT * FROM fragments WHERE start >= ? AND n >= ? AND source IN ('auto', 'capture', 'take') ORDER BY n DESC LIMIT ?", (since, min_n, limit)):
+        d = frag_summary(r)
+        d.update(notes=json.loads(r["notes"]), pedal=json.loads(r["pedal"] or "[]"),
+                 analysis=json.loads(r["analysis"]) if r["analysis"] else None, analysis_v=r["analysis_v"])
+        out.append(d)
+    return sorted(out, key=lambda d: -d["start"])
 
 
 def recent_fragments(conn, since: float, limit: int = 300) -> list[dict]:

@@ -37,13 +37,23 @@ export function mount(stage, ctx) {
     if (!alive || !playing) return;
     const s = cur();
     if (!s.play.length && !s.yours.length) { stop(); toast('W tym kawałku nie ma dźwięków.'); return; }
-    bus.play(toEvents(s.play), { lead: 0.35 });
+    const started = bus.play(toEvents(s.play), { lead: 0.35 });
     const len = Math.max(1, s.dur + 0.6);
-    timer = setTimeout(() => (o.loop ? pass() : stop()), len * 1000);
+    // 2.6 Wtedy i dziś: an arrangement played to the end with Trener on the other hand is a take of it
+    const whole = f.source === 'arr' && o.hands !== 'both' && !o.silence && o.from <= 0.01 && o.to >= f.dur - 0.05;
+    timer = setTimeout(() => {
+      if (whole) started.then((t0) => saveTake(t0, t0 + s.dur)).catch(() => {});
+      o.loop ? pass() : stop();
+    }, len * 1000);
   }
   function play() { playing = true; playBtn.textContent = '■ Stop'; pass(); }
   function stop() { playing = false; clearTimeout(timer); bus.stop(); playBtn.textContent = '▶ Graj'; }
   const restart = () => { if (playing) { stop(); play(); } marks(); };
+
+  async function saveTake(t0, t1) {
+    const r = await bus.postJSON('/api/takes', { piece: `arr:${f.id}`, name: f.name || 'Aranżacja', t0, t1, meta: { bpm: Math.round(st.bpm * o.tempo), beat0: t0 } }).catch(() => null);
+    if (r && r.ok && alive) toast('Przejście całości zapisane. Moja muzyka → Wtedy i dziś.', 'good');
+  }
 
   async function saveVersion() {
     if (!f) return;

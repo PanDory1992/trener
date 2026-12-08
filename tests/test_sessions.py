@@ -92,6 +92,17 @@ with tempfile.TemporaryDirectory() as tmp:
     check("notes from the browser are checked", S.clean_notes([[60, 0, 1, 80, 1]]) == [[60, 0.0, 1.0, 80, 1]] and S.clean_notes([[60, "x", 1, 80]]) is None and S.clean_notes([[200, 0, 1, 80]]) is None and S.clean_notes([]) is None and S.clean_notes([[60, 0, 1]]) is None)
     pc = S.import_piece(conn, "Minor Swing · łatwa", [[45, 0, 0.9, 74, 0], [81, 0, 0.5, 88, 1]])
     check("Aranżer: a piece is kept, with no session, the hand in each note", pc and pc["kept"] and pc["source"] == "arr" and pc["notes"][1][4] == 1 and S.import_piece(conn, "x", [["bad"]]) is None, pc)
+    # 2.6: takes of a piece (Wtedy i dziś)
+    T0 = 1_800_000_000.0
+    ev = lambda t0: [(t0 + i * 0.5, True, 60 + i % 5, 80) for i in range(12)] + [(t0 + i * 0.5 + 0.3, False, 60 + i % 5, 0) for i in range(12)]
+    t1 = S.take(conn, ev(T0), [], T0, T0 + 6, "song:a", "Piosenka", {"bpm": 120, "beat0": T0})
+    t2 = S.take(conn, ev(T0 + 300), [], T0 + 300, T0 + 306, "song:a", "Piosenka", {"bpm": 120, "beat0": T0 + 300})
+    t3 = S.take(conn, ev(T0 + 86400 * 30), [], T0 + 86400 * 30, T0 + 86400 * 30 + 6, "song:a", "Piosenka", {"bpm": 126, "beat0": T0 + 86400 * 30})
+    pcs = S.pieces(conn)
+    check("a take per sitting: the later one in 20 min replaces, a month later is a new one", t1 and t2["id"] == t1["id"] and t3["id"] != t1["id"] and len(pcs[0]["takes"]) == 2 and pcs[0]["takes"][1]["meta"]["bpm"] == 126, pcs)
+    check("too little playing is no take, and takes are not in the kept list", S.take(conn, ev(T0)[:3], [], T0, T0 + 6, "song:b", "x") is None and all(f["source"] != "take" for f in S.kept_fragments(conn)))
+    rn = S.recent_with_notes(conn, 0, min_n=8)
+    check("recent playing with notes, for 'W twojej grze'", rn and all("notes" in f and f["n"] >= 8 and f["source"] in ("auto", "capture", "take") for f in rn), [f["source"] for f in rn])
     check("a version refuses broken notes", S.create_version(conn, pc["id"], [[60, 0, "x", 80]]) is None)
     import sqlite3
     check("the copy is a working db", sqlite3.connect(str(tmp / kept[-1])).execute("SELECT COUNT(*) FROM fragments").fetchone()[0] == 5)

@@ -7,6 +7,8 @@ import { el, fill, toast } from '../ui.js';
 import { nameAttrs } from '../chordui.js';
 import { fnColor } from '../colors.js';
 import { analyzeFragment, sounding, REVIEW_V } from '../review.js';
+import { compareTakes, thenAndNow } from '../takes.js';
+import { chunkEvents } from '../bandplay.js';
 
 const DAYS = 7;
 const en = (t) => el('span', { class: 'en' }, t);
@@ -41,6 +43,7 @@ export function mount(stage, ctx) {
   const reviewBox = el('div', { class: 'mm-review' });
   const keptBox = el('div', { class: 'mm-kept' });
   const daysBox = el('div', { class: 'mm-days' });
+  const takesBox = el('div', { class: 'mm-takes' });
   const songs = store.data.songs || [];
   fill(stage,
     el('header', { class: 'mode-head' }, el('div', { class: 'mode-title' }, el('h1', {}, 'Moja muzyka'),
@@ -49,6 +52,7 @@ export function mount(stage, ctx) {
       reviewBox,
       el('section', { class: 'mm-sec' }, el('div', { class: 'mm-head' }, el('h2', {}, 'Złapane i zachowane'),
         el('button', { class: 'btn small mm-arr', onclick: () => ctx.go && ctx.go('aranzer') }, 'Aranżer: utwór z pliku MIDI')), keptBox),
+      el('section', { class: 'mm-sec mm-wd' }, el('h2', {}, 'Wtedy i dziś'), takesBox),
       el('section', { class: 'mm-sec' }, el('h2', {}, `Ostatnie ${DAYS} dni`), daysBox),
       songs.length ? el('section', { class: 'mm-sec' }, el('h2', {}, 'Twoje piosenki'),
         el('div', { class: 'mm-songs' }, songs.slice(0, 30).map((s) => el('button', { class: 'btn small', onclick: () => ctx.go && ctx.go('piosenki', { preset: { song: s.id } }) }, s.title || 'Bez tytułu')))) : null));
@@ -211,7 +215,42 @@ export function mount(stage, ctx) {
     reviewBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+  // 2.6 Wtedy i dziś: every whole pass of a song with the band (or of an arrangement in Pracownia) is a take
+  const dmy = (t) => { const d = new Date(t * 1000); return `${d.getDate()}.${pad(d.getMonth() + 1)}`; };
+  async function loadTakes() {
+    let r;
+    try { r = await bus.getJSON('/api/takes'); } catch { r = { pieces: [] }; }
+    if (!alive) return;
+    const ps = r.pieces || [];
+    fill(takesBox, ps.length ? el('ul', { class: 'mm-list' }, ps.map((p) => {
+      const first = p.takes[0], last = p.takes[p.takes.length - 1];
+      return el('li', { class: 'mm-piece' },
+        el('b', {}, p.name), el('span', { class: 'muted' }, ` · ${p.takes.length} ${plural(p.takes.length, 'nagranie', 'nagrania', 'nagrań')}: ${p.takes.map((t) => dmy(t.start)).join(', ')}`),
+        el('span', { class: 'mm-acts' },
+          p.takes.length > 1 ? el('button', { class: 'btn small primary mm-thennow', onclick: () => thenNow(p, first.id, last.id) }, `Porównaj ${dmy(first.start)} z ${dmy(last.start)}`) : null,
+          el('button', { class: 'btn small', onclick: () => listen(last.id) }, 'Posłuchaj ostatniego')));
+    })) : el('p', { class: 'muted' }, 'Zagraj całą piosenkę z zespołem (Piosenki) albo całą aranżację w Pracowni z Trenerem na drugiej ręce: Trener zapisze nagranie z datą. Za jakiś czas porównasz je tutaj z nowym jednym kliknięciem.'));
+  }
+  async function thenNow(p, aId, bId) {
+    let a, b;
+    try { [a, b] = await Promise.all([bus.getJSON(`/api/fragments/${aId}`), bus.getJSON(`/api/fragments/${bId}`)]); } catch { toast('Nie udało się wczytać nagrań.', 'bad'); return; }
+    if (!alive) return;
+    const c = compareTakes(a, b);
+    fill(reviewBox, el('div', { class: 'rv-card wd-card' },
+      el('h2', {}, `${p.name}: wtedy i dziś`),
+      el('p', { class: 'muted' }, `Najpierw ${dayWord(dayIso(new Date(a.start * 1000)))}, po 2 sekundach ciszy ${dayWord(dayIso(new Date(b.start * 1000)))}.`),
+      el('ul', { class: 'wd-lines' }, c.lines.map((l) => el('li', { class: l.good === true ? 'good' : l.good === false ? 'bad' : '' }, l.text))),
+      el('p', { class: 'muted' }, 'Liczby to tylko podpowiedź: słuchaj przede wszystkim, czy dziś brzmi bardziej jak muzyka.')));
+    reviewBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const both = thenAndNow({ notes: sounding(a.notes, a.pedal).map((n) => [n.p, n.t, Math.min(n.end, n.t + 8) - n.t, n.v]) }, { notes: sounding(b.notes, b.pedal).map((n) => [n.p, n.t, Math.min(n.end, n.t + 8) - n.t, n.v]) });
+    const parts = chunkEvents(both.events);
+    const t0 = await bus.play(parts[0].events, { lead: 0.3 });
+    for (const q of parts.slice(1)) bus.play(q.events, { at: t0 + q.offset }).catch(() => {});
+    toast(`Gram: najpierw wtedy, potem dziś (${len(both.total)}). Esc zatrzymuje.`);
+  }
+
   loadKept();
+  loadTakes();
   loadDays().then(async () => {
     const p = ctx.preset || {};
     if (p.fragment) openFragment(p.fragment);

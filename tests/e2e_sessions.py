@@ -208,6 +208,44 @@ process.stdout.write(Buffer.from(buildMidi({ tempo: 120, events: ev, name: 'Test
             ok("in Pracownia Trener plays only the left hand of the arrangement", len(ons) >= 3 and all(m[1] <= 62 for m in ons), f"{[m[1] for m in ons]}")
             pg.get_by_role("button", name="■ Stop").click()
             pg.screenshot(path=str(SCRATCH / "aranzer.png"), full_page=True)
+
+            # --- 2.6: Wtedy i dziś: a take from a month ago (straight into the db), today's from a whole pass ----------
+            sys.path.insert(0, str(app_dir))
+            import sessions as S  # noqa: E402
+            old_t = time.time() - 30 * 86400
+            conn = S.open_db(app_dir / "trener.db")
+            old_ev = [(old_t + i * 0.5 + (0.06 if i % 2 else -0.06), True, 72 + i % 5, 70) for i in range(24)] + [(old_t + i * 0.5 + 0.3, False, 72 + i % 5, 0) for i in range(24)]
+            S.take(conn, old_ev, [], old_t, old_t + 12, f"arr:{arr[0]['id']}", arr[0]["name"], {"bpm": 120, "beat0": old_t})
+            conn.close()
+            pg.get_by_role("button", name="125%").click()
+            pg.get_by_role("button", name="▶ Graj").click()
+            t_start = time.time()
+            while time.time() - t_start < 12.5:            # you play the right hand along, on the beat
+                bus.note(True, 76, 80, 80); time.sleep(0.2); bus.note(False, 76, 0, 0); time.sleep(0.2)
+            pg.wait_for_timeout(2500)
+            pg.get_by_role("button", name="■ Stop").click()
+            ps = get("/api/takes")["pieces"]
+            ok("a whole pass of the arrangement became today's take, next to the old one", len(ps) == 1 and len(ps[0]["takes"]) == 2 and ps[0]["takes"][1]["n"] >= 20, str(ps)[:300])
+            pg.locator(".nav-item[data-view=muzyka]").click()
+            pg.wait_for_selector(".mm-thennow", timeout=5000)
+            t = time.time()
+            pg.locator(".mm-thennow").click()
+            pg.wait_for_selector(".wd-card", timeout=5000)
+            pg.wait_for_timeout(1500)
+            ons = [m for ts, m in played if ts >= t and m[0] & 0xF0 == 0x90 and m[2] > 0]
+            ok("Wtedy i dziś: one click compares the two and plays the old one first", "Równo z zespołem" in pg.inner_text(".wd-card") and len(ons) >= 2 and all(m[0] == 0x92 for m in ons), pg.inner_text(".wd-card")[:300])
+            ok("takes stay out of the kept list", all(f["source"] != "take" for f in get("/api/fragments?kept=1")["fragments"]))
+            pg.screenshot(path=str(SCRATCH / "wtedy-i-dzis.png"), full_page=True)
+
+            # --- 2.6 (E1): each idea of Teoria in your own playing ---------------------------------------------------
+            pg.locator(".nav-item[data-view=teoria]").click()
+            pg.wait_for_function("document.querySelector('.th-game') && !/Sprawdzam/.test(document.querySelector('.th-game').innerText)", timeout=8000)
+            game = pg.inner_text(".th-game")
+            ok("Teoria shows the idea in your playing, with the phrase that shows it", "numer" in game and pg.locator(".th-game-go").count() >= 1, game)
+            pg.screenshot(path=str(SCRATCH / "teoria-w-twojej-grze.png"), full_page=True)
+            pg.locator(".th-game-go").first.click()
+            pg.wait_for_selector(".mm-review h2", timeout=8000)
+            ok("a click opens that phrase's Przegląd", pg.evaluate("document.body.dataset.view") == "muzyka" and "Przegląd" in pg.inner_text(".mm-review"), pg.inner_text(".mm-review")[:100])
             code = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:47810/api/midi-files")).status
             try:
                 urllib.request.urlopen("http://127.0.0.1:47810/api/midi-file?path=../trener/trener_serwer.py")

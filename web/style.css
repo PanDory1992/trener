@@ -1694,3 +1694,10 @@ body[data-view="granie"] .jam-board .jb-name { font-size: 40px; }
 .ar-check.bad { color: var(--bad, #b33); }
 .ar-how { margin-left: 8px; }
 .mm-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+/* 2.6: Wtedy i dziś */
+.wd-lines { margin: 8px 0; padding-left: 1.2em; }
+.wd-lines li.good { color: var(--good, #3a9); }
+.wd-lines li.bad { color: var(--bad, #c55); }
+/* 2.6: W twojej grze */
+.th-game-list { margin: 4px 0 10px; padding-left: 1.1em; }
+.th-game-list li { margin: 2px 0; }

@@ -392,6 +392,10 @@ export function mount(stage, ctx) {
     set(bandBtns.part, !!band && !band.whole, '▶ Ta część');
     set(bandBtns.whole, !!band && band.whole, '▶ Cała piosenka');
   }
+  async function saveTake(song, t0, t1, bpm) {
+    const r = await bus.postJSON('/api/takes', { piece: `song:${song.id}`, name: song.title || 'Piosenka', t0, t1, meta: { bpm, beat0: t0 } }).catch(() => null);
+    if (r && r.ok && alive) toast(`Nagranie „${song.title || 'piosenki'}” z dziś zapisane. Moja muzyka → Wtedy i dziś.`, 'good');
+  }
   function stopBand(silence = true) {
     if (!band) return;
     for (const c of band.timers) { try { c(); } catch { /* gone */ } }
@@ -430,8 +434,11 @@ export function mount(stage, ctx) {
       const end = t0 + pass.seconds;
       band.pass = { t0, chords: pass.chords, leadIn: pass.leadIn, end };
       // shortly before the end: another pass (Pętla) or the end
+      const tStart = t0 + pass.leadIn;
       band.timers.push(bus.at(end - 0.8, () => {
         if (!band || band.gen !== gen) return;
+        // 2.6 Wtedy i dziś: the whole song with the band, to the end, is a take of it (one per sitting)
+        if (whole) setTimeout(() => saveTake(song, tStart, end, tempo), 1400);
         if (loopOn()) { lap++; playPass(end); } else band.timers.push(bus.at(end + 0.1, () => { if (band && band.gen === gen) { stopBand(false); setStatus('Koniec. Zagrać jeszcze raz?'); } }));
       }));
     };

@@ -16,6 +16,19 @@ import { loopOn } from '../loop.js';
 import { clickEvents } from '../click.js';
 import * as T from '../teoria.js';
 import { TOPICS, TOPIC_BY_ID, PROG_DOOR } from '../teoria-data.js';
+import { analyzeFragment, REVIEW_V } from '../review.js';
+import { gameFacts } from '../mygame.js';
+
+// 2.6 (E1) "W twojej grze": the last two weeks of your playing, analysed once per few minutes for all eight ideas
+let gameCache = null;
+async function myGame() {
+  if (gameCache && Date.now() - gameCache.at < 5 * 60 * 1000) return gameCache.g;
+  let r;
+  try { r = await bus.getJSON('/api/fragments?days=14&notes=1'); } catch { return { n: 0, facts: {} }; }
+  const items = (r.fragments || []).map((f) => ({ id: f.id, start: f.start, an: f.analysis && f.analysis_v === REVIEW_V ? f.analysis : analyzeFragment(f.notes, f.pedal) }));
+  gameCache = { at: Date.now(), g: gameFacts(items) };
+  return gameCache.g;
+}
 
 export const id = 'teoria';
 const ROLE_TONE = { 1: 'var(--role-1)', 3: 'var(--role-3)', 4: 'var(--role-3)', 2: 'var(--role-3)', 5: 'var(--role-5)', 7: 'var(--role-7)', 6: 'var(--role-7)', 9: 'var(--role-t)', 13: 'var(--role-t)', bas: 'var(--ink-3)' };
@@ -96,6 +109,16 @@ export function mount(stage, ctx) {
   }
 
   // --- render a topic -------------------------------------------------------------------------------------------
+  const gameBox = el('div', { class: 'th-game' }, el('p', { class: 'muted' }, 'Sprawdzam twoją grę z ostatnich dwóch tygodni…'));
+  async function renderGame(t) {
+    const g = await myGame();
+    if (!alive || topic().id !== t.id) return;
+    const facts = g.facts[t.id] || [];
+    const day = (s) => { const d = new Date(s * 1000); return `${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}`; };
+    fill(gameBox, !g.n ? el('p', { class: 'muted' }, 'Zagraj coś swobodnie (Granie): tu pojawi się, co z tej myśli już robisz sam.')
+      : facts.length ? el('ul', { class: 'th-game-list' }, facts.map((f) => el('li', {}, f.text, f.frag ? el('button', { class: 'linkish th-game-go', title: 'Przegląd tej frazy', onclick: () => ctx.go && ctx.go('muzyka', { preset: { fragment: f.frag } }) }, ` · fraza z ${day(f.start)}`) : null)))
+        : el('p', { class: 'muted' }, 'W ostatnich dwóch tygodniach Trener nie widzi tego w twojej grze. Może to dobry kierunek?'));
+  }
   function render() {
     if (!alive) return;
     const t = topic();
@@ -115,8 +138,11 @@ export function mount(stage, ctx) {
         el('section', { class: 'panel th-play' }, el('h2', {}, 'Zagraj'),
           el('div', { class: 'th-tasks' }, t.tasks.map((d) => el('button', { class: `btn small ${task && task.def.id === d.id ? 'primary' : ''}`, 'data-task': d.id, onclick: () => startTask(d) }, d.label))),
           el('p', { class: 'th-status', 'aria-live': 'polite' }, taskStatus()),
+          el('h2', { class: 'th-doors-h' }, 'W twojej grze'),
+          gameBox,
           el('h2', { class: 'th-doors-h' }, 'Dalej w Trenerze'),
           el('div', { class: 'chips-row' }, t.doors.map((d) => doorButton(d))))));
+    renderGame(t);
     renderDock();
     markKeys();
   }

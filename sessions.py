@@ -249,6 +249,16 @@ def fragment(conn, fid: int) -> dict | None:
     return d
 
 
+def session_fragments(conn, sid: int, limit: int = 150) -> list[dict]:
+    """All fragments of one session with their notes (Przegląd sesji analyses them in the browser)."""
+    out = []
+    for r in conn.execute("SELECT * FROM fragments WHERE session_id = ? ORDER BY start LIMIT ?", (sid, limit)):
+        d = frag_summary(r)
+        d.update(notes=json.loads(r["notes"]), pedal=json.loads(r["pedal"] or "[]"))
+        out.append(d)
+    return out
+
+
 def kept_fragments(conn, limit: int = 200) -> list[dict]:
     return [frag_summary(r) for r in conn.execute("SELECT * FROM fragments WHERE kept = 1 ORDER BY start DESC LIMIT ?", (limit,))]
 

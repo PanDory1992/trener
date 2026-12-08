@@ -18,7 +18,7 @@ network (iPhone, another computer) only with the key from klucz-telefonu.txt
   GET  /api/phone        (this PC only) the address with the key, for the QR code
   2.1 (sessions.py, trener.db):
   GET  /api/sessions     ?day=YYYY-MM-DD: sessions and fragments of a day (cut from the router's log)
-  GET  /api/fragments    ?kept=1 (yours) or ?days=7 (recent); GET /api/fragments/<id>: one with its notes
+  GET  /api/fragments    ?kept=1 (yours), ?days=7 (recent), ?session=<id> (with notes); /api/fragments/<id>: one
   POST /api/fragments/<id>            {kept?, name?}   (PATCH works too)
   POST /api/fragments/<id>/analysis   {analysis, v}    (the browser's harmony engine writes its result)
   POST /api/capture      {seconds?}: Złap to, the last 2 minutes as a kept fragment
@@ -57,7 +57,7 @@ DB_FILE = ROOT / "trener.db"            # 2.1: sessions and fragments (never in 
 NOTES_DIR = ROOT.parent / "notes"   # 13.11: the router writes one file per ISO week (notes-RRRR-Wtt.csv)
 ROUTER = ("127.0.0.1", 47800)
 HTTP_ADDR = ("0.0.0.0", 47810)
-VERSION = "2.1"
+VERSION = "2.2"
 KEY_FILE = ROOT / "klucz-telefonu.txt"
 _build = {"at": 0.0, "id": ""}
 
@@ -637,6 +637,8 @@ def make_handler(bus: Bus):
             if path == "/api/fragments":
                 q = parse_qs(url.query)
                 with DB["lock"]:
+                    if (q.get("session") or [""])[0].isdigit():
+                        return self._json({"fragments": sessions.session_fragments(db(), int(q["session"][0]))})
                     if q.get("kept"):
                         return self._json({"fragments": sessions.kept_fragments(db())})
                     days = min(60, max(1, int((q.get("days") or ["7"])[0]) if (q.get("days") or ["7"])[0].isdigit() else 7))

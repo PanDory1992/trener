@@ -37,17 +37,18 @@ import { coldTrend } from './drill.js';
 import { mount as startMount, mountUmiem, RESUMABLE } from './modes/start.js';
 import { dropFreePlay } from './learner.js';
 import * as cwicz from './modes/cwicz.js';
+import * as muzyka from './modes/muzyka.js';
 import { installChordUI, nameAttrs } from './chordui.js';
 import { DRILLS } from './modes/cwicz.js';
 import { healthIssues, healthSources } from './health.js';
 import { placesUsage } from './usage.js';
 
-const ENGINES = { start: { mount: startMount }, umiem: { mount: mountUmiem }, cwicz, echo, dynamika, akordy, docelowe, ucho, aksak, improv, wolne, kolo, jam, piosenki, palce, nuty, progresje, teoria };
+const ENGINES = { start: { mount: startMount }, umiem: { mount: mountUmiem }, muzyka, cwicz, echo, dynamika, akordy, docelowe, ucho, aksak, improv, wolne, kolo, jam, piosenki, palce, nuty, progresje, teoria };
 const MAIN = ['kolo', 'teoria', 'progresje', 'piosenki', 'jam'];
 const NAV = ['palce', 'echo', 'dynamika', 'akordy', 'docelowe', 'ucho', 'aksak', 'improv'];
 // 1.26 (W-26): the menu by what you want to do: play, understand, practise, listen
 const NAV_GROUPS = [
-  ['Graj', ['piosenki', 'progresje', 'jam']],
+  ['Graj', ['muzyka', 'piosenki', 'progresje', 'jam']],
   ['Zrozum', ['teoria', 'kolo', 'umiem']],
   ['Ćwicz', ['cwicz']],   // 1.29: one page with tiles instead of 8 entries
   ['Słuch', ['ucho']],
@@ -72,8 +73,8 @@ let plan = null;          // today's planned blocks
 let run = null;           // running plan session
 let lastNoteAt = 0;
 let playSec = 0;
-const READING = new Set(['start', 'umiem', 'cwicz', 'help', 'settings', 'home']);
-const FREE_VIEWS = new Set(['start', 'umiem', 'cwicz', 'nowe', 'wolne', 'home', 'help', 'settings']);   // here playing is free playing            // 1.26 (W-24): playing time since the last body check
+const READING = new Set(['start', 'umiem', 'muzyka', 'cwicz', 'help', 'settings', 'home']);
+const FREE_VIEWS = new Set(['start', 'umiem', 'muzyka', 'cwicz', 'nowe', 'wolne', 'home', 'help', 'settings']);   // here playing is free playing            // 1.26 (W-24): playing time since the last body check
 let lastRepeatAt = 0;         // 2.1: C57 twice within 0.6 s = Złap to
 let lastEndAt = 0;           // the last Esc / C60 (a second one within 2 s leaves the mode)
 let insight = null;
@@ -650,7 +651,7 @@ async function catchIt() {
   if (!r) { toast('Nie udało się złapać: serwer nie odpowiada.', 'bad'); return; }
   if (!r.ok) { toast(r.say || 'Nic do złapania.'); return; }
   const sec = Math.round(r.dur);
-  toast(`Złapane: ${sec < 60 ? `${sec} s` : `${Math.floor(sec / 60)} min ${sec % 60} s`}, ${r.n} ${plural(r.n, 'dźwięk', 'dźwięki', 'dźwięków')}${r.pedal ? ' z pedałem' : ''}. Zapisane jako „${r.name}”.`, 'good');
+  toast(`Złapane: ${sec < 60 ? `${sec} s` : `${Math.floor(sec / 60)} min ${sec % 60} s`}, ${r.n} ${plural(r.n, 'dźwięk', 'dźwięki', 'dźwięków')}${r.pedal ? ' z pedałem' : ''}. Jest w Mojej muzyce jako „${r.name}”.`, 'good');
 }
 
 function pilot(action) {

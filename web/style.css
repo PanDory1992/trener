@@ -1618,3 +1618,37 @@ span[data-chord]:not(.cs):not(.pr-chip):hover, b[data-chord]:hover { text-decora
 .usage-t .num { text-align: right; white-space: nowrap; }
 .usage-bar { width: 45%; }
 .usage-bar i { display: block; height: 8px; border-radius: 4px; background: var(--c-plan, var(--ink-3)); }
+/* 2.2: Moja muzyka and Przegląd */
+.muzyka { display: flex; flex-direction: column; gap: 22px; max-width: 980px; }
+.mm-sec h2 { margin: 0 0 8px; }
+.mm-list { list-style: none; margin: 0; padding: 0; }
+.mm-frag { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.mm-name { cursor: text; }
+.mm-acts { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.mm-day { margin: 6px 0; padding: 6px 12px; border-radius: 12px; background: var(--panel); }
+.mm-day > summary { cursor: pointer; padding: 4px 0; }
+.mm-sess { padding: 8px 0 4px 10px; border-top: 1px solid var(--line); }
+.mm-sess-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mm-frags > summary { cursor: pointer; color: var(--ink-2); font-size: 14px; margin: 4px 0; }
+.mm-songs { display: flex; flex-wrap: wrap; gap: 6px; }
+.en { font-size: 11.5px; color: var(--ink-3); font-style: italic; margin-left: 4px; letter-spacing: .01em; }
+.rv { background: var(--panel); border-radius: 16px; padding: 16px 20px; border-left: 4px solid var(--c-plan); }
+.rv .rv { padding: 12px 0 0; background: none; border: 0; }
+.rv-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.rv-h h2 { margin: 0; }
+.rv-sum p { margin: 6px 0; font-size: 17px; line-height: 1.45; }
+.rv-terms { margin: 2px 0 10px; }
+.rv-strip { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.rv-chord { display: inline-flex; flex-direction: column; align-items: center; min-width: 54px; padding: 6px 10px; border-radius: 10px; background: var(--bg, rgba(255,255,255,.04)); border-bottom: 3px solid var(--fc, var(--ink-3)); cursor: pointer; }
+.rv-chord b { font-size: 17px; }
+.rv-chord small { color: var(--ink-3); font-size: 12px; }
+.rv-chord .en { margin: 0; font-size: 10px; }
+.rv-hint { font-size: 13px; }
+.rv-out ul { margin: 4px 0; padding-left: 18px; }
+.rv-out li { margin: 3px 0; line-height: 1.4; }
+.rv h3 { margin: 14px 0 6px; font-size: 15px; color: var(--ink-2); }
+.rv-try { margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: rgba(120, 200, 140, 0.10); }
+.rv-try h3 { margin: 0 0 4px; }
+.rv-try-t { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+.rv-acts { display: flex; gap: 8px; margin-top: 12px; }
+.st-last { display: flex; gap: 10px; flex-wrap: wrap; }

@@ -58,6 +58,8 @@ with tempfile.TemporaryDirectory() as tmp:
     grown = S.cut_sessions(phrase(T, notes=12) + phrase(T + 10) + phrase(T + 30 * 60) + phrase(T + 30 * 60 + 5))
     S.store_sessions(conn, grown)
     check("a kept fragment is never rewritten by a later cut", S.fragment(conn, fid)["n"] == 8 and S.fragment(conn, fid)["name"] == "Mój pomysł")
+    sf = S.session_fragments(conn, day[0]["id"])
+    check("a session's fragments with their notes (for Przegląd sesji)", len(sf) == 2 and all(len(f["notes"]) == f["n"] for f in sf))
     check("kept list", [x["name"] for x in S.kept_fragments(conn)] == ["Mój pomysł"])
     check("analysis saved with its version", S.save_analysis(conn, fid, {"key": "C"}, 3) and S.fragment(conn, fid)["analysis"] == {"key": "C"} and S.fragment(conn, fid)["analysis_v"] == 3)
     check("analysis of a missing fragment = False", not S.save_analysis(conn, 9999, {}, 1))

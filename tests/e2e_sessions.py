@@ -39,6 +39,14 @@ def main():
         for i in range(8):
             t = start + i * 0.3
             rows += [f"{t:.4f},on,{60 + i % 5},9000,80,rowna-ax", f"{t + 0.24:.4f},off,{60 + i % 5},9000,60,rowna-ax"]
+    # and a phrase with harmony: C F G C, bass in the left hand, triads in the right, twice round
+    tc = t0 + 40
+    for lap in range(2):
+        for bass, triad in [(48, (64, 67, 72)), (53, (65, 69, 72)), (55, (62, 67, 71)), (48, (64, 67, 72))]:
+            for p in (bass, *triad):
+                rows += [f"{tc:.4f},on,{p},9000,80,rowna-ax", f"{tc + 0.9:.4f},off,{p},9000,60,rowna-ax"]
+            tc += 1.0
+    rows.sort(key=lambda x: float(x.split(",")[0]))
     (notes / f"notes-mega-{y}-W{w:02d}.csv").write_text("\n".join(rows) + "\n", encoding="ascii")
     (SCRATCH / "CodexPedalModes" / "capture-notes").write_text("1", encoding="ascii")
 
@@ -65,9 +73,9 @@ def main():
 
             # --- C1: the import and the day's sessions --------------------------------------------------------------
             h = get("/api/health")
-            ok("the db is open and the import ran", h["db"].get("sessions", 0) >= 1 and h["db"].get("fragments", 0) == 2, str(h["db"]))
+            ok("the db is open and the import ran", h["db"].get("sessions", 0) >= 1 and h["db"].get("fragments", 0) == 3, str(h["db"]))
             d = get(f"/api/sessions?day={today.isoformat()}")
-            ok("today: one session with two fragments (from the router's log)", len(d["sessions"]) == 1 and len(d["sessions"][0]["fragments"]) == 2, str(d)[:200])
+            ok("today: one session with three fragments (from the router's log)", len(d["sessions"]) == 1 and len(d["sessions"][0]["fragments"]) == 3, str(d)[:200])
             f1 = get(f"/api/fragments/{d['sessions'][0]['fragments'][0]['id']}")
             ok("a fragment has its notes", f1["n"] == 8 and len(f1["notes"]) == 8 and f1["notes"][0][:2] == [60, 0.0], str(f1["notes"][:2]))
             import urllib.error
@@ -109,7 +117,30 @@ def main():
             ok("keep a phrase (PATCH)", r["kept"] is True and len(get("/api/fragments?kept=1")["fragments"]) == 2)
             r = send(f"/api/fragments/{f1['id']}/analysis", {"analysis": {"key": "C"}, "v": 1})
             ok("save an analysis", r.get("ok") and get(f"/api/fragments/{f1['id']}")["analysis"] == {"key": "C"})
-            ok("recent fragments", len(get("/api/fragments?days=7")["fragments"]) == 3)
+            ok("recent fragments", len(get("/api/fragments?days=7")["fragments"]) == 4)
+            ok("a session's fragments with notes in one call", len(get(f"/api/fragments?session={d['sessions'][0]['id']}")["fragments"]) == 3)
+
+            # --- 2.2: Przegląd dzisiejszej gry (start screen) and Moja muzyka ------------------------------------------
+            pg.goto("http://127.0.0.1:47810/?start=1")
+            pg.wait_for_timeout(1200)
+            pg.get_by_role("button", name="Przegląd dzisiejszej gry").click()
+            pg.wait_for_selector(".rv-session", timeout=8000)
+            rv = pg.inner_text(".rv-session")
+            ok("Przegląd sesji: keys, chords you lean on, phrases", "Przegląd sesji" in rv and "C-dur" in rv and "Akordy, na których stoisz" in rv, rv.replace("\n", " | ")[:300])
+            strip = [x.split("\n")[0] for x in pg.locator(".rv-session .rv-strip").first.locator(".rv-chord").all_inner_texts()]
+            ok("…and names C, F, G from the bass and the triads", {"C", "F", "G"} <= set(strip), str(strip))
+            ok("the richest phrase in full, with one thing to try", pg.locator(".rv-session .rv-try").count() == 1, pg.inner_text(".rv-session .rv-try") if pg.locator(".rv-session .rv-try").count() else "")
+            ok("English terms in small print", pg.locator(".rv-session .en").count() >= 3)
+            kept_rows = pg.locator(".mm-kept .mm-frag").all_inner_texts()
+            ok("Moja muzyka: the kept ones, the caught one named by you", len(kept_rows) == 2 and any("Moja fraza" in x for x in kept_rows), str(kept_rows))
+            ok("Moja muzyka: today with its session", pg.locator(".mm-day").count() >= 1 and "dziś" in pg.inner_text(".mm-day >> nth=0"))
+            pg.locator(".mm-kept .mm-frag", has_text="Moja fraza").get_by_role("button", name="Przegląd").click()
+            pg.wait_for_timeout(600)
+            one = pg.inner_text(".mm-review")
+            ok("Przegląd of one fragment", "Przegląd: Moja fraza" in one and "BPM" in one, one.replace("\n", " | ")[:200])
+            stored = get(f"/api/fragments/{cf['id']}")
+            ok("its analysis is stored with its version (not computed twice)", stored.get("analysis_v") == 1 and stored["analysis"] and "key" in stored["analysis"])
+            pg.screenshot(path=str(SCRATCH / "muzyka.png"), full_page=True)
 
             # --- privacy and the copy -----------------------------------------------------------------------------
             ok("trener.db next to the data, with its daily copy", (app_dir / "trener.db").exists() and any(app_dir.glob("trener.kopia-*.db")))

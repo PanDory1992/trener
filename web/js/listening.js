@@ -5,29 +5,13 @@
 import { jamCycle, KEYS_CH } from './grooves.js';
 import { progFor } from './progs.js';
 import { makeKey } from './theory.js';
+import { toNotes, toEvents } from './bandfeel.js';
 
 const DRUM = 9, BASS = 1, KEYS = KEYS_CH;
 const HATS = new Set([42, 44, 46, 51, 53]), SNARE = new Set([37, 38, 40]), KICK = new Set([35, 36]);
 const clampV = (v) => Math.max(1, Math.min(127, Math.round(v)));
 
-/** Events → notes {ch, p, t, end, v} (each on paired with its off) and back. */
-export function toNotes(events) {
-  const open = new Map(), notes = [];
-  for (const e of events.slice().sort((a, b) => a.t - b.t)) {
-    const st = e.m[0] & 0xf0, ch = e.m[0] & 15, k = ch * 128 + e.m[1];
-    if (st === 0x90 && e.m[2] > 0) { if (!open.has(k)) open.set(k, []); open.get(k).push(notes.length); notes.push({ ch, p: e.m[1], t: e.t, end: e.t + 0.1, v: e.m[2] }); }
-    else if (st === 0x80 || st === 0x90) { const q = open.get(k); if (q && q.length) notes[q.shift()].end = e.t; }
-  }
-  return notes;
-}
-export function toEvents(notes) {
-  const ev = [];
-  for (const n of notes) {
-    ev.push({ t: Math.max(0, n.t), m: [0x90 | n.ch, n.p, clampV(n.v)] });
-    ev.push({ t: Math.max(n.t + 0.02, n.end), m: [0x80 | n.ch, n.p, 0] });
-  }
-  return ev.sort((a, b) => a.t - b.t);
-}
+export { toNotes, toEvents };
 
 // where a time falls in the beat: 0 = on the beat, 0.5 = the straight "and"
 const frac = (t, beat) => { const x = t / beat; return x - Math.floor(x + 1e-6); };
@@ -111,10 +95,10 @@ export function pair(id) {
   let at = 0, prevVoicing = null, beat = 0.5, beats = 4;
   const rng = seeded(7);
   // laps until about 14 s (one lap if the loop is long), the last one with a fill: long enough to hear, short enough to compare
-  const lapLen = jamCycle({ key, prog, groove: T.groove, tempo: T.tempo, band: true, rng: seeded(1) }).seconds;
+  const lapLen = jamCycle({ key, prog, groove: T.groove, tempo: T.tempo, band: true, polish: false, rng: seeded(1) }).seconds;
   const n = Math.max(1, Math.min(4, Math.round(14 / lapLen)));
   for (let lap = 0; lap < n; lap++) {
-    const c = jamCycle({ key, prog, groove: T.groove, tempo: T.tempo, band: true, role: 'sluchaj', keysOwn: true, drummer: 3, fill: n > 1 && lap === n - 1, crash: lap > 0, prevVoicing, rng });
+    const c = jamCycle({ key, prog, groove: T.groove, tempo: T.tempo, band: true, role: 'sluchaj', keysOwn: true, drummer: 3, polish: false, fill: n > 1 && lap === n - 1, crash: lap > 0, prevVoicing, rng });
     laps.push(...c.events.map((e) => ({ ...e, t: e.t + at })));
     prevVoicing = c.chords[c.chords.length - 1].voicing;
     beat = c.tm.beat; beats = c.groove.beats || 4;

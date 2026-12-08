@@ -1,5 +1,6 @@
 // Jam grooves: drums, bass and piano comping patterns, and the event builder for one
 // cycle of a progression. Pure (tested in node).
+import { polish } from './bandfeel.js';
 import { bassNote } from './theory.js';
 import { stepChords } from './chords.js';
 import { drumBar } from './drummer.js';
@@ -453,7 +454,9 @@ export function jamCycle(opts) {
   }
   const out = chords.map((c, k) => ({ ...c, start: startStep[k] * tm.step, end: nextStartOf(k) * tm.step }));
   events.sort((a, b) => a.t - b.t || ((a.m[0] & 0xf0) === 0x80 ? -1 : 1));
-  return { events, seconds: totalBars * tm.bar, bars: totalBars, chords: out, tm, groove: g, bassPlan };
+  // 2.8 (E4): the band as Miki chose it blind in Odsłuch zespołu; polish: false = the band as before
+  const final = band && opts.polish !== false ? polish(events, { g, beat: tm.beat, bar: tm.bar, tempo, keysCh: compCh, barOffset }) : events;
+  return { events: final, seconds: totalBars * tm.bar, bars: totalBars, chords: out, tm, groove: g, bassPlan };
 }
 
 /** One bar of count-in (side stick with the band, piano click without). */

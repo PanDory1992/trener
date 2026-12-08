@@ -170,7 +170,8 @@ test('jam: half-bar chords from songs, fills, crash, dynamics', () => {
     }
     for (const [k, c] of held) assert.equal(c, 0, `${g.id} ${k}`);
     // every chord sounds on the piano while it lasts (comp or the extra hit at the change)
-    for (const c of cyc.chords) assert.ok(cyc.events.some((e) => e.m[0] === 0x90 && e.t >= c.start - 0.01 && e.t < c.end && c.voicing.includes(e.m[1])), `${g.id} ${c.chord.name}`);
+    // (2.8: the band's keys may play the chord an octave higher and thinner, so pitch classes)
+    for (const c of cyc.chords) assert.ok(cyc.events.some((e) => e.m[0] === 0x90 && e.t >= c.start - 0.01 && e.t < c.end && c.voicing.some((p) => p % 12 === e.m[1] % 12)), `${g.id} ${c.chord.name}`);
     // toms that are not part of the groove itself (samba's surdo, salsa's conga)
     const toms = cyc.events.filter((e) => e.m[0] === 0x99 && [50, 48, 47, 45, 43].includes(e.m[1]) && !(String(e.m[1]) in g.drums));
     if (fill) { assert.ok(toms.length > 0, `${g.id} fill`); assert.ok(cyc.events.some((e) => e.m[0] === 0x99 && e.m[1] === 49 && e.t === 0), `${g.id} crash`); }

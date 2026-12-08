@@ -170,7 +170,7 @@ export function mount(stage, ctx) {
     const list = band.source();
     const key0 = k();
     const J = store.mode('jam');   // 1.30: the same band as in Jam
-    const cyc = jamCycle({ key: key0, prog: { steps: list }, groove: band.groove || grooveId(), tempo: band.tempo || tempo(), band: true, keysOwn: true, role, drummer: [1, 2, 3, 4].includes(J.drummer) ? J.drummer : 3, arp: { mode: 'styl', step: 0.5, voices: 4, ...(J.arp || {}) }, human: { t: 0, v: 0, ...(J.human || {}) },
+    const cyc = jamCycle({ key: key0, prog: { steps: list }, groove: band.groove || grooveId(), tempo: band.tempo || tempo(), band: true, keysOwn: true, role, polish: J.polish !== false, drummer: [1, 2, 3, 4].includes(J.drummer) ? J.drummer : 3, arp: { mode: 'styl', step: 0.5, voices: 4, ...(J.arp || {}) }, human: { t: 0, v: 0, ...(J.human || {}) },
       color: st.color, prevVoicing, fill: (lap + 1) % 4 === 0, crash: lap > 0 && lap % 4 === 0, barOffset: band.bars });
     try {
       for (const part of chunkEvents(cyc.events)) await playEvents(part.events, { at: at + part.offset });

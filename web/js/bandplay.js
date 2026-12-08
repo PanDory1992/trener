@@ -8,11 +8,11 @@ export const BAND_MODES = [
 ];
 
 /** One pass of the song (or a section) with the band. countIn only on the first lap. */
-export function songBand({ key, steps, groove, tempo, mode = 'rytm', drummer = 3, barOffset = 0, lead = true, rng = Math.random }) {
+export function songBand({ key, steps, groove, tempo, mode = 'rytm', drummer = 3, barOffset = 0, lead = true, rng = Math.random, polish = true }) {
   const lap = jamCycle({
     key, prog: { steps }, groove, tempo, band: true, keysOwn: true,
     role: mode === 'calosc' ? 'solo' : 'akordy',
-    drummer, fill: true, crash: barOffset === 0, barOffset, rng,
+    drummer, fill: true, crash: barOffset === 0, barOffset, rng, polish,
   });
   const ci = lead ? countIn(groove, tempo, true) : { events: [], seconds: 0 };
   const shift = ci.seconds;

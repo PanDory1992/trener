@@ -141,6 +141,8 @@ export const NEW_PROGRESSIONS = [
   ['balladaMoll', 'ballada', 2, 'Molowa ballada', 'i bVI iv V', 'tęsknie', 'Od molowej toniki przez ♭6 i 4m do durowej 5. Dźwięk prowadzący w 5 mocno ciągnie do domu, więc każde okrążenie kończy się westchnieniem.', []],
   ['lamentMoll', 'ballada', 3, 'Lament: bas schodzi w mollu', 'i i/b7 i/6 bVI', 'smutno, filmowo', 'Akord prawie stoi, a bas schodzi po pół i całym tonie: 1, ♭7, 6, ♭6. To stary lament, znany od baroku po piosenki o rozstaniu. Prawa ręka trzyma, lewa opowiada.', []],
   ['balladaMollPowrot', 'ballada', 3, 'Molowa ballada z jasnym 3', 'i bIII bVII iv', 'nostalgicznie', 'Molowa tonika, potem dwa jasne akordy (♭3 i ♭7) i powrót przez 4m. Kontrast ciemne, jasne, ciemne to cała opowieść tej pętli.', []],
+  // 2.8: Miki's note from Odsłuch zespołu (08.12): this, not „i6 iv6 i6 V7”, is the manouche loop he hears
+  ['minorSwing', 'jazz', 4, 'Minor swing (manouche)', 'i6 iv6 V7b9 i6 iv6 i6 V7b9 i6', 'swing cygański', 'Molowa tonika z sekstą, 4m z sekstą i dominanta z ♭9, która ciągnie do domu jak w muzyce Django. Seksta zamiast septymy w mollu to znak rozpoznawczy manouche: brzmi ciepło, nie smutno.', ['Minor Swing (Django Reinhardt)']],
   ['balkanDance', 'balkany', 3, 'Bałkańskie koło', 'i iv bVII bIII V*2 i*2', 'taniec, orkiestra dęta', 'Molowe koło kwintowe, skrócone, z durową dominantą na koniec. Dobrze leży pod 7/8 i 9/8.', []],
 ];
 
@@ -153,7 +155,7 @@ export const FAMILY_GROOVE = {
 export const PROG_GROOVE = {
   funk17: ['funk', 96], oyeComo: ['salsa', 104], neo251: ['neosoul', 76], neoMinor: ['neosoul', 76], neosoul: ['neosoul', 76], soulDown: ['neosoul', 76],
   tangoMoll: ['tango', 116], andaluzyjska: ['rock', 100], andalusian: ['rock', 100], andaluzE: ['tango', 112], balkanDance: ['lesnoto', 132],
-  mollPodstawa: ['karsilama', 120], balkan: ['karsilama', 120], ragtime: ['swing', 132], longCircle: ['swing', 132], gypsy: ['manouche', 160],
+  mollPodstawa: ['karsilama', 120], balkan: ['karsilama', 120], ragtime: ['swing', 132], longCircle: ['swing', 132], gypsy: ['manouche', 160], minorSwing: ['manouche', 160],
   ipanema: ['bossa', 132], blueBossa: ['bossa', 132], lovely: ['motown', 112], gospelTurn: ['gospel', 66], gospelPedal: ['gospel', 66],
   sunshine: ['neosoul', 76], blues8: ['slowblues', 64], minorBlues: ['slowblues', 62], dreamy: ['jazzBallada', 64], folia: ['walc', 96],
   lamentChrom: ['ballada', 66], kanon: ['ballada', 72], canon: ['ballada', 72], hallelujah: ['walc', 84], heaven: ['folk', 72],

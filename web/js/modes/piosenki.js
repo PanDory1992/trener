@@ -424,7 +424,7 @@ export function mount(stage, ctx) {
     let barOffset = 0;
     let lap = 1;
     const playPass = async (at) => {
-      const pass = songBand({ key: a.key, steps, groove, tempo, mode: st.who === 'sam' ? st.bandMode : st.who, drummer: 3, barOffset, lead: at == null });
+      const pass = songBand({ key: a.key, steps, groove, tempo, mode: st.who === 'sam' ? st.bandMode : st.who, drummer: 3, barOffset, lead: at == null, polish: store.mode('jam').polish !== false });
       barOffset += pass.bars;
       const parts = chunkEvents(pass.events);
       let t0;

@@ -178,7 +178,7 @@ export function mount(stage, ctx) {
 
   function opts() {
     return { key, prog: prog(), groove: st.groove, tempo: st.tempo, barsPerChord: st.bpc, color: st.color, band: st.band, role: st.role, click: st.click, callResponse: st.chal === 'qa' && chalRole(), keysOwn: true,
-      arp: st.arp, human: st.human, bassLive: st.bassFollow && st.role === 'akordy', drummer: st.drummer };
+      arp: st.arp, human: st.human, bassLive: st.bassFollow && st.role === 'akordy', drummer: st.drummer, polish: st.polish !== false };
   }
 
   // the band listens: how loud you played in the last few seconds → how loud the next lap is
@@ -274,7 +274,8 @@ export function mount(stage, ctx) {
         el('label', { class: 'field inline' }, el('input', { type: 'checkbox', checked: st.click, onchange: (e) => { st.click = e.target.checked; changed(); } }), el('span', {}, 'Klik')),
         st.click ? clickPatternSelect(store.data.settings, () => { setClick(store.data.settings); store.save(); }) : null,
         el('label', { class: 'field inline', title: 'Co 4 okrążenia (i przed nową tonacją) perkusja gra przejście, a nowa część zaczyna się od talerza.' }, el('input', { type: 'checkbox', checked: st.fills !== false, onchange: (e) => { st.fills = e.target.checked; changed(); } }), el('span', {}, 'Przejścia perkusji')),
-        el('label', { class: 'field inline', title: 'Grasz cicho, zespół gra ciszej; grasz mocno, zespół też. Zmienia się od następnego okrążenia.' }, el('input', { type: 'checkbox', checked: st.follow !== false, onchange: (e) => { st.follow = e.target.checked; changed(); } }), el('span', {}, 'Zespół słucha twojej dynamiki'))),
+        el('label', { class: 'field inline', title: 'Grasz cicho, zespół gra ciszej; grasz mocno, zespół też. Zmienia się od następnego okrążenia.' }, el('input', { type: 'checkbox', checked: st.follow !== false, onchange: (e) => { st.follow = e.target.checked; changed(); } }), el('span', {}, 'Zespół słucha twojej dynamiki')),
+        el('label', { class: 'field inline', title: 'Akcenty perkusji, bujanie, luz, krótszy bas, lżejsze akordy klawiszy, balans i oddech co 16 taktów: to, co wybrałeś na ślepo w Odsłuchu zespołu (08.12). Wyłączone = zespół jak dawniej. Też w Progresjach i Piosenkach.' }, el('input', { type: 'checkbox', class: 'jam-polish', checked: st.polish !== false, onchange: (e) => { st.polish = e.target.checked; changed(); } }), el('span', {}, 'Brzmienie z Odsłuchu'))),
       st.band ? el('p', { class: 'muted band-note' }, 'Perkusja idzie na kanale 10, bas na kanale 2, akordy zespołu na kanale 3 (jak wszystko, co Trener gra na pianinie). W Studio One każdy z nich ma swoją ścieżkę, a twoje pianino słucha tylko kanału 1. Bez ścieżek perkusji i basu wyłącz „Zespół”: wtedy bas gram na kanale 3.') : null,
       st.band ? el('div', { class: 'jc-row' }, seg('Perkusista', DRUMMERS.map(([v, t, d]) => [String(v), `${v}. ${t}`, d]), String(st.drummer), (v) => { st.drummer = Number(v); changed(); }),
         el('p', { class: 'muted jc-note' }, DRUMMERS.find(([v]) => v === st.drummer)[2])) : null,

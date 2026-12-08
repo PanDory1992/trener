@@ -14,7 +14,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from e2e import TRENER, FakeUser, UdpBus  # noqa: E402
+from e2e import TRENER, FakeUser, UdpBus, open_jam_settings  # noqa: E402
 from e2e_phone import fonts  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
@@ -112,6 +112,17 @@ def main():
             pg.click(".mp-tool[data-view=odsluch]")
             pg.wait_for_timeout(400)
             ok("after reload: opens at the first unanswered pair", pg.locator(".od-dot.on").inner_text() == "2")
+
+            # 2.8: the band as chosen here is on by default; Jam → Więcej ustawień can turn it off (shared band setting)
+            pg.click(".nav-item[data-view=jam]")
+            pg.wait_for_timeout(600)
+            open_jam_settings(pg)
+            box = pg.locator("input.jam-polish")
+            ok("Jam: Brzmienie z Odsłuchu on by default", box.count() == 1 and box.is_checked())
+            box.uncheck()
+            pg.wait_for_timeout(1800)
+            data = json.loads(urllib.request.urlopen("http://127.0.0.1:47810/api/data").read())
+            ok("turned off is saved in the shared band settings", (data.get("modes") or {}).get("jam", {}).get("polish") is False)
             b.close()
     finally:
         server.terminate()

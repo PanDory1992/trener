@@ -14,6 +14,10 @@ Trener to prywatna aplikacja do nauki gry na pianinie, zbudowana dla jednej osob
 4. **Wdrożenie = sprawdzenie sum md5** każdego pliku na PC po skopiowaniu.
 5. **Nie czytaj `klucz-telefonu.txt`** (klucz dostępu z telefonu) i nie dodawaj go do gita.
 6. Po zmianie: odśwież Trenera (Ctrl+F5) na PC i iMacu. Serwer zmieniać tylko, gdy trzeba (restart: „Nadzorca - restart.bat”).
+7. **Ile testów przed wydaniem** (decyzja Mikiego 09.12):
+   - **Większe wydanie** (nowa wersja 2.x, zmiana w kilku trybach albo we wspólnym module: `grooves.js`, `store.js`, `ui.js`, `app.js`, `chords.js`, `theory.js`, serwer): ESLint na `web/js` bez błędów i ostrzeżeń, pyflakes na serwerze, wszystkie testy jednostkowe i Pythona, **wszystkie 27 zestawów e2e** (ok. 27 min, w tle, jeden po drugim).
+   - **Drobna poprawka w jednym trybie**: ESLint, testy jednostkowe i e2e tylko tego trybu (kilka minut).
+   - W razie wątpliwości traktuj zmianę jak większe wydanie. Błędy mają wychodzić w testach, nie „przy okazji”.
 
 ## Zasady bezpieczeństwa (dla każdej nowej sesji)
 

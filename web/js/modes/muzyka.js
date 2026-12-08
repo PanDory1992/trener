@@ -77,7 +77,7 @@ export function mount(stage, ctx) {
   const fragButtons = (f) => el('span', { class: 'mm-acts' },
     el('button', { class: 'btn small primary mm-rev', onclick: () => openFragment(f.id) }, 'Przegląd'),
     el('button', { class: 'btn small', onclick: () => listen(f.id) }, 'Posłuchaj'),
-    el('button', { class: 'btn small mm-ws', onclick: () => ctx.go && ctx.go('warsztat', { preset: { fragment: f.id } }) }, 'Warsztat'),
+    el('button', { class: 'btn small mm-ws', onclick: () => ctx.go && ctx.go('pracownia', { preset: { fragment: f.id } }) }, 'Pracownia'),
     f.kept ? el('button', { class: 'btn small ghost', onclick: () => setKept(f.id, false) }, 'Odłóż')
       : el('button', { class: 'btn small ghost mm-keep', onclick: () => setKept(f.id, true) }, 'Zachowaj'));
 
@@ -88,7 +88,7 @@ export function mount(stage, ctx) {
     const list = r.fragments || [];
     fill(keptBox, list.length ? el('ul', { class: 'mm-list' }, list.map((f) => el('li', { class: 'mm-frag' },
       el('b', { class: 'mm-name', title: 'Kliknij, żeby zmienić nazwę', onclick: () => rename(f) }, f.name || `Fraza ${hm(f.start)}`),
-      el('span', { class: 'muted' }, ` ${dayWord(dayIso(new Date(f.start * 1000)))}, ${hm(f.start)} · ${len(f.dur)} · ${f.n} ${plural(f.n, 'dźwięk', 'dźwięki', 'dźwięków')}${f.source === 'capture' ? ' · złapane' : f.source === 'version' ? ' · z Warsztatu' : ''}`),
+      el('span', { class: 'muted' }, ` ${dayWord(dayIso(new Date(f.start * 1000)))}, ${hm(f.start)} · ${len(f.dur)} · ${f.n} ${plural(f.n, 'dźwięk', 'dźwięki', 'dźwięków')}${f.source === 'capture' ? ' · złapane' : f.source === 'version' ? ' · z Pracowni' : ''}`),
       fragButtons(f))))
       : el('p', { class: 'muted' }, 'Jeszcze nic. Gdy coś ci się spodoba, naciśnij C57 dwa razy: ostatnie 2 minuty zapiszą się tutaj. Albo zachowaj frazę z dnia poniżej.'));
   }
@@ -167,7 +167,7 @@ export function mount(stage, ctx) {
     fill(reviewBox, reviewCard(an,
       el('div', {}, el('h2', {}, `Przegląd: ${f.name || `fraza z ${hm(f.start)}`}`), el('p', { class: 'muted' }, `${dayWord(dayIso(new Date(f.start * 1000)))}, ${hm(f.start)} · ${len(f.dur)} · ${f.n} ${plural(f.n, 'dźwięk', 'dźwięki', 'dźwięków')}`)),
       el('div', { class: 'rv-acts' }, el('button', { class: 'btn', onclick: () => listen(id) }, 'Posłuchaj'),
-        el('button', { class: 'btn', onclick: () => ctx.go && ctx.go('warsztat', { preset: { fragment: id } }) }, 'Warsztat'),
+        el('button', { class: 'btn', onclick: () => ctx.go && ctx.go('pracownia', { preset: { fragment: id } }) }, 'Pracownia'),
         f.kept ? null : el('button', { class: 'btn', onclick: () => setKept(id, true) }, 'Zachowaj'))));
     reviewBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }

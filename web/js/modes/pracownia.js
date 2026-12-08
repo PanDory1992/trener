@@ -1,4 +1,4 @@
-// Warsztat (2.4, C6): one fragment of your playing, to learn it or to take it further. A loop, slower, one hand
+// Pracownia (2.4, C6; do 08.12 „Warsztat”, nazwa zmieniona, bo Progresje mają swój Warsztat): one fragment of your playing, to learn it or to take it further. A loop, slower, one hand
 // by Trener and the other by you, every second bar left silent for you, another key, straight or swung; any
 // change can be kept as a version of the fragment (the original stays as it was). Opened from Moja muzyka and
 // from Przegląd; not a place in the menu (a tool on your material, plan 08.12).
@@ -13,13 +13,13 @@ const HANDS = [['both', 'Trener gra obie'], ['left', 'Trener lewą, ty prawą'],
 const FEELS = [[null, 'Jak zagrałeś'], ['prosto', 'Prosto'], ['swing', 'Swing']];
 
 export function mount(stage, ctx) {
-  const st = store.mode('warsztat');
+  const st = store.mode('pracownia');
   const id = (ctx.preset && ctx.preset.fragment) || st.last;
   let f = null, alive = true, playing = false, timer = null, peekUntil = 0;
   const o = { from: 0, to: 0, tempo: 1, shift: 0, hands: 'both', feel: null, silence: false, loop: true };
   const body = el('div', { class: 'warsztat' }, el('p', { class: 'muted' }, 'Wczytuję…'));
   const playBtn = el('button', { class: 'btn primary big', onclick: () => (playing ? stop() : play()) }, '▶ Graj');
-  fill(stage, el('header', { class: 'mode-head' }, el('div', { class: 'mode-title' }, el('h1', {}, 'Warsztat'),
+  fill(stage, el('header', { class: 'mode-head' }, el('div', { class: 'mode-title' }, el('h1', {}, 'Pracownia'),
     el('p', { class: 'mode-sub' }, 'Twój fragment w pętli: wolniej, jedną ręką, z ciszą dla ciebie, w innej tonacji albo rytmie.'))), body);
   ctx.dock(el('div', { class: 'actions' }, playBtn,
     el('button', { class: 'btn', onclick: () => saveVersion() }, 'Zapisz jako wersję'),
@@ -77,13 +77,13 @@ export function mount(stage, ctx) {
         el('label', { class: 'field inline' }, el('input', { type: 'checkbox', checked: o.silence, onchange: (e) => { o.silence = e.target.checked; restart(); } }), el('span', {}, 'Co drugi takt cisza: ty grasz z pamięci')),
         el('label', { class: 'field inline' }, el('input', { type: 'checkbox', checked: !!st.lights, onchange: (e) => { st.lights = e.target.checked; store.save(); marks(); } }), el('span', {}, 'Twoja część na klawiszach (C58: na 4 s)'))),
       (f.versions || []).length ? el('div', { class: 'ws-vers' }, el('h3', {}, 'Wersje'),
-        el('ul', {}, f.versions.map((v) => el('li', {}, el('button', { class: 'linkish', onclick: () => ctx.go && ctx.go('warsztat', { preset: { fragment: v.id } }) }, v.name))))) : null,
-      f.parent_id ? el('p', { class: 'muted' }, el('button', { class: 'linkish', onclick: () => ctx.go && ctx.go('warsztat', { preset: { fragment: f.parent_id } }) }, '← Oryginał')) : null);
+        el('ul', {}, f.versions.map((v) => el('li', {}, el('button', { class: 'linkish', onclick: () => ctx.go && ctx.go('pracownia', { preset: { fragment: v.id } }) }, v.name))))) : null,
+      f.parent_id ? el('p', { class: 'muted' }, el('button', { class: 'linkish', onclick: () => ctx.go && ctx.go('pracownia', { preset: { fragment: f.parent_id } }) }, '← Oryginał')) : null);
     marks();
   }
 
   (async () => {
-    if (!id) { fill(body, el('p', { class: 'muted' }, 'Wybierz fragment w Mojej muzyce i kliknij „Warsztat”.'), el('button', { class: 'btn', onclick: () => ctx.go && ctx.go('muzyka') }, 'Moja muzyka')); return; }
+    if (!id) { fill(body, el('p', { class: 'muted' }, 'Wybierz fragment w Mojej muzyce i kliknij „Pracownia”.'), el('button', { class: 'btn', onclick: () => ctx.go && ctx.go('muzyka') }, 'Moja muzyka')); return; }
     try { f = await bus.getJSON(`/api/fragments/${id}`); } catch { f = null; }
     if (!alive) return;
     if (!f || !f.notes) { fill(body, el('p', { class: 'muted' }, 'Nie ma takiego fragmentu.')); return; }

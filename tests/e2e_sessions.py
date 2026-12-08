@@ -146,9 +146,9 @@ def main():
             pg.screenshot(path=str(SCRATCH / "muzyka.png"), full_page=True)
 
             # --- 2.4: Warsztat on a fragment ------------------------------------------------------------------------------
-            pg.locator(".mm-review .rv-acts").get_by_role("button", name="Warsztat").click()
+            pg.locator(".mm-review .rv-acts").get_by_role("button", name="Pracownia").click()
             pg.wait_for_timeout(800)
-            ok("Warsztat opens on the fragment", pg.evaluate("document.body.dataset.view") == "warsztat" and "Moja fraza" in pg.inner_text(".ws-what"), pg.inner_text("#stage")[:120])
+            ok("Pracownia opens on the fragment", pg.evaluate("document.body.dataset.view") == "pracownia" and "Moja fraza" in pg.inner_text(".ws-what"), pg.inner_text("#stage")[:120])
             pg.get_by_role("button", name="50%").click()
             t = time.time()
             pg.get_by_role("button", name="▶ Graj").click()
@@ -160,7 +160,7 @@ def main():
             pg.wait_for_timeout(800)
             again = get(f"/api/fragments/{cf['id']}")
             ok("a version is saved, linked, and listed", len(again["versions"]) == 1 and "50%" in again["versions"][0]["name"] and pg.locator(".ws-vers li").count() == 1, str(again.get("versions")))
-            pg.screenshot(path=str(SCRATCH / "warsztat.png"), full_page=True)
+            pg.screenshot(path=str(SCRATCH / "pracownia.png"), full_page=True)
 
             # --- privacy and the copy -----------------------------------------------------------------------------
             ok("trener.db next to the data, with its daily copy", (app_dir / "trener.db").exists() and any(app_dir.glob("trener.kopia-*.db")))

@@ -152,7 +152,7 @@ process.stdout.write(Buffer.from(buildMidi({ tempo: 120, events: ev, name: 'Test
             one = pg.inner_text(".mm-review")
             ok("Przegląd of one fragment", "Przegląd: Moja fraza" in one and "BPM" in one, one.replace("\n", " | ")[:200])
             stored = get(f"/api/fragments/{cf['id']}")
-            ok("its analysis is stored with its version (not computed twice)", stored.get("analysis_v") == 1 and stored["analysis"] and "key" in stored["analysis"])
+            ok("its analysis is stored with its version (not computed twice)", stored.get("analysis_v") == 2 and stored["analysis"] and "key" in stored["analysis"])
             pg.screenshot(path=str(SCRATCH / "muzyka.png"), full_page=True)
 
             # --- 2.4: Warsztat on a fragment ------------------------------------------------------------------------------

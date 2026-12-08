@@ -126,9 +126,10 @@ export function mount(stage, ctx) {
   // --- Przegląd ------------------------------------------------------------------------------------------------
   function chordStrip(an) {
     return el('div', { class: 'rv-strip' }, an.chords.filter((c) => c.kind === 'chord').slice(0, 40).map((c) => el('span', {
-      class: 'rv-chord', style: { '--fc': c.fn ? fnColor(c.fn) : 'var(--ink-3)' }, title: [c.detail, ...c.lines].filter(Boolean).join('\n'),
+      class: 'rv-chord' + (c.unsure ? ' rv-unsure' : ''), style: { '--fc': c.fn ? fnColor(c.fn) : 'var(--ink-3)' },
+      title: [c.unsure ? 'Niepewne: te dźwięki pasują do kilku akordów albo to raczej linia.' : '', c.detail, ...c.lines].filter(Boolean).join('\n'),
       ...nameAttrs(c.name, { num: c.number, fn: c.fn }),
-    }, el('b', {}, c.name), el('small', {}, c.number), c.fn && FN_EN[c.fn] ? en(FN_EN[c.fn]) : null)));
+    }, el('b', {}, c.name + (c.unsure ? '?' : '')), el('small', {}, c.number), c.fn && FN_EN[c.fn] ? en(FN_EN[c.fn]) : null)));
   }
 
   function outsideList(an) {

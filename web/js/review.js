@@ -14,7 +14,8 @@ import { fnOf } from './colors.js';
 import { tensionOf } from './teoria.js';
 import { estimateTempo } from './spartito/notes.js';
 
-export const REVIEW_V = 1;                 // bump when the analysis changes: stored analyses are redone
+export const REVIEW_V = 2;   // 2 (08.12, W2 on your playing): runs and clusters are lines, sus needs its fifth, unsure chords marked
+export const UNSURE = 0.75;  // below this fit a named chord is shown with „?” (W2 08.12: most wrong names on your playing, 3% of clean chords)                 // bump when the analysis changes: stored analyses are redone
 const ATTACK = 0.06;                       // onsets closer than this are one attack (a chord is rarely exact)
 const MIN_SEG = 0.3;                       // a stretch shorter than this joins its neighbour
 const FIT_MIN = 0.35;                      // below this no chord is named (a clean triad scores about 0.95)
@@ -103,7 +104,7 @@ function weights(ns, t0, t1) {
 export const TEMPLATES = [
   ['maj', [0, 4, 7]], ['min', [0, 3, 7]], ['dom7', [0, 4, 7, 10]], ['maj7', [0, 4, 7, 11]], ['m7', [0, 3, 7, 10]],
   ['m7b5', [0, 3, 6, 10]], ['dim', [0, 3, 6]], ['dim7', [0, 3, 6, 9]], ['aug', [0, 4, 8]], ['sus4', [0, 5, 7]],
-  ['sus2', [0, 2, 7]], ['maj6', [0, 4, 7, 9]], ['m6', [0, 3, 7, 9]], ['dom7sus4', [0, 5, 7, 10]],
+  ['sus2', [0, 2, 7]], ['maj6', [0, 4, 7, 9]], ['m6', [0, 3, 7, 9]], ['dom7sus4', [0, 5, 7, 10]], ['mmaj7', [0, 3, 7, 11]],
 ];
 
 /**
@@ -121,7 +122,9 @@ export function bestChord(w, bassPc) {
       iv.forEach((x, k) => {
         const v = w[tones[k]] / total;
         inW += v;
-        if (v < 0.03) miss += x === 7 ? 0.04 : x === 0 ? 0.18 : 0.22;     // no fifth: normal; no root or third: costly
+        // no fifth: normal in a triad, but a sus chord without it is only a cluster (F G A is not Fsus2), and a
+        // 4-note chord without it is often a full triad of another root (A C E over C is Am/C, not C6): W2, 08.12
+        if (v < 0.03) miss += x === 7 ? (q.startsWith('sus') || q === 'dom7sus4' ? 0.3 : iv.length > 3 ? 0.08 : 0.04) : x === 0 ? 0.18 : 0.22;
       });
       const out = 1 - inW;
       let score = inW - out * 0.9 - miss - (iv.length - 3) * 0.035;
@@ -132,6 +135,33 @@ export function bestChord(w, bassPc) {
     }
   }
   return best;
+}
+
+/**
+ * A run (most notes start one at a time, each a step from the one before) or a cluster (three or more strong notes
+ * all within a major third): pitch classes in order, or null. Arpeggios leap, so they stay chords.
+ */
+export function lineOf(ns, seg, strong) {
+  const on = ns.filter((n) => n.t >= seg.t0 - 1e-6 && n.t < seg.t1 - 1e-6).sort((a, c) => a.t - c.t || a.p - c.p);
+  if (on.length >= 4) {
+    const groups = [];
+    for (const n of on) { const g = groups[groups.length - 1]; if (g && n.t - g[0].t < 0.04) g.push(n); else groups.push([n]); }
+    const single = groups.filter((g) => g.length === 1).length / groups.length;
+    let steps = 0;
+    for (let i = 1; i < on.length; i++) if (Math.abs(on[i].p - on[i - 1].p) <= 2 && on[i].p !== on[i - 1].p) steps++;
+    if (single >= 0.75 && steps / (on.length - 1) >= 0.75) {
+      const pcs = [];
+      for (const n of on) if (!pcs.includes(mod12(n.p))) pcs.push(mod12(n.p));
+      return Object.assign(pcs, { run: true });
+    }
+  }
+  if (strong.length >= 3) {
+    const s = [...strong].sort((a, c) => a - c);
+    const gaps = s.map((pc, i) => (i + 1 < s.length ? s[i + 1] - pc : s[0] + 12 - pc));
+    const big = Math.max(...gaps);
+    if (12 - big <= 4) { const k = gaps.indexOf(big); return [...s.slice(k + 1), ...s.slice(0, k + 1)]; }
+  }
+  return null;
 }
 
 function chordOf(ns, seg, key) {
@@ -146,7 +176,15 @@ function chordOf(ns, seg, key) {
     const pitches = [bass, ...pcs.filter((pc) => pc !== mod12(bass)).map((pc) => { let p = lowest[pc]; while (p <= bass) p += 12; return p; })];
     return { id: identify(pitches, key), pcs, bass, w };
   }
+  // W2 (08.12, your real playing): a scale run or a cluster of neighbouring notes is a line, not a chord
+  const line = lineOf(ns, seg, strong);
+  if (line) {
+    const names = line.map((pc) => nameInKey(key, pc).name);
+    return { id: { kind: 'cluster', name: names.join(' '), number: '', detail: line.run ? 'przebieg: dźwięki po kolei, to linia, nie akord' : 'zbitka sąsiednich dźwięków, nie akord', lines: [] }, pcs: [], bass, w };
+  }
   const b = bestChord(w, mod12(bass));
+  // a chord read from two notes only (bass and third) is a guess: shown with „?” (a B♭–D♭ trill is not B♭m)
+  if (third) b.score = Math.min(b.score, 0.5);
   if (b.score < FIT_MIN) {      // nothing fits well (a chromatic run on the pedal, a cluster): say so, do not invent a name
     const names = w.map((x, pc) => [pc, x]).filter(([, x]) => x > max * 0.15).sort((a, c) => a[0] - c[0]).map(([pc]) => nameInKey(key, pc).name);
     return { id: { kind: 'cluster', name: names.join(' '), number: '', detail: 'linia albo zbitka: żaden akord tu dobrze nie pasuje', lines: [] }, pcs: [], bass, w };
@@ -303,6 +341,8 @@ export function analyzeFragment(notes, pedal = []) {
       detail: id.detail, lines: id.lines || [], tones: isChord ? ch.tones.map((t) => t.pc) : c.pcs,
       inversion: isChord ? (id.rootless ? 'bez prymy' : mod12(c.bass) === id.rootPc ? 'zasadnicze' : 'przewrót') : null,
       outside: [],
+      fit: isChord && c.fit != null ? Math.round(c.fit * 100) / 100 : null,
+      unsure: isChord && c.fit != null && c.fit < UNSURE,
     });
   }
   // notes outside their chord, read from the top line (the melody you hear)

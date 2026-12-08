@@ -9,7 +9,7 @@ import { keyName } from '../web/js/theory.js';
 // Seed 11 is held out: the key weights were fitted on seed 7.
 test('accuracy: chords and keys on all 113 progressions, in random keys, played like a person', () => {
   const R = rng(11);
-  let cOk = 0, cN = 0, kOk = 0, kHonest = 0;
+  let cOk = 0, cN = 0, kOk = 0, kHonest = 0, unsureOk = 0, unsureN = 0;
   for (let i = 0; i < progs.length; i++) {
     const key = keyFor(progs[i], ALL_KEYS[Math.floor(R() * ALL_KEYS.length)]);
     const f = play(progs[i], key, 11000 + i);
@@ -18,7 +18,8 @@ test('accuracy: chords and keys on all 113 progressions, in random keys, played 
       const mid = (tr.t0 + tr.t1) / 2;
       const d = an.chords.find((c) => mid >= c.t0 && mid < c.t1);
       cN++;
-      if (d && sameHarmony(d, tr)) cOk++;
+      if (d && sameHarmony(d, tr)) { cOk++; if (d.unsure) unsureOk++; }
+      if (d && d.unsure) unsureN++;
     }
     const want = keyName(key, true);
     if (an.key === want) kOk++;
@@ -29,6 +30,9 @@ test('accuracy: chords and keys on all 113 progressions, in random keys, played 
   assert.ok(chords >= 0.9, `chords ${chords}`);          // the plan asks 85%
   assert.ok(keys >= 0.75, `keys ${keys}`);               // the plan asks 90%: not reached on these (ambiguous loops), see doc
   assert.ok(honest >= 0.82, `honest ${honest}`);
+  // 2.9: „?” is rare on cleanly played chords (on your real playing it marks most of the wrong names, W2 08.12)
+  console.log(`  unsure: ${unsureN} of ${cN} chords, ${unsureOk} of them right`);
+  assert.ok(unsureN / cN < 0.1, `unsure ${unsureN}/${cN}`);
 });
 
 test('a passing tone does not change the chord (E♭ with an F in the tune stays E♭)', () => {
@@ -86,4 +90,19 @@ test('one thing to try: the tritone substitute where a dominant goes home', () =
   const an = analyzeFragment(f.notes, f.pedal);
   assert.equal(an.tryIt.kind, 'tritone', JSON.stringify([an.chords.map((c) => `${c.name}:${c.fn}`), an.tryIt]));
   assert.match(an.tryIt.text, /D♭7/);
+});
+
+// W2 (08.12): what the engine got wrong on Miki's real playing, kept fixed
+test('W2: a run and a cluster are lines, an arpeggio is a chord, A C E over C is Am/C, a trill is unsure', () => {
+  const seq = (ps, d = 0.25) => ps.map((p, i) => [p, i * d, d * 0.9, 70]);
+  const run = analyzeFragment(seq([43, 45, 47, 48, 50]));
+  assert.ok(run.chords.every((c) => c.kind !== 'chord'), 'G A B C D is not D7sus4/G');
+  const cl = analyzeFragment([[53, 0, 2, 70], [55, 0, 2, 70], [57, 0, 2, 70]]);
+  assert.ok(cl.chords.every((c) => c.kind !== 'chord'), 'F G A is not Fsus2');
+  const arp = analyzeFragment(seq([48, 52, 55, 60, 64, 67], 0.2).map((n) => [n[0], n[1], 1.6, 70]));
+  assert.ok(arp.chords.some((c) => c.kind === 'chord' && c.name === 'C'), 'a C arpeggio stays C');
+  const am = analyzeFragment([[48, 0, 2, 70], [57, 0, 2, 70], [64, 0, 2, 70]]);
+  assert.equal(am.chords.find((c) => c.kind === 'chord').name, 'Am/C');
+  const tr = analyzeFragment(Array.from({ length: 16 }, (_, i) => [i % 2 ? 61 : 58, i * 0.15, 0.14, 70]));
+  assert.ok(tr.chords.filter((c) => c.kind === 'chord').every((c) => c.unsure), 'B♭–D♭ trill: any chord name is marked unsure');
 });

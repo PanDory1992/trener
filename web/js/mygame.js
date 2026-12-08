@@ -23,7 +23,7 @@ export function gameFacts(items) {
     if (an.feel && an.feel.word) tally(feels, an.feel.word, ex);
     if (an.loop && an.loop.length >= 2) tally(loops, an.loop.join(' – '), ex);
     for (const c of an.chords || []) {
-      if (c.kind !== 'chord') continue;
+      if (c.kind !== 'chord' || c.unsure) continue;   // only chords the engine is sure of become facts about you
       chordsN++;
       if (c.number) tally(nums, String(c.number).replace(/[^0-9♭♯#b/IViv]+.*$/, '') || c.number, ex);
       tally(names, c.name, ex);

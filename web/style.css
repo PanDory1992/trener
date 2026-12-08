@@ -1713,3 +1713,6 @@ body[data-view="granie"] .jam-board .jb-name { font-size: 40px; }
 .od-reveal p { margin: 0; }
 .od-note { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; }
 .od-end { font-weight: 600; }
+
+/* 2.9: a chord the engine is not sure of (W2) */
+.rv-chord.rv-unsure { opacity: .62; border-style: dashed; }

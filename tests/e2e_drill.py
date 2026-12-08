@@ -126,7 +126,7 @@ def main():
             pg.wait_for_timeout(300)
             pg.locator(".drill-opts label", has_text="Najpierw zanuć w głowie").locator("input").check()
             pg.get_by_role("button", name="Następne", exact=True).click()
-            pg.wait_for_function("document.querySelector('.status-wrap').innerText.includes('Zaśpiewaj')", timeout=15000)
+            pg.wait_for_function("document.querySelector('.status-wrap').innerText.includes('Zanuć')", timeout=15000)
             ok("sing first", True)
             pg.keyboard.press("p")
             pg.locator(".drill-opts label", has_text="Najpierw zanuć w głowie").locator("input").uncheck()

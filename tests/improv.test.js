@@ -130,3 +130,12 @@ test('clusters, and the left-hand demo plays the pattern below middle C', () => 
   assert.ok(ons.every((e) => e.m[1] < SPLIT));
   assert.ok(ons.length >= 8 * 4);
 });
+
+// 2.9.3: the round's swing (what the grade expects of your offbeats) is what the drums really play
+test('a swing round grades your offbeats against the drums as they sound (polished band)', () => {
+  const R = improvRound({ ...fixed('dron', 'jeden'), groove: 'swing', tempo: 120 }, { rng: rng(1) });
+  const drums = R.events.filter((e) => (e.m[0] & 0xf0) === 0x90 && e.t >= R.leadIn).map((e) => ((e.t - R.leadIn) / R.beat) % 1);
+  const offs = drums.filter((f) => f > 0.55 && f < 0.85);
+  const mean = offs.reduce((s, x) => s + x, 0) / offs.length;
+  assert.ok(offs.length > 4 && Math.abs(mean - (0.5 + R.swing)) < 0.03, `drums ${mean.toFixed(3)} vs round ${(0.5 + R.swing).toFixed(3)}`);
+});

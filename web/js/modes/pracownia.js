@@ -51,7 +51,7 @@ export function mount(stage, ctx) {
   const restart = () => { if (playing) { stop(); play(); } marks(); };
 
   async function saveTake(t0, t1) {
-    const r = await bus.postJSON('/api/takes', { piece: `arr:${f.id}`, name: f.name || 'Aranżacja', t0, t1, meta: { bpm: Math.round(st.bpm * o.tempo), beat0: t0 } }).catch(() => null);
+    const r = await bus.postJSON('/api/takes', { piece: `arr:${f.id}`, name: f.name || 'Aranżacja', t0, t1, meta: { bpm: Math.round(st.bpm * o.tempo), beat0: t0, swing: o.feel === 'swing' ? 1 / 6 : 0 } }).catch(() => null);
     if (r && r.ok && alive) toast('Przejście całości zapisane. Moja muzyka → Wtedy i dziś.', 'good');
   }
 

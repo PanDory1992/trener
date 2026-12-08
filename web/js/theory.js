@@ -279,7 +279,7 @@ export const PROGRESSIONS = [
   { id: 'royalRoad', mode: 'major', name: 'Royal road 4–5–3m–6m', mood: 'tęsknie, J-pop / anime', steps: [[4, 0, 'maj'], [5, 0, 'maj'], [3, 0, 'min'], [6, 0, 'min']],
     why: 'Ulubiona progresja japońskiego popu: wspina się 4 → 5 i zamiast do domu skręca w 3m i 6m. Napięcie bez rozwiązania, dlatego brzmi jak tęsknota.' },
   { id: 'folk1415', mode: 'major', name: 'Ognisko 1–4–1–5', mood: 'folk, country, prosto', steps: [[1, 0, 'maj'], [4, 0, 'maj'], [1, 0, 'maj'], [5, 0, 'maj']],
-    why: 'Trzy akordy i powrót do domu po każdym wyjściu. Tak zbudowane są piosenki ludowe, kolędy i country. Najlepsza progresja, żeby skupić się na śpiewaniu.' },
+    why: 'Trzy akordy i powrót do domu po każdym wyjściu. Tak zbudowane są piosenki ludowe, kolędy i country. Najlepsza progresja, żeby skupić się na melodii.' },
   { id: 'creep', mode: 'major', name: 'Alternatywna 1–3–4–4m', mood: 'gorzko, alternatywnie', steps: [[1, 0, 'maj'], [3, 0, 'maj'], [4, 0, 'maj'], [4, 0, 'min']],
     why: 'Durowe 3 (zamiast molowego 3m) to dominanta wtórna do 6m, ale tu nie idzie do 6m, tylko do 4. Potem 4 gaśnie do 4m. Dwa „błędy” w czterech akordach: Radiohead „Creep”.' },
   { id: 'jazzBlues', mode: 'major', name: 'Blues jazzowy 12 taktów', mood: 'jazz, bebop', jazz: true, steps: [[1, 0, 'dom7'], [4, 0, 'dom7'], [1, 0, 'dom7'], [1, 0, 'dom7'], [4, 0, 'dom7'], [4, 0, 'dom7'], [1, 0, 'dom7'], [6, 0, 'dom7'], [2, 0, 'm7'], [5, 0, 'dom7'], [1, 0, 'dom7'], [5, 0, 'dom7']],
@@ -362,15 +362,6 @@ export const PATTERNS = [
     why: 'Prawa ręka gra ósemki, lewa ma mały „podskok” przed trójką. Napęd jak w zespole, trudniej utrzymać równo.' },
 ];
 
-// --- chord recognition ("Co ja gram?") ----------------------------------------------------------------------------
-const TEMPLATES = [
-  ['', [0, 4, 7]], ['m', [0, 3, 7]], ['°', [0, 3, 6]], ['+', [0, 4, 8]], ['sus2', [0, 2, 7]], ['sus4', [0, 5, 7]], ['5', [0, 7]],
-  ['maj7', [0, 4, 7, 11]], ['7', [0, 4, 7, 10]], ['m7', [0, 3, 7, 10]], ['m7♭5', [0, 3, 6, 10]], ['°7', [0, 3, 6, 9]],
-  ['m(maj7)', [0, 3, 7, 11]], ['6', [0, 4, 7, 9]], ['m6', [0, 3, 7, 9]], ['add9', [0, 2, 4, 7]], ['m(add9)', [0, 2, 3, 7]],
-  ['maj9', [0, 2, 4, 7, 11]], ['9', [0, 2, 4, 7, 10]], ['m9', [0, 2, 3, 7, 10]], ['7sus4', [0, 5, 7, 10]],
-  ['maj7', [0, 4, 11]], ['7', [0, 4, 10]], ['m7', [0, 3, 10]], ['6/9', [0, 2, 4, 7, 9]], ['13', [0, 4, 9, 10]],
-];
-const INTERVAL_NAMES = ['pryma', 'sekunda mała', 'sekunda wielka', 'tercja mała', 'tercja wielka', 'kwarta', 'tryton', 'kwinta', 'seksta mała', 'seksta wielka', 'septyma mała', 'septyma wielka'];
 
 /** Name a pitch class in the context of a key: diatonic spelling if it fits, else nearest. */
 export function nameInKey(key, pc) {

@@ -112,7 +112,7 @@ export function mount(stage, ctx) {
     capture = new Capture({ notBefore: (sing ? turnAt - 0.15 : lastStart + 0.05), expected: m.notes.length, settle: Math.max(0.7, (60 / m.tempo) * 1.6), onUpdate: (notes) => {
       setStatus(`Twoja kolej: ${notes.length} z ${m.notes.length}`, 'turn');
     } });
-    if (sing) bus.at(t0 + sched.seconds - 0.05, () => { if (alive && phase === 'listen') { phase = 'sing'; setStatus('Zaśpiewaj go albo zanuć…', 'listen'); } });
+    if (sing) bus.at(t0 + sched.seconds - 0.05, () => { if (alive && phase === 'listen') { phase = 'sing'; setStatus('Zanuć go w głowie…', 'listen'); } });
     bus.at(turnAt - 0.05, () => { if (alive && (phase === 'listen' || phase === 'sing')) { phase = 'turn'; setStatus(loopOn() ? 'Twoja kolej. Gram w pętli, aż zaczniesz.' : 'Twoja kolej', 'turn'); } });
     const notes = await capture.done;
     if (!alive || !notes) return;

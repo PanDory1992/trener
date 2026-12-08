@@ -7,6 +7,7 @@
 // how much space the right hand leaves, and whether the left hand drifts.
 import { jamCycle, countIn, timing, GROOVE } from './grooves.js';
 import { keyAt, PROGRESSIONS } from './theory.js';
+import { bandSwing } from './bandfeel.js';
 
 export const SPLIT = 60;   // middle C: below is the left hand, from here up the right hand
 
@@ -95,7 +96,8 @@ export function improvRound(plan, { rng = Math.random, drummer = 2, bars: want =
     }
     barOffset += lap.bars;
   }
-  return { key, tonic: key.tonicPc, beat: tm.beat, barLen: tm.bar, swing: g.swing || 0, leadIn: ci.seconds, bars, seconds: ci.seconds + bars.length * tm.bar, events };
+  return { key, tonic: key.tonicPc, beat: tm.beat, barLen: tm.bar, swing: bandSwing(g, plan.tempo), leadIn: ci.seconds,   // 2.9.3: what the drums really play (polished band, 2.8)
+    bars, seconds: ci.seconds + bars.length * tm.bar, events };
 }
 
 function chordInfo(ch) {

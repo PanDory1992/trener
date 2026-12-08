@@ -7,7 +7,6 @@ import { emptyModel, addEvidence, importHistory, modeTags, modeAxis, migrate, ma
 
 export const MODES = {
   start: { title: 'Mapa', long: 'Mapa', color: 'var(--c-plan)', blurb: 'Wejścia w muzykę, propozycje i to, co do powtórki.' },
-  mapa: { title: 'Co gdzie jest', long: 'Co gdzie jest', color: 'var(--ink-3)', blurb: 'Co nowego i co jest w całym Trenerze.' },
   cwicz: { title: 'Ćwiczenia', long: 'Ćwiczenia', color: 'var(--c-echo)', blurb: 'Ćwiczenia z wynikiem: palce, echo, akordy, rytm, improwizacja.' },
   granie: { title: 'Granie', long: 'Granie', color: 'var(--c-jam)', blurb: 'Zagraj cokolwiek. Zespół jednym kliknięciem.' },
   mapa: { title: 'Mapa', long: 'Mapa', color: 'var(--c-plan)', blurb: 'Co można: narzędzia, style, obok tego, co robisz.' },
@@ -22,7 +21,7 @@ export const MODES = {
   piosenki: { title: 'Piosenki', long: 'Piosenki', color: 'var(--c-song)', blurb: 'Twoje piosenki jako akordy i numery, z zespołem albo sam.' },
   jam: { title: 'Jam', long: 'Jam z zespołem', color: 'var(--c-jam)', blurb: 'Ja gram zespół, ty swoją partię, w dowolnym stylu.' },
   palce: { title: 'Palce', long: 'Palce: palcowanie', color: 'var(--c-palce)', blurb: 'Pozycje, palce na zawołanie, równość palców, kciuk i gamy.' },
-  home: { title: 'Plan dnia', long: 'Plan dnia', color: 'var(--c-plan)', blurb: 'Gotowa sesja, gdy nie chcesz wybierać.' },
+  home: { title: 'Dziennik', long: 'Dziennik', color: 'var(--c-plan)', blurb: 'Co grałeś, serie, dynamika i gdzie spędzasz czas.' },
   echo: { title: 'Echo', long: 'Echo-nauczyciel', color: 'var(--c-echo)', blurb: 'Gram motyw, ty go powtarzasz.' },
   dynamika: { title: 'Echo dynamiki', long: 'Echo dynamiki', color: 'var(--c-dyn)', blurb: 'Kopiujesz kształt głośności frazy.' },
   akordy: { title: 'Siłownia akordów', long: 'Siłownia akordów', color: 'var(--c-akordy)', blurb: 'Akordy i ich układy pod palcami.' },

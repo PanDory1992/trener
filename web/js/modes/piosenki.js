@@ -13,6 +13,7 @@ import { loopButton } from '../loopui.js';
 import { playEvents } from './common.js';
 import { loopOn } from '../loop.js';
 import { GROOVE, GROOVE_GROUPS } from '../grooves.js';
+import { bandSwing } from '../bandfeel.js';
 import { BAND_MODES, songBand, chunkEvents, chordAt } from '../bandplay.js';
 import { ROLE_TONE } from './kolo.js';
 import * as M from '../mastery.js';
@@ -392,8 +393,8 @@ export function mount(stage, ctx) {
     set(bandBtns.part, !!band && !band.whole, '▶ Ta część');
     set(bandBtns.whole, !!band && band.whole, '▶ Cała piosenka');
   }
-  async function saveTake(song, t0, t1, bpm) {
-    const r = await bus.postJSON('/api/takes', { piece: `song:${song.id}`, name: song.title || 'Piosenka', t0, t1, meta: { bpm, beat0: t0 } }).catch(() => null);
+  async function saveTake(song, t0, t1, bpm, swing = 0) {
+    const r = await bus.postJSON('/api/takes', { piece: `song:${song.id}`, name: song.title || 'Piosenka', t0, t1, meta: { bpm, beat0: t0, swing } }).catch(() => null);
     if (r && r.ok && alive) toast(`Nagranie „${song.title || 'piosenki'}” z dziś zapisane. Moja muzyka → Wtedy i dziś.`, 'good');
   }
   function stopBand(silence = true) {
@@ -438,7 +439,7 @@ export function mount(stage, ctx) {
       band.timers.push(bus.at(end - 0.8, () => {
         if (!band || band.gen !== gen) return;
         // 2.6 Wtedy i dziś: the whole song with the band, to the end, is a take of it (one per sitting)
-        if (whole) setTimeout(() => saveTake(song, tStart, end, tempo), 1400);
+        if (whole) setTimeout(() => saveTake(song, tStart, end, tempo, GROOVE[groove] ? bandSwing(GROOVE[groove], tempo, store.mode('jam').polish !== false) : 0), 1400);
         if (loopOn()) { lap++; playPass(end); } else band.timers.push(bus.at(end + 0.1, () => { if (band && band.gen === gen) { stopBand(false); setStatus('Koniec. Zagrać jeszcze raz?'); } }));
       }));
     };

@@ -97,7 +97,7 @@ export function mount(stage, ctx) {
     // you may start as soon as the last note sounds; with "Najpierw zaśpiewaj" after a silence as long as the melody
     const sing = !card && opt.sing;
     const singFor = sing ? m.seconds + 0.4 : 0;
-    if (sing) bus.at(t0 + offset + m.seconds - 0.05, () => { if (alive && !active) setStatus('Zaśpiewaj ją albo zanuć…', 'listen'); });
+    if (sing) bus.at(t0 + offset + m.seconds - 0.05, () => { if (alive && !active) setStatus('Zanuć ją w głowie…', 'listen'); });
     bus.at(t0 + offset + (sing ? m.seconds + singFor : m.starts[m.starts.length - 1] + 0.05), () => {
       if (!alive) return;
       active = true;
@@ -171,7 +171,7 @@ export function mount(stage, ctx) {
     missAt.forEach((x, i) => { if (x > 0 && (k < 0 || x > missAt[k])) k = i; });
     if (k <= 0) return mistakes ? { kind: 'first', text: 'Najdłużej szukałeś pierwszego dźwięku. Zanuć go, zanim zaczniesz szukać.' } : { kind: null, text: 'Bez pomyłki.' };
     const semis = Math.abs(mel.notes[k].p - mel.notes[k - 1].p);
-    return { kind: `iv-${ivClass(semis)}`, text: `Najtrudniej: ${k + 1}. dźwięk, ${ivWords(mel.notes, k)}. Zaśpiewaj ten skok, zanim go zagrasz.` };
+    return { kind: `iv-${ivClass(semis)}`, text: `Najtrudniej: ${k + 1}. dźwięk, ${ivWords(mel.notes, k)}. Zanuć ten skok w głowie, zanim go zagrasz.` };
   }
 
   function complete(gaveUp = false) {

@@ -437,7 +437,7 @@ function sheetTab(body, E, rec, ctx) {
   let take = null, alive = true;
   const songs = () => [...store.data.songs, ...STARTERS];
   const box = el('div', { class: 'nuty-sheet' });
-  fill(body, el('p', { class: 'muted' }, 'Piosenka z Piosenek. Zespół gra akordy, ty grasz melodię prawą ręką (to, co śpiewasz). Wychodzi kartka do śpiewania: melodia, akordy nad nią, tekst pod nią.'), box);
+  fill(body, el('p', { class: 'muted' }, 'Piosenka z Piosenek. Zespół gra akordy, ty grasz melodię prawą ręką. Wychodzi kartka: melodia, akordy nad nią, tekst pod nią.'), box);
   render();
 
   function song() { return songs().find((x) => x.id === S.song) || songs()[0]; }

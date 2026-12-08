@@ -14,9 +14,14 @@ export function takeStats(take) {
   const m = take.meta || {};
   if (m.bpm > 0) {
     out.bpm = m.bpm;
-    const beat = 60 / m.bpm, e = beat / 2, g0 = (m.beat0 ?? take.start) - take.start;
-    // your onsets against the band's eighths: the fixed delay of the setup (median) is not your fault, the spread is
-    const off = on.map((t) => { const x = (((t - g0) % e) + e) % e; return x > e / 2 ? x - e : x; });
+    const beat = 60 / m.bpm, g0 = (m.beat0 ?? take.start) - take.start;
+    // your onsets against the band's eighths: the fixed delay of the setup (median) is not your fault, the spread is.
+    // 2.9.3: the offbeat eighth sits where the band swung it (meta.swing, part of a beat; old takes have none = straight)
+    const grid = [0, 0.5 + Math.max(0, Math.min(0.3, m.swing || 0)), 1].map((x) => x * beat);
+    const off = on.map((t) => {
+      const x = (((t - g0) % beat) + beat) % beat;
+      return grid.map((g) => x - g).reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a));
+    });
     const mid = median(off);
     if (off.length >= 8) out.spreadMs = Math.round(median(off.map((x) => Math.abs(x - mid))) * 1000);
     for (let k = 1; k < on.length; k++) if (on[k] - on[k - 1] > 2 * beat) out.stops++;

@@ -8,8 +8,7 @@ import { makeKey } from './theory.js';
 import { toNotes, toEvents } from './bandfeel.js';
 
 const DRUM = 9, BASS = 1, KEYS = KEYS_CH;
-const HATS = new Set([42, 44, 46, 51, 53]), SNARE = new Set([37, 38, 40]), KICK = new Set([35, 36]);
-const clampV = (v) => Math.max(1, Math.min(127, Math.round(v)));
+const HATS = new Set([42, 44, 46, 51, 53]), SNARE = new Set([37, 38, 40]);
 
 export { toNotes, toEvents };
 

@@ -38,3 +38,14 @@ test('both takes one after the other, with a gap', () => {
   assert.equal(r.second, 3);
   assert.deepEqual(r.events.map((e) => e.t), [0, 1, 3, 3.5]);
 });
+
+// 2.9.3: a swung take was measured against straight eighths, so good swing looked uneven
+test('swung eighths played with the band are even when the take knows the swing', () => {
+  const bpm = 120, beat = 0.5, sw = 0.22;
+  const notes = [];
+  for (let i = 0; i < 16; i++) { notes.push([62, 10 + i * beat, 0.2, 70]); notes.push([64, 10 + (i + 0.5 + sw) * beat, 0.15, 60]); }
+  const swung = takeStats({ start: 10, notes, meta: { bpm, beat0: 10, swing: sw } });
+  const straight = takeStats({ start: 10, notes, meta: { bpm, beat0: 10 } });
+  assert.ok(swung.spreadMs <= 5, `with the swing: ±${swung.spreadMs} ms`);
+  assert.ok(straight.spreadMs > 40, `against straight eighths it looked uneven: ±${straight.spreadMs} ms`);
+});

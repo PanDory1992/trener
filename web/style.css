@@ -1594,3 +1594,17 @@ span[data-chord]:not(.cs):not(.pr-chip):hover, b[data-chord]:hover { text-decora
 .pr-fams .pick .n { opacity: .6; font-size: .85em; margin-left: 4px; }
 .pr-fams .pick.zero { opacity: .45; }
 .pr-empty { padding: 14px 16px; }
+
+/* --- 2.0: one status button instead of the top-bar pills; Stan overlay ------------------------------------ */
+.pill.link { border: 0; cursor: pointer; font: inherit; }
+.pill.link:empty { display: inline-flex; align-items: center; }   /* 2.0: the dot stays visible without text (.pill:empty hides others) */
+.pill.link.ok { padding: 7px 9px; }
+.pill.link.ok::before { margin-right: 0; }
+.status-box { max-width: 560px; }
+.status-box h3 { margin: 18px 0 8px; font-size: 15px; color: var(--ink-2); }
+.st-row { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.st-row .st-l { color: var(--ink-2); }
+.st-row.ok b { color: var(--ok, #7fd6a2); }
+.st-row.warn b { color: var(--warn, #f2c46d); }
+.st-small { font-size: 13px; margin: 6px 0; }
+.status-box .pilot { margin: 0 0 6px; }

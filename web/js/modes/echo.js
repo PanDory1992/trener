@@ -47,7 +47,7 @@ export function mount(stage, ctx) {
   const result = el('div', { class: 'result' });
   const dock = drillDock({
     primary: 'Start', onPrimary: () => primary(), onRepeat: () => replay(), onHint: () => hint(),
-    more: card ? [] : [['Dodaj do fiszek', () => addCard()]],
+    more: [],
   });
   add(stage, head, opts, line, info, result);
   ctx.dock(dock.node);
@@ -140,7 +140,6 @@ export function mount(stage, ctx) {
     let decision = coach.after(g.passed);
     if (debt) { drill.debts.settle(debt, g.passed); debt = null; decision = 'next'; }
     else if (counts && !g.passed && !wasComeback && !m.variation) drill.debts.add(motif);
-    if (wasComeback && !g.passed) maybeAutoCard(motif);
     if (g.passed && !m.easy && !m.variation && wellPlayed.length < 12) wellPlayed.push(motif);
     // legato on the higher melody levels: said when the notes and the rhythm were right
     const lg = drill.axes().melodia >= 6 && !m.easy ? gradeLegato(m, g.aligned) : null;
@@ -175,24 +174,6 @@ export function mount(stage, ctx) {
       card ? el('div', {}, parts) : details(id, parts),
       moved.length ? el('p', { class: 'level-change' }, moved.map((a) => `${drill.labels[a]} ${fmt(rec2.change.before[a])} → ${fmt(rec2.change.after[a])}`).join(' · ')) : null,
     );
-  }
-
-  function maybeAutoCard(m) {
-    if (!store.data.settings.autoCards || !m || m.notes.length < 4) return;
-    const t = store.today();
-    const todays = store.data.cards.filter((c) => c.created === t && c.auto).length;
-    if (todays >= 3) return;
-    store.data.cards.push({ id: store.newId(), type: 'motif', title: `Motyw ${m.notes.map((n) => noteName(n.p, m.flat, false)).join(' ')}`, payload: m, box: 0, due: t, created: t, auto: true });
-    store.save();
-    toast('Ten motyw trafił do fiszek: wróci jutro.');
-  }
-
-  function addCard() {
-    if (!motif) { toast('Najpierw posłuchaj motywu.'); return; }
-    const t = store.today();
-    store.data.cards.push({ id: store.newId(), type: 'motif', title: `Motyw ${motif.notes.map((n) => noteName(n.p, motif.flat, false)).join(' ')}`, payload: motif, box: 0, due: t, created: t });
-    store.save();
-    toast('Dodane do fiszek. Wróci jutro.', 'good');
   }
 
   function makeFresh() {

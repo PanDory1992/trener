@@ -83,6 +83,8 @@ def main():
             pc.on("pageerror", lambda e: errors.append("pc: " + str(e)))
             pc.goto("http://127.0.0.1:47810/")
             pc.wait_for_timeout(1500)
+            pc.click("#link")   # 2.0: the phone QR is in Stan Trenera (the status dot)
+            pc.wait_for_timeout(400)
             pc.get_by_role("button", name="Na telefonie").click()
             pc.wait_for_timeout(500)
             pc.screenshot(path=str(shots / "p01-pc-qr.png"))

@@ -40,4 +40,7 @@ assert r["modes"]["echo"]["level"] == 4 and r["modes"]["jam"]["tempo"] == 120, r
 old_client = {"settings": {"clickOut": "piano"}, "modes": {}}                          # a window from before 1.5
 r = m.merge_data(old_client, srv)
 assert r["settings"]["clickOut"] == "ch16" and r["modes"]["echo"]["level"] == 4, r
+# 2.0: days[d].places (seconds per place): per place the larger value, places from both windows kept
+r = m.merge_data({"days": {"d": {"sec": 10, "places": {"jam": 30, "kolo": 10}}}}, {"days": {"d": {"sec": 5, "places": {"jam": 20, "teoria": 40}}}})
+assert r["days"]["d"] == {"sec": 10, "places": {"jam": 30, "kolo": 10, "teoria": 40}}, r
 print("merge OK")

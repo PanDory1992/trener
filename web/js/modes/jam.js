@@ -47,7 +47,9 @@ export function mount(stage, ctx) {
   st.role = ROLES[st.role] ? st.role : 'solo';
   st.band = !!st.band;
   st.click = !!st.click;
-  st.lights = st.lights !== false;
+  // 2.0: lights off by default (you look only when unsure: C58 shows them for 4 s); once for older saves
+  if (!st.lights20) { st.lights = false; st.lights20 = 1; }
+  st.lights = !!st.lights;
   st.prog = st.prog || {};
   st.custom = st.custom || { major: [], minor: [] };
   st.saved = st.saved || [];
@@ -125,6 +127,13 @@ export function mount(stage, ctx) {
   const trailBox = el('div', { class: 'trail', 'aria-label': 'Twoje ostatnie dźwięki jako numery w tonacji' });
   const below = el('div', { class: 'jam-below' });
   const startBtn = el('button', { class: 'btn primary big', onclick: () => (running ? stop() : start()) }, 'Start');
+  let peekUntil = 0, peekTimer = null;
+  const lightsOn = () => st.lights || Date.now() < peekUntil;
+  function peekLights() {
+    peekUntil = Date.now() + 4000; shown.mark = null; if (!running) idleBoard();
+    clearTimeout(peekTimer);
+    peekTimer = setTimeout(() => { peekUntil = 0; shown.mark = null; if (!running) idleBoard(); else if (!st.lights) ctx.keyboard.mark([]); }, 4000);
+  }
   const lightsBox = el('input', { type: 'checkbox', checked: st.lights, onchange: (e) => { st.lights = e.target.checked; store.save(); shown.mark = null; if (!running) idleBoard(); } });
   add(stage,
     el('header', { class: 'mode-head' }, el('div', { class: 'mode-title' },
@@ -142,7 +151,7 @@ export function mount(stage, ctx) {
         const p = prog(); const k = { li: key.li, acc: key.acc, mode: key.mode };
         ctx.go && ctx.go('progresje', p.id === 'custom' ? { preset: { steps: p.steps.map(normStep).filter((x) => x && x.k === 'chord').map((x) => ({ ...x, bars: x.bars || st.bpc || 1 })), title: p.name, key: k, from: 'jam' } } : { preset: { prog: p.id, key: k } });
       } }, 'W Progresjach'),
-      el('label', { class: 'field inline', title: 'Światła na klawiszach (C58 też włącza i wyłącza)' }, lightsBox, el('span', {}, 'Światła na klawiszach'))),
+      el('label', { class: 'field inline', title: 'Światła na stałe. Bez tego C58 pokazuje je na 4 sekundy.' }, lightsBox, el('span', {}, 'Światła na stałe'))),
     // what you played, as numbers in the key: right under the buttons, close to the keys
     el('div', { class: 'trail-wrap' }, el('span', { class: 'doors-label' }, 'Co grasz:'), trailBox)));
 
@@ -283,7 +292,7 @@ export function mount(stage, ctx) {
       },
       heldNotes: () => [...held],
       lights: (notes, chord) => {
-        if (!st.lights) return;
+        if (!lightsOn()) return;
         const roles = new Map(chord.tones.map((t, j) => [t.pc, [t.name, chord.roles[j]]]));
         ctx.keyboard.mark(notes.map((n) => { const [nm, r] = roles.get(n % 12) || [chord.name.split('/').pop(), 'bas']; return { note: n, text: nm, sub: r, tone: ROLE_TONE[r] }; }));
       },
@@ -451,7 +460,7 @@ export function mount(stage, ctx) {
   }
 
   function marksFor(c, next, inKey = key) {
-    if (!st.lights || !c) return [];
+    if (!lightsOn() || !c) return [];
     const ch = c.chord;
     const role = st.role;
     const pcRole = new Map(ch.tones.map((t, j) => [t.pc, [t.name, ch.roles[j]]]));
@@ -752,7 +761,7 @@ export function mount(stage, ctx) {
     onPilot(a) {
       if (a === 'start') { running ? stop() : start(); }
       if (a === 'repeat') start();
-      if (a === 'hint') { st.lights = !st.lights; lightsBox.checked = st.lights; store.save(); shown.mark = null; if (!running) idleBoard(); toast(st.lights ? 'Światła włączone.' : 'Światła wyłączone. Graj z numerów.'); }
+      if (a === 'hint') { if (st.lights) toast('Światła są włączone na stałe (pole przy Start).'); else peekLights(); }
       if (a === 'pause' || a === 'end') stop();
     },
     destroy() { alive = false; stop(true); ctx.keyboard.mark([]); },

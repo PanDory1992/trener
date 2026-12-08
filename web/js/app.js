@@ -1,6 +1,6 @@
 // Trener: navigation, home screen, daily plan runner, pilot buttons, live keyboard.
 import * as bus from './bus.js';
-import { dailyPlan, dueCards, MODE_IDS, plural, prefs } from './music.js';
+import { dailyPlan, MODE_IDS, plural, prefs } from './music.js';
 import * as store from './store.js';
 import { MODES } from './store.js';
 import { el, fmtMin, Keyboard, toast, fill, add } from './ui.js';
@@ -11,7 +11,6 @@ import * as docelowe from './modes/docelowe.js';
 import * as ucho from './modes/ucho.js';
 import * as aksak from './modes/aksak.js';
 import * as improv from './modes/improv.js';
-import * as fiszki from './modes/fiszki.js';
 import * as wolne from './modes/wolne.js';
 import * as kolo from './modes/kolo.js';
 import * as jam from './modes/jam.js';
@@ -37,15 +36,13 @@ import { measureLatency } from './modes/common.js';
 import { coldTrend } from './drill.js';
 import { mount as startMount, mountUmiem, RESUMABLE } from './modes/start.js';
 import { dropFreePlay } from './learner.js';
-import * as mapa from './modes/mapa.js';
 import * as cwicz from './modes/cwicz.js';
 import { installChordUI, nameAttrs } from './chordui.js';
 import { DRILLS } from './modes/cwicz.js';
-import { NEW_IN, newKey } from './modes/mapa.js';
 
-const ENGINES = { start: { mount: startMount }, umiem: { mount: mountUmiem }, mapa, cwicz, echo, dynamika, akordy, docelowe, ucho, aksak, improv, fiszki, wolne, kolo, jam, piosenki, palce, nuty, progresje, teoria };
+const ENGINES = { start: { mount: startMount }, umiem: { mount: mountUmiem }, cwicz, echo, dynamika, akordy, docelowe, ucho, aksak, improv, wolne, kolo, jam, piosenki, palce, nuty, progresje, teoria };
 const MAIN = ['kolo', 'teoria', 'progresje', 'piosenki', 'jam'];
-const NAV = ['palce', 'echo', 'dynamika', 'akordy', 'docelowe', 'ucho', 'aksak', 'improv', 'fiszki'];
+const NAV = ['palce', 'echo', 'dynamika', 'akordy', 'docelowe', 'ucho', 'aksak', 'improv'];
 // 1.26 (W-26): the menu by what you want to do: play, understand, practise, listen
 const NAV_GROUPS = [
   ['Graj', ['piosenki', 'progresje', 'jam']],
@@ -73,7 +70,7 @@ let plan = null;          // today's planned blocks
 let run = null;           // running plan session
 let lastNoteAt = 0;
 let playSec = 0;
-const READING = new Set(['start', 'umiem', 'mapa', 'cwicz', 'help', 'settings', 'home']);
+const READING = new Set(['start', 'umiem', 'cwicz', 'help', 'settings', 'home']);
 const FREE_VIEWS = new Set(['start', 'umiem', 'cwicz', 'nowe', 'wolne', 'home', 'help', 'settings']);   // here playing is free playing            // 1.26 (W-24): playing time since the last body check
 let lastEndAt = 0;           // the last Esc / C60 (a second one within 2 s leaves the mode)
 let insight = null;
@@ -111,7 +108,6 @@ function layout() {
         el('div', { class: 'nav-sep' }),
         navItem('home', 'Dziennik', 'var(--c-plan)')),
       el('div', { class: 'rail-foot' },
-        navItem('mapa', 'Co gdzie jest', 'var(--ink-3)'),
         navItem('help', 'Jak to działa', 'var(--ink-3)'),
         navItem('settings', 'Ustawienia', 'var(--ink-3)'))),
     el('main', { class: 'main' },
@@ -121,14 +117,11 @@ function layout() {
         el('div', { id: 'viewtitle', class: 'viewtitle' }),
         el('div', { id: 'whatmini', class: 'whatmini', 'aria-hidden': 'true' }),
         loopButton('mini'),
-        // the pilot keys on the Keystation (C56–C60), as a reminder; clickable too
-        el('div', { class: 'pilot', 'aria-label': 'Pilot na klawiaturze' },
-          PILOT_KEYS.map(([k, t], i) => el('button', { class: 'pk', title: t, 'aria-label': `${k}: ${t}`, onclick: () => pilot(PILOT[12 + i]) }, el('kbd', {}, k), el('span', {}, t))),
-          loopButton('dock')),
+        loopButton('dock'),
+        // 2.0: one status button instead of the pilot chips, "Na telefonie" and "dziś N min": a dot when all is well,
+        // words when something is wrong; a click opens Stan (connection, the router's note log, the pilot keys, phone)
         el('div', { class: 'top-right' },
-          bus.remote ? null : el('button', { class: 'pill phone-btn', onclick: () => showPhone(), title: 'Otwórz Trenera na iPhonie' }, 'Na telefonie'),
-          el('span', { id: 'today-min', class: 'pill' }, ''),
-          el('span', { id: 'link', class: 'pill link' }, 'Łączę…'))),
+          el('button', { id: 'link', class: 'pill link', type: 'button', title: 'Stan Trenera', onclick: () => showStatus() }, 'Łączę…'))),
       el('section', { id: 'stage', class: 'stage', tabindex: '-1' }),
       el('footer', { class: 'dock' },
         el('div', { class: 'dock-top' },
@@ -161,13 +154,37 @@ function pushDockTrail(note) {
 onKeyChange(() => { dockTrail.length = 0; renderDockTrail(); });
 
 /** The pilot keys' tooltips say what C56–C60 do in this mode (a mode may give its own: [C56, C57, C58, C59, C60]). */
+let pilotNow = PILOT_KEYS.map(([, t]) => t);
 function setPilotLabels(labels) {
   const what = typeof labels === 'function' ? labels() : labels;
-  document.querySelectorAll('.topbar .pk').forEach((b, i) => {
-    const t = (what && what[i]) || PILOT_KEYS[i][1];
-    b.title = t; b.setAttribute('aria-label', `${PILOT_KEYS[i][0]}: ${t}`);
-    const sp = b.querySelector('span'); if (sp) sp.textContent = t;
-  });
+  pilotNow = PILOT_KEYS.map(([, t], i) => (what && what[i]) || t);
+}
+
+// --- 2.0: Stan -------------------------------------------------------------------------------------------------
+function ago(sec) {
+  if (sec == null) return 'nigdy';
+  if (sec < 90) return 'przed chwilą';
+  if (sec < 3600) return `${Math.round(sec / 60)} min temu`;
+  if (sec < 172800) return `${Math.round(sec / 3600)} godz. temu`;
+  return `${Math.round(sec / 86400)} dni temu`;
+}
+async function showStatus() {
+  let h = null;
+  try { h = await bus.getJSON('/api/health'); } catch { h = null; }
+  const logOk = h && h.log_age != null && h.log_age < 86400;
+  const row = (label, value, cls = '') => el('div', { class: `st-row ${cls}` }, el('span', { class: 'st-l' }, label), el('b', {}, value));
+  showOverlay(el('div', { class: 'ov-box status-box' },
+    el('h2', {}, 'Stan Trenera'),
+    row('Połączenie', document.getElementById('link')?.title || '–', document.getElementById('link')?.classList.contains('ok') ? 'ok' : 'warn'),
+    row('Zapis twojej gry', h ? (h.capturing ? `włączony, ostatni dźwięk ${ago(h.log_age)}` : 'wyłączony (brak pliku capture-notes)') : 'serwer nie odpowiada', logOk ? 'ok' : 'warn'),
+    h && h.log && h.log.file ? el('p', { class: 'muted st-small' }, `Plik: ${h.log.file}`) : null,
+    h ? el('p', { class: 'muted st-small' }, `Wersja serwera: ${h.version}.`) : null,
+    el('h3', {}, 'Klawisze pilota'),
+    el('div', { class: 'pilot' }, PILOT_KEYS.map(([k], i) => el('button', { class: 'pk', type: 'button', onclick: () => { hideOverlay(); pilot(PILOT[12 + i]); } }, el('kbd', {}, k), el('span', {}, pilotNow[i])))),
+    el('p', { class: 'muted st-small' }, 'Na klawiaturze komputera: spacja = start, R = powtórz, H = podpowiedź, P = pauza, Esc = koniec, L = pętla.'),
+    el('div', { class: 'row' },
+      bus.remote ? null : el('button', { class: 'btn ghost', type: 'button', onclick: () => { hideOverlay(); showPhone(); } }, 'Na telefonie'),
+      el('button', { class: 'btn', type: 'button', onclick: () => hideOverlay() }, 'Zamknij'))));
 }
 
 function setDock(node) {
@@ -213,7 +230,7 @@ async function showPhone() {
 
 function navItem(id, label, color, extra = '') {
   const lvl = '';   // 1.28: no old exercise levels in the menu (they read like grades); levels stay on the exercise pages
-  const fresh = NEW_IN.includes(id) && !(store.data.settings.seenNew || {})[newKey(id)];   // 1.27: "nowe" until opened once
+  const fresh = false;   // 2.0: no "nowe" marks (Co gdzie jest is gone)
   return el('button', { class: `nav-item ${extra} ${navOn(id) ? 'active' : ''} ${fresh ? 'is-new' : ''}`, 'data-view': id, style: { '--c': color }, onclick: () => go(id) },
     el('span', { class: 'swatch' }), el('span', { class: 'nav-label' }, label), lvl ? el('span', { class: 'nav-lvl' }, lvl) : null, fresh ? el('span', { class: 'nav-new' }, 'nowe') : null);
 }
@@ -230,6 +247,7 @@ function refreshNav() {
 
 // --- navigation ------------------------------------------------------------------------------------
 function go(id, ctxExtra = {}) {
+  if (!ENGINES[id] && !['home', 'settings', 'help'].includes(id)) id = 'start';   // 2.0: a removed place (Fiszki, Co gdzie jest) opens the start
   if (run && !ctxExtra.fromRun && id !== view) {
     if (!window.confirm('Przerwać dzisiejszą sesję?')) return;
     endRun(false);
@@ -240,10 +258,6 @@ function go(id, ctxExtra = {}) {
   view = id;
   document.body.dataset.view = id;
   document.body.classList.toggle('reading', READING.has(id));   // 1.28: pages to read get the room; the keys shrink
-  if (NEW_IN.includes(id)) {   // opened once: the "nowe" mark goes
-    const seen = store.data.settings.seenNew || (store.data.settings.seenNew = {});
-    if (!seen[newKey(id)]) { seen[newKey(id)] = true; store.save(); document.querySelectorAll(`.nav-item[data-view="${id}"]`).forEach((n) => { n.classList.remove('is-new'); n.querySelector('.nav-new')?.remove(); }); }
-  }
   if (RESUMABLE.includes(id)) { const m = store.data.modes.start || (store.data.modes.start = {}); if (!m.last || m.last.view !== id) { m.last = { view: id, at: Date.now() }; store.save(); } }
   menu(false);
   const vt = document.getElementById('viewtitle');
@@ -275,7 +289,7 @@ function greeting() {
 function buildPlan(reshuffle = false) {
   const stats = {};
   for (const id of MODE_IDS) stats[id] = { success: store.successRate(id), daysSince: store.daysSince(id) };
-  const due = dueCards(store.data.cards, store.today()).length;
+  const due = 0;   // 2.0: Fiszki are gone (the cards stay in the data)
   const seed = reshuffle ? Date.now() : Number(store.today().replace(/-/g, ''));
   plan = dailyPlan(store.data.settings.planMinutes, stats, due, insight, seed);
   if (insight && insight.ok && insight.black_ones > 0.05) {
@@ -287,7 +301,6 @@ function renderHome(stage) {
   if (!plan) buildPlan();
   setTimeout(() => maybeEndTip('home'), 400);
   const total = plan.reduce((s, b) => s + b.minutes, 0);
-  const due = dueCards(store.data.cards, store.today()).length;
   const week = [];
   for (let k = 6; k >= 0; k--) {
     const d = new Date(); d.setDate(d.getDate() - k);
@@ -317,11 +330,6 @@ function renderHome(stage) {
               [20, 30, 45].map((m) => el('option', { value: m, selected: m === store.data.settings.planMinutes }, `${m} min`))))))),
       el('section', { class: 'side' },
         el('div', { class: 'panel' },
-          el('h2', {}, 'Fiszki'),
-          el('p', { class: 'big-num' }, String(due)),
-          el('p', {}, due ? `${plural(due, 'czeka', 'czekają', 'czeka')} na powtórkę dziś.` : 'Na dziś wszystko powtórzone.'),
-          el('button', { class: 'btn small', onclick: () => go('fiszki') }, 'Otwórz fiszki')),
-        el('div', { class: 'panel' },
           el('h2', {}, 'Ostatni tydzień'),
           el('div', { class: 'week' }, week.map((w) => el('div', { class: `wd ${w.iso === store.today() ? 'today' : ''}`, title: fmtMin(w.sec) },
             el('div', { class: 'wd-bar' }, el('i', { style: { height: `${Math.max(2, (w.sec / maxSec) * 100)}%` } })),
@@ -339,8 +347,7 @@ function renderHome(stage) {
       return el('button', { class: 'mode-tile', style: { '--c': MODES[id].color }, onclick: () => go(id) },
         el('span', { class: 'tile-name' }, MODES[id].long),
         el('span', { class: 'tile-blurb' }, MODES[id].blurb),
-        id === 'fiszki' ? el('span', { class: 'tile-meta' }, `${store.data.cards.length} ${plural(store.data.cards.length, 'fiszka', 'fiszki', 'fiszek')}`)
-          : el('span', { class: 'tile-meta' }, `poziom ${m.level.toFixed(1)}${rate != null ? `, ${Math.round(rate * 100)}% udanych` : ''}${ds === null ? ', jeszcze nie grane' : ds === 0 ? ', dziś' : `, ${ds} dni temu`}`));
+        el('span', { class: 'tile-meta' }, `poziom ${m.level.toFixed(1)}${rate != null ? `, ${Math.round(rate * 100)}% udanych` : ''}${ds === null ? ', jeszcze nie grane' : ds === 0 ? ', dziś' : `, ${ds} dni temu`}`));
     })));
 }
 
@@ -578,8 +585,6 @@ function renderSettings(stage) {
         el('input', { type: 'checkbox', checked: s.bodyCheck !== false, onchange: (e) => { s.bodyCheck = e.target.checked; store.save(); } })),
       row('Scena', 'Duże napisy przy graniu i klawisze w kolorach rąk (lewa niebieska, prawa pomarańczowa), żeby czytać z daleka.',
         el('input', { type: 'checkbox', checked: !!s.scena, onchange: (e) => { s.scena = e.target.checked; document.body.classList.toggle('scena', s.scena); store.save(); } })),
-      row('Fiszki z błędów', 'Motyw z Echa albo melodia Ze słuchu, które nie wyszły, same trafiają do fiszek (najwyżej 3 dziennie).',
-        el('input', { type: 'checkbox', checked: s.autoCards, onchange: (e) => { s.autoCards = e.target.checked; store.save(); } })),
       row('Poziomy', 'Wyzeruj poziom jednego trybu, jeśli chcesz zacząć od nowa.',
         el('select', { onchange: (e) => { const id = e.target.value; if (id && window.confirm(`Wyzerować poziom: ${MODES[id].long}?`)) { store.data.modes[id] = { level: 1, hist: [], lastDay: null, best: 1 }; store.save(); toast('Wyzerowane.'); } e.target.value = ''; } },
           el('option', { value: '' }, 'Wybierz tryb…'), MODE_IDS.map((id) => el('option', { value: id }, MODES[id].long)))),
@@ -711,7 +716,9 @@ function updateLink() {
   else if (!bus.link.router) { text = 'Router nie odpowiada'; cls = 'bad'; }
   else if (routerState.connected === false) { text = 'Router działa, klawiatura odłączona'; cls = 'warn'; }
   else { text = `Połączono${routerState.touch ? `, czucie ${routerState.touch === 'light' ? 'Light' : routerState.touch === 'heavy' ? 'Heavy' : 'Acoustic'}` : ''}`; cls = 'ok'; }
-  p.textContent = text;
+  // 2.0: all well = just the dot (the words are in the tooltip and in Stan); a problem = the words
+  p.textContent = cls === 'ok' ? '' : text;
+  p.title = text;
   p.className = `pill link ${cls}`;
 }
 
@@ -775,6 +782,17 @@ function pedalChip() {
   return el('span', { class: `wp-pedal ${pedalMsg.kind}` }, pedalMsg.text);
 }
 
+// 2.0: where the time goes. Every 10 s the page is visible, the current place gets 10 s in days[d].places
+// (no view shows it yet: it is there so we stop guessing which parts of Trener are used)
+let placeSaved = 0;
+function placeTick() {
+  if (document.visibilityState !== 'visible' || !view) return;
+  const day = store.dayRec();
+  day.places = day.places || {};
+  day.places[view] = (day.places[view] || 0) + 10;
+  if (Date.now() - placeSaved > 60000) { placeSaved = Date.now(); store.save(); }
+}
+
 function updateTodayPill() {
   const p = document.getElementById('today-min');
   if (p) p.textContent = `dziś ${fmtMin((store.data.days[store.today()] || {}).sec || 0)}`;
@@ -803,6 +821,7 @@ async function main() {
   try { weekRep = await bus.getJSON('/api/week'); } catch { weekRep = null; }
   setInterval(pedalTick, 250);
   setInterval(bodyTick, 3000);
+  setInterval(placeTick, 10000);
   document.body.classList.toggle('scena', !!store.data.settings.scena);
   const q = new URLSearchParams(location.search);
   go(q.get('start') === '1' || !navigator.webdriver ? 'start' : 'kolo');

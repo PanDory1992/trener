@@ -48,7 +48,7 @@ DATA_FILE = ROOT / "trener-dane.json"
 NOTES_DIR = ROOT.parent / "notes"   # 13.11: the router writes one file per ISO week (notes-RRRR-Wtt.csv)
 ROUTER = ("127.0.0.1", 47800)
 HTTP_ADDR = ("0.0.0.0", 47810)
-VERSION = "1.17"
+VERSION = "2.0"
 KEY_FILE = ROOT / "klucz-telefonu.txt"
 _build = {"at": 0.0, "id": ""}
 
@@ -234,9 +234,11 @@ def insights(folder: Path = NOTES_DIR, days: int = 3) -> dict:
         for t, note, vel, _out in notes_report.recent_rows(folder, days + 1):
             if t < since:
                 continue
-            (black if note % 12 in BLACK else white).append(vel)
             day = datetime.fromtimestamp(t).date().isoformat()
             per_day[day] = per_day.get(day, 0) + 1
+            if vel is None:            # 2.0: a Mega row has a contact time there, not a raw velocity
+                continue
+            (black if note % 12 in BLACK else white).append(vel)
         if white or black:
             out = {
                 "ok": True, "days": days, "notes": len(white) + len(black),
@@ -250,6 +252,42 @@ def insights(folder: Path = NOTES_DIR, days: int = 3) -> dict:
         pass
     _insight_cache.update(at=time.time(), value=out)
     return out
+
+
+def last_log(folder: Path = NOTES_DIR) -> dict:
+    """2.0: the newest line of the router's note files (either format): when did the router last write a key?"""
+    best = None
+    for f in list(folder.glob("notes-mega-*.csv")) + list(folder.glob("notes-2*.csv")):
+        try:
+            st = f.stat()
+        except OSError:
+            continue
+        if best is None or st.st_mtime > best[1]:
+            best = (f, st.st_mtime, st.st_size)
+    if best is None:
+        return {"file": None, "last": None}
+    f, _mt, size = best
+    last = None
+    try:
+        with f.open("rb") as fh:
+            fh.seek(max(0, size - 4096))
+            for line in reversed(fh.read().decode("ascii", errors="ignore").splitlines()):
+                try:
+                    last = float(line.split(",")[0])
+                    break
+                except ValueError:
+                    continue
+    except OSError:
+        pass
+    return {"file": f.name, "last": last}
+
+
+def health(bus) -> dict:
+    """2.0: Stan: is everything that listens to your playing alive? (version, router link, the note log's last line)"""
+    log_info = last_log()
+    age = time.time() - log_info["last"] if log_info["last"] else None
+    return {"version": VERSION, "router": bus.linked, "log": log_info, "log_age": round(age) if age is not None else None,
+            "capturing": (ROOT.parent / "capture-notes").exists()}
 
 
 _week_cache = {"at": 0.0, "value": None}
@@ -325,7 +363,10 @@ def merge_data(new: dict, old: dict) -> dict:
             if isinstance(o, dict) and isinstance(rec, dict):
                 m = dict(o)
                 for f, v in rec.items():
-                    m[f] = max(v, o[f]) if isinstance(v, (int, float)) and isinstance(o.get(f), (int, float)) else v
+                    if isinstance(v, dict) and isinstance(o.get(f), dict):     # 2.0: days[d].places: per place, the larger
+                        m[f] = {**o[f], **{k: max(x, o[f][k]) if isinstance(x, (int, float)) and isinstance(o[f].get(k), (int, float)) else x for k, x in v.items()}}
+                    else:
+                        m[f] = max(v, o[f]) if isinstance(v, (int, float)) and isinstance(o.get(f), (int, float)) else v
                 days[d] = m
             else:
                 days[d] = rec
@@ -483,6 +524,8 @@ def make_handler(bus: Bus):
                 return self._json(insights())
             if path == "/api/week":
                 return self._json(week())
+            if path == "/api/health":
+                return self._json(health(bus))
             if path == "/api/phrases":
                 return self._json(phrases(parse_qs(url.query).get("day", [""])[0]))
             if path == "/":

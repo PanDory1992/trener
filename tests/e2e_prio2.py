@@ -226,12 +226,7 @@ def main():
             ok("bass vs chord line (bass in the left hand)", "Bas" in fb, fb.replace("\n", " | "))
             pg.screenshot(path=str(shots / "p2-07-prog-chal.png"))
 
-            # --- 7. Fiszki and Dziennik point to Wróć do muzyki; the end tip ----------------------------------
-            pg.click(".nav-item[data-view=cwicz]"); pg.wait_for_timeout(300); pg.click(".cw-tile[data-view=fiszki]")
-            pg.wait_for_timeout(500)
-            fz = pg.inner_text(".p2-rev") if pg.locator(".p2-rev").count() else ""
-            ok("Fiszki: reviews from Koło point to Wróć do muzyki", "Wróć do muzyki" in fz, fz.replace("\n", " | ")[:200])
-            pg.screenshot(path=str(shots / "p2-08-fiszki.png"))
+            # --- 7. Dziennik points to Wróć do muzyki; the end tip (2.0: Fiszki are gone) ----------------------------
             pg.click(".nav-item[data-view=home]")
             pg.wait_for_timeout(1200)
             ok("Dziennik: no Kostka, no second reviews panel", pg.locator(".p2-home").count() == 0 and "Kostka" not in pg.inner_text("#stage"))

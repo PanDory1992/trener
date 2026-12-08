@@ -3,7 +3,7 @@ import * as store from '../store.js';
 import { MODES } from '../store.js';
 import { el, fill } from '../ui.js';
 
-export const DRILLS = ['palce', 'echo', 'dynamika', 'akordy', 'docelowe', 'aksak', 'improv', 'fiszki'];
+export const DRILLS = ['palce', 'echo', 'dynamika', 'akordy', 'docelowe', 'aksak', 'improv'];
 
 export function mount(stage, ctx) {
   fill(stage,

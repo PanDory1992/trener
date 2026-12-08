@@ -98,4 +98,30 @@ with tempfile.TemporaryDirectory() as d:
     check("phrases: times from the start, lengths from the releases", ph[0]["notes"][0] == [60, 0.0, 0.3, 72] and [48, 2.0, 7.0, 60] in ph[0]["notes"])
     check("phrases: duration", ph[0]["dur"] == 9.0 and ph[1]["dur"] == 5.5)
 
+# --- 2.0: the Mega router's file (notes-mega-RRRR-Wtt.csv): t,on|off,note,contact_us,out,curve -----------------
+def write_mega(folder, day, rows):
+    f = nr.mega_file(folder, day)
+    f.write_text("".join(f"{t:.4f},{k},{n},{us},{out},moje\n" for t, k, n, us, out in rows), encoding="ascii")
+
+
+with tempfile.TemporaryDirectory() as d:
+    folder = Path(d)
+    t0 = datetime.datetime.combine(day, datetime.time(20)).timestamp()
+    rows = []
+    for i in range(8):                                   # eight notes; the 4th column is a contact time in us
+        rows += [(t0 + i * 0.5, "on", 60 + i, 27939, 70), (t0 + i * 0.5 + 0.3, "off", 60 + i, 0, "")]
+    write_mega(folder, day, rows)
+    check("mega: the week finds the Mega file", nr.week_files(folder, day) == [nr.mega_file(folder, day)])
+    ph = nr.day_phrases(folder, day)
+    check("mega: phrases from the Mega file, velocity from the 5th column", len(ph) == 1 and ph[0]["notes"][0] == [60, 0.0, 0.3, 70])
+    rr = nr.read_rows(nr.mega_file(folder, day))
+    check("mega: no raw velocity (contact time is not a velocity)", len(rr) == 8 and all(r[2] is None and r[3] == 70 for r in rr))
+    # both files in one week: rows from both, sorted by time
+    write(folder, day, [(t0 + 100 + i, "on", 50, 60, 61) for i in range(3)])
+    both = nr.read_week(folder, day)
+    check("both files: 11 note-ons in time order", len(both) == 11 and [r[0] for r in both] == sorted(r[0] for r in both))
+    st = nr.week_stats(both)
+    check("both files: raw stats only from the old rows", st["raw_notes"] == 3 and st["white"] == 60)
+    check("hand trend ignores the Mega file", nr.hand_week(nr.mega_file(folder, day)) is None)
+
 print("ALL OK" if ok else "FAILURES")

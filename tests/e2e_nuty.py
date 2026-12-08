@@ -73,7 +73,7 @@ def main():
             pg.wait_for_timeout(1500)
 
             ok("nav: Nuty apart from the exercises", pg.locator(".nav-group-nuty").count() == 1 and pg.locator(".nav-item.nav-nuty").count() == 1)
-            ok("server says 1.17", json.loads(pg.evaluate("fetch('/api/now').then(r => r.text())"))["version"] == "1.17")
+            ok("server says 2.0", json.loads(pg.evaluate("fetch('/api/now').then(r => r.text())"))["version"] == "2.0")
             pg.click(".nav-item.nav-nuty")
             pg.wait_for_selector(".nuty-chord .nuty-score svg", timeout=5000)
             tabs = pg.inner_text(".nuty-tabs")

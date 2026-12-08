@@ -6,13 +6,11 @@ import * as bus from '../bus.js';
 import * as store from '../store.js';
 import { el, fill, toast } from '../ui.js';
 import { STYLE_PACKS } from '../style-packs.js';
-import { suggestions, canPlay, addFreePlay, dueList, level, LEVEL_WORDS } from '../learner.js';
+import { suggestions, canPlay, addFreePlay, dueList, claimLevel, CLAIM_WORDS } from '../learner.js';
 import { COMPS, DOMAINS } from '../competencies.js';
 import { reviewBar, dailyReviews, allReviews } from '../reviewbar.js';
 import { dueCells } from '../cells.js';
-import { dueCards } from '../music.js';
 import { MODES } from '../store.js';
-import { newKey } from './mapa.js';
 
 const DEBT_NAME = { echo: 'Echo', dynamika: 'Echo dynamiki', akordy: 'Siłownia', docelowe: 'Nuty docelowe', ucho: 'Ze słuchu', aksak: 'Aksak', improv: 'Improwizacja' };
 
@@ -37,7 +35,7 @@ export function mount(stage, ctx) {
   const revWaiting = allReviews().length - revToday.length;
   const album = ((store.data.modes.progresje || {}).album) || {};
   const debts = Object.entries(store.data.modes || {}).filter(([id, r]) => DEBT_NAME[id] && r && Array.isArray(r.debts) && r.debts.length).map(([id]) => ({ mode: id, title: DEBT_NAME[id] }));
-  const due = dueList({ reviews: [], cells: dueCells(album, today).length, cards: dueCards(store.data.cards || [], today).length, debts });
+  const due = dueList({ reviews: [], cells: dueCells(album, today).length, debts });
 
   const sug = suggestions(model, { today });
   const mine = ((store.data.modes.jam || {}).saved || []).slice(0, 6);
@@ -46,9 +44,6 @@ export function mount(stage, ctx) {
     el('header', { class: 'mode-head' }, el('div', { class: 'mode-title' }, el('h1', {}, 'Wróć do muzyki'),
       el('p', { class: 'mode-sub' }, 'Zacznij od czegokolwiek: stylu, utworu, akordu albo ciekawości.'))),
     el('div', { class: 'start' },
-      !(store.data.settings.seenNew || {})[newKey('mapa')] ? el('section', { class: 'st-sec st-news' },
-        el('p', {}, el('b', {}, 'Od 4 grudnia sporo nowego. '), 'Co i gdzie: jedna strona z listą nowości i mapą całego Trenera. W menu nowe miejsca mają znaczek „nowe”.'),
-        el('button', { class: 'btn primary', onclick: () => ctx.go && ctx.go('mapa') }, 'Co gdzie jest →')) : null,
       last && last.view && MODES[last.view] ? el('section', { class: 'st-sec st-last' },
         goBtn(ctx, `Graj dalej: ${MODES[last.view].title}`, [last.view, null], 'btn primary big')) : null,
       el('section', { class: 'st-sec' }, el('h2', {}, 'Wejścia'),
@@ -87,19 +82,22 @@ export function mount(stage, ctx) {
 /** "Co już umiem zagrać" (W-31) with the map on request (W-14). */
 export function mountUmiem(stage, ctx) {
   const model = store.learner();
-  const { have, way } = canPlay(model);
-  const byDom = (list) => Object.keys(DOMAINS).map((d) => [d, list.filter((x) => x.dom === d)]).filter(([, l]) => l.length);
+  const { stable, repeat, seen } = canPlay(model);
   const map = el('details', { class: 'um-map' }, el('summary', {}, 'Mapa (dla ciekawych)'),
     el('div', { class: 'um-grid' }, Object.entries(DOMAINS).map(([d, name]) => el('div', { class: 'um-dom' }, el('h3', {}, name),
-      COMPS.filter((c) => c.dom === d).map((c) => { const l = level(model, c.id); return el('div', { class: `um-c l${l}`, title: LEVEL_WORDS[l] || 'jeszcze nie' }, el('i'), c.name); })))));
+      COMPS.filter((c) => c.dom === d).map((c) => { const k = claimLevel(model, c.id); const l = { widziane: 2, powtarza: 3, stabilne: 5 }[k] || 0; return el('div', { class: `um-c l${l}`, title: k ? CLAIM_WORDS[k] : 'nie wiem' }, el('i'), c.name); })))));
+  // 2.0: three honest levels, each sentence with what it stands on; nothing claimed beyond the evidence
+  const sec = (title, sub, list) => list.length ? el('section', { class: 'um-sec' }, el('h2', {}, title), el('p', { class: 'muted um-sub' }, sub),
+    el('ul', {}, list.map((x) => el('li', {}, x.text, el('span', { class: 'um-w' }, ` · ${x.evidence}`))))) : null;
   fill(stage,
     el('header', { class: 'mode-head' }, el('div', { class: 'mode-title' }, el('h1', {}, 'Co już umiem zagrać'),
-      el('p', { class: 'mode-sub' }, 'Z tego, co grasz w Trenerze i poza ćwiczeniami. Bez punktów.'))),
+      el('p', { class: 'mode-sub' }, 'Tylko to, co widać w twoim graniu. Przy każdym zdaniu: na czym stoi.'))),
     el('div', { class: 'umiem' },
-      have.length ? byDom(have).map(([d, l]) => el('section', { class: 'um-sec' }, el('h2', {}, DOMAINS[d]),
-        el('ul', {}, l.map((x) => el('li', {}, x.text, el('span', { class: 'um-w' }, x.mastered ? ' · na stałe' : ` · ${x.words}`))))))
-        : el('p', { class: 'muted' }, 'Jeszcze nic tu nie ma. Zagraj cokolwiek: Jam, progresję, piosenkę. Zdania pojawią się same.'),
-      way.length ? el('section', { class: 'um-sec' }, el('h2', {}, 'W drodze'), el('p', {}, way.map((x) => x.text).join(' · '))) : null,
+      stable.length || repeat.length || seen.length ? null
+        : el('p', { class: 'muted' }, 'Jeszcze nic nie wiem. Zagraj cokolwiek: Jam, progresję, piosenkę. Zdania pojawią się same.'),
+      sec('Stabilne', 'W co najmniej 3 dni, w 2 tonacjach, w muzyce (nie tylko w ćwiczeniu) i po tygodniu przerwy.', stable),
+      sec('Powtarza się', 'Wychodzi ci sam w co najmniej 3 różne dni.', repeat),
+      sec('Widziane', 'Wyszło co najmniej raz. To jeszcze nie znaczy, że umiesz.', seen),
       map,
       el('p', {}, el('button', { class: 'btn ghost', onclick: () => ctx.go && ctx.go('start') }, '← Wróć do muzyki'))));
   return { destroy() {} };

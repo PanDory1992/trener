@@ -135,9 +135,7 @@ def main():
             pg.locator(".drill-opts button", has_text="Rytm").click()
             ok("focus narrows the ladder", pg.locator(".dl-now .dl-ax").count() == 1)
             user.set("off")
-            pg.locator(".drill-more > summary").click()
-            ok("more menu", pg.get_by_role("button", name="Dodaj do fiszek", exact=True).is_visible())
-            pg.keyboard.press("Escape")
+            ok("2.0: no 'Dodaj do fiszek' in Echo", pg.get_by_role("button", name="Dodaj do fiszek", exact=True).count() == 0)
 
             # --- Echo dynamiki ------------------------------------------------------------------------------
             user.set("echo")

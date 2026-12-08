@@ -61,6 +61,8 @@ export function addEvidence(model, { comps = [], ok = false, help = false, ctx =
       e.ok++; ax[1]++; e.lastOk = day;
       if (!help) {
         e.solo++;
+        e.okDays = e.okDays || {};                        // 2.0: on how many different days it worked alone
+        if (day) e.okDays[day] = 1;
         e.ctx[ctx] = (e.ctx[ctx] || 0) + 1;
         if (key) e.keys[key] = (e.keys[key] || 0) + 1;
       }
@@ -120,15 +122,51 @@ export function coldCheck(model, today) {
   return c || null;
 }
 
-/** "Co już umiem zagrać": the sentences of what is yours, and what you are on the way to, by domain. */
+/**
+ * 2.0: how sure Trener may be about you, in three steps and never more than the evidence carries.
+ * 'widziane' = worked at least once; 'powtarza' = worked on your own on 3 different days;
+ * 'stabilne' = that, plus in 2 keys, plus a cold start (after a week away), plus in music (free play, a song,
+ * the band), not only in an exercise. Below 'widziane': null = Trener does not know.
+ */
+export const CLAIM_WORDS = { widziane: 'widziane', powtarza: 'powtarza się', stabilne: 'stabilne' };
+export function okDays(e) {
+  if (!e || !e.solo) return 0;
+  if (e.okDays) return Object.keys(e.okDays).length;
+  return e.first && e.lastOk && e.first !== e.lastOk ? 2 : 1;   // older evidence: at most first + last day
+}
+export function claimLevel(model, id) {
+  const e = model.ev[id];
+  if (!e || !e.ok) return null;
+  if (okDays(e) < 3) return 'widziane';
+  const inMusic = Object.keys(e.ctx).some((c) => PLAY_CTX.has(c));
+  if (Object.keys(e.keys).length >= 2 && e.cold && inMusic) return 'stabilne';
+  return 'powtarza';
+}
+/** What the claim stands on, in words: days, keys, where, when last. */
+const CTX_WORDS = { drill: 'ćwiczenie', guide: 'Graj ze mną', jam: 'Jam', band: 'z zespołem', song: 'piosenka', free: 'swobodna gra', lab: 'Teoria' };
+export function claimEvidence(model, id) {
+  const e = model.ev[id];
+  if (!e) return '';
+  const where = Object.keys(e.ctx).map((c) => CTX_WORDS[c] || c);
+  const keys = Object.keys(e.keys).length;
+  const last = e.lastOk ? e.lastOk.slice(8, 10) + '.' + e.lastOk.slice(5, 7) : null;
+  const d = okDays(e);
+  return [d ? `${d} ${d === 1 ? 'dzień' : 'dni'}` : null, keys ? `${keys} ${keys === 1 ? 'tonacja' : keys < 5 ? 'tonacje' : 'tonacji'}` : null,
+    where.length ? where.join(', ') : 'tylko z pomocą', e.cold ? 'po tygodniu przerwy' : null, last ? `ostatnio ${last}` : null].filter(Boolean).join(' · ');
+}
+
+/** "Co już umiem zagrać": what is stable, what repeats, what was seen; every sentence with what it stands on. */
 export function canPlay(model) {
-  const have = [], way = [];
+  const stable = [], repeat = [], seen = [];
   for (const c of COMPS) {
-    const l = level(model, c.id);
-    if (l >= 3) have.push({ id: c.id, dom: c.dom, text: c.can, level: l, words: LEVEL_WORDS[l], mastered: mastered(model, c.id) });
-    else if (l >= 1) way.push({ id: c.id, dom: c.dom, text: c.way, level: l, words: LEVEL_WORDS[l] });
+    const claim = claimLevel(model, c.id);
+    if (!claim) continue;
+    const item = { id: c.id, dom: c.dom, claim, words: CLAIM_WORDS[claim], evidence: claimEvidence(model, c.id), mastered: claim === 'stabilne' };
+    if (claim === 'stabilne') stable.push({ ...item, text: c.can });
+    else if (claim === 'powtarza') repeat.push({ ...item, text: c.way });
+    else seen.push({ ...item, text: c.way });
   }
-  return { have, way };
+  return { stable, repeat, seen, have: stable, way: [...repeat, ...seen] };
 }
 
 // --- W-29: automatic tags: what a piece of content trains ---------------------------------------------------------
@@ -267,7 +305,6 @@ export function dropFreePlay(model) {
 export function dueList({ reviews = [], cells = 0, cards = 0, debts = [] } = {}) {
   const items = reviews.map((r) => ({ kind: 'review', text: r.title, go: r.go }));
   if (cells) items.push({ kind: 'cells', text: `Album komórek: ${cells} do powtórki`, go: ['progresje', { tab: 'album' }] });
-  if (cards) items.push({ kind: 'cards', text: `Fiszki: ${cards} do powtórki`, go: ['fiszki', null] });
   for (const d of debts) items.push({ kind: 'debt', text: `Rewanż: ${d.title}`, go: [d.mode, null] });
   return items;
 }

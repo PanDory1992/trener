@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { COMPS, COMP, DOMAINS } from '../web/js/competencies.js';
-import { emptyModel, addEvidence, level, mastered, frontier, suggestions, canPlay, importHistory, readPhrase, addFreePlay, dropFreePlay, dueList, progTags, grooveTags } from '../web/js/learner.js';
+import { emptyModel, addEvidence, level, mastered, frontier, suggestions, canPlay, claimLevel, claimEvidence, importHistory, readPhrase, addFreePlay, dropFreePlay, dueList, progTags, grooveTags } from '../web/js/learner.js';
 import { RHYTHMS, applyRhythm, RHYTHM_TAGS } from '../web/js/patterns.js';
 import { styleMotif, PHRASES } from '../web/js/phrases.js';
 import { GROOVE } from '../web/js/grooves.js';
@@ -140,4 +140,22 @@ test('1.29: at most 5 reviews a day, the oldest first; the played ones count', a
   assert.equal(capDaily(list, 3).length, 2);
   assert.equal(capDaily(list, 9).length, 0);
   assert.equal(capDaily(list.slice(0, 2)).length, 2);
+});
+
+test('2.0: honest claims: one busy day is "seen", three days "repeats", stable needs keys, music and a week away', () => {
+  const m = emptyModel();
+  for (let i = 0; i < 6; i++) addEvidence(m, { comps: ['S1'], ok: true, ctx: 'lab', day: '2026-12-05' });   // six tries, one day
+  assert.equal(claimLevel(m, 'S1'), 'widziane');
+  assert.equal(claimLevel(m, 'K3'), null);                                                                    // nothing: "nie wiem"
+  addEvidence(m, { comps: ['K1'], ok: true, ctx: 'drill', key: 'C', day: '2026-12-01' });
+  addEvidence(m, { comps: ['K1'], ok: true, ctx: 'drill', key: 'C', day: '2026-12-02' });
+  addEvidence(m, { comps: ['K1'], ok: true, help: true, ctx: 'guide', key: 'G', day: '2026-12-03' });   // with lights: does not count
+  assert.equal(claimLevel(m, 'K1'), 'widziane');
+  addEvidence(m, { comps: ['K1'], ok: true, ctx: 'drill', key: 'G', day: '2026-12-04' });
+  assert.equal(claimLevel(m, 'K1'), 'powtarza');                                                              // 3 days, but only drills
+  addEvidence(m, { comps: ['K1'], ok: true, ctx: 'free', key: 'F', day: '2026-12-12' });
+  assert.equal(claimLevel(m, 'K1'), 'stabilne');                                                              // music, 3 keys, after a week
+  assert.match(claimEvidence(m, 'K1'), /4 dni · 3 tonacje · ćwiczenie, swobodna gra · po tygodniu przerwy · ostatnio 12\.12/);
+  const cp = canPlay(m);
+  assert.deepEqual([cp.stable.map((x) => x.id), cp.seen.map((x) => x.id)], [['K1'], ['S1']]);
 });

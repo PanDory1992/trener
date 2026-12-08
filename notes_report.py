@@ -3,6 +3,10 @@
 The router writes every key event to ../notes/notes-RRRR-Wtt.csv (one file per ISO week):
     unix_time,on|off,note,raw_velocity,out_velocity[,driver_delta]
 out_velocity is what the instrument got (after the touch curve); older lines may lack it.
+2.0: since 19.11 the router (Mega input) writes notes-mega-RRRR-Wtt.csv instead:
+    unix_time,on|off,note,contact_us,out_velocity,curve
+contact_us is the time between the key's two contacts (microseconds), not a velocity, so the "raw hand"
+reports (black vs white, hand trend) skip these rows; everything built on out_velocity reads both files.
 Pure functions, no server state, so they can be tested on their own (tests/test_notes_report.py).
 """
 
@@ -25,13 +29,29 @@ def week_file(folder: Path, day: datetime.date) -> Path:
     return folder / f"notes-{y}-W{w:02d}.csv"
 
 
+def mega_file(folder: Path, day: datetime.date) -> Path:
+    y, w, _ = day.isocalendar()
+    return folder / f"notes-mega-{y}-W{w:02d}.csv"
+
+
+def week_files(folder: Path, day: datetime.date) -> list[Path]:
+    """2.0: both note files of a week (the Mega router's and the older one), whichever exist."""
+    return [p for p in (mega_file(folder, day), week_file(folder, day)) if p.exists()]
+
+
+def is_mega(path: Path) -> bool:
+    return path.name.startswith("notes-mega-")
+
+
 def week_label(day: datetime.date) -> str:
     y, w, _ = day.isocalendar()
     return f"{y}-W{w:02d}"
 
 
 def read_rows(path: Path, since: float = 0.0, max_bytes: int = 8_000_000) -> list[tuple]:
-    """Note-ons as (t, note, raw, out). Missing or broken file = []."""
+    """Note-ons as (t, note, raw, out). Missing or broken file = []. In a Mega file raw is None (the fourth
+    column there is the contact time, not a velocity)."""
+    mega = is_mega(path)
     rows = []
     try:
         size = path.stat().st_size
@@ -45,9 +65,13 @@ def read_rows(path: Path, since: float = 0.0, max_bytes: int = 8_000_000) -> lis
         if len(p) < 4 or p[1] != "on":
             continue
         try:
-            t, note, raw = float(p[0]), int(p[2]), int(p[3])
-            out = int(p[4]) if len(p) > 4 and p[4].strip() else raw
-        except ValueError:
+            t, note = float(p[0]), int(p[2])
+            if mega:
+                raw, out = None, int(p[4])
+            else:
+                raw = int(p[3])
+                out = int(p[4]) if len(p) > 4 and p[4].strip() else raw
+        except (ValueError, IndexError):
             continue
         if t >= since:
             rows.append((t, note, raw, out))
@@ -89,8 +113,8 @@ def week_stats(rows: list[tuple]) -> dict:
         last[hand] = (t, out)
     # black vs white on the raw (hand) values without the "1"s: the keyboard's black-key hole and the router's
     # black-key curve would otherwise look like the hand's fault (13.11 data: out -12, raw only -3)
-    black = [r[2] for r in rows if r[1] % 12 in BLACK and r[2] > 1]
-    white = [r[2] for r in rows if r[1] % 12 not in BLACK and r[2] > 1]
+    black = [r[2] for r in rows if r[1] % 12 in BLACK and r[2] is not None and r[2] > 1]
+    white = [r[2] for r in rows if r[1] % 12 not in BLACK and r[2] is not None and r[2] > 1]
     black_out = [r[3] for r in rows if r[1] % 12 in BLACK]
     white_out = [r[3] for r in rows if r[1] % 12 not in BLACK]
     left = [r[3] for r in rows if r[1] < SPLIT_NOTE]
@@ -104,6 +128,7 @@ def week_stats(rows: list[tuple]) -> dict:
         "even": statistics.median(jumps) if jumps else None,
         "black": _mean(black), "white": _mean(white), "black_out": _mean(black_out), "white_out": _mean(white_out), "left": _mean(left), "right": _mean(right),
         "black_ones": round(sum(r[2] == 1 for r in rows if r[1] % 12 in BLACK) / max(1, len(black_out)), 4),
+        "raw_notes": sum(r[2] is not None for r in rows),
     }
 
 
@@ -148,7 +173,7 @@ def hand_week(path: Path) -> dict | None:
     except OSError:
         return None
     if key not in _hand_cache:
-        raw = sorted(r[2] for r in read_rows(path) if r[1] % 12 not in BLACK and r[2] > 1)
+        raw = sorted(r[2] for r in read_rows(path) if r[1] % 12 not in BLACK and r[2] is not None and r[2] > 1)
         _hand_cache[key] = {"notes": len(raw), "p10": _pct(raw, 0.1), "median": _pct(raw, 0.5)} if len(raw) >= MIN_NOTES else None
     return _hand_cache[key]
 
@@ -166,23 +191,31 @@ def hand_trend(folder: Path, today: datetime.date, weeks: int = 6) -> list[dict]
 def week_report(folder: Path, today: datetime.date | None = None) -> dict:
     today = today or datetime.date.today()
     prev_day = today - datetime.timedelta(days=7)
-    cur = week_stats(read_rows(week_file(folder, today)))
-    prev = week_stats(read_rows(week_file(folder, prev_day)))
+    cur = week_stats(read_week(folder, today))
+    prev = week_stats(read_week(folder, prev_day))
     return {"ok": cur["notes"] > 0 or prev["notes"] > 0, "week": week_label(today), "prev_week": week_label(prev_day),
             "cur": cur, "prev": prev, "task": task_for(cur if cur["notes"] >= MIN_NOTES or prev["notes"] < MIN_NOTES else prev),
             "task_from": "cur" if cur["notes"] >= MIN_NOTES or prev["notes"] < MIN_NOTES else "prev",
             "hand": hand_trend(folder, today)}
 
 
+def read_week(folder: Path, day: datetime.date, since: float = 0.0) -> list[tuple]:
+    """Note-ons of a week from both files, sorted by time."""
+    rows = []
+    for f in week_files(folder, day):
+        rows += read_rows(f, since)
+    return sorted(rows, key=lambda r: r[0])
+
+
 def recent_rows(folder: Path, days: int = 3, today: datetime.date | None = None) -> list[tuple]:
     """Note-ons of the last `days` days (this week's file and, if needed, last week's)."""
     today = today or datetime.date.today()
     since = datetime.datetime.combine(today - datetime.timedelta(days=days - 1), datetime.time()).timestamp()
-    files = {week_file(folder, today - datetime.timedelta(days=k)) for k in range(days)}
+    files = {f for k in range(days) for f in week_files(folder, today - datetime.timedelta(days=k))}
     rows = []
     for f in sorted(files):
         rows += read_rows(f, since)
-    return sorted(rows)
+    return sorted(rows, key=lambda r: r[0])
 
 
 # --- 1.17: Zeszyt (Nuty) - the day's playing split into phrases -----------------------------------------------
@@ -193,28 +226,32 @@ PHRASE_MIN = 6           # shorter phrases (a key tried, a chord checked) are le
 def day_phrases(folder: Path, day: datetime.date, pause: float = PHRASE_PAUSE, max_bytes: int = 60_000_000) -> list[dict]:
     """Phrases played on `day` (local time): [{start, dur, n, notes: [[pitch, t, d, vel], ...]}], t and d in
     seconds from the phrase start. A phrase ends when no key has been down for `pause` seconds."""
-    path = week_file(folder, day)
-    try:
-        size = path.stat().st_size
-        with path.open("rb") as f:
-            f.seek(max(0, size - max_bytes))
-            lines = f.read().decode("ascii", errors="ignore").splitlines()
-    except OSError:
-        return []
     lo = datetime.datetime.combine(day, datetime.time()).timestamp()
     hi = lo + 86400
     events = []
-    for line in lines:
-        p = line.split(",")
-        if len(p) < 4 or p[1] not in ("on", "off"):
-            continue
+    for path in week_files(folder, day):
+        mega = is_mega(path)
         try:
-            t, note = float(p[0]), int(p[2])
-            vel = int(p[4]) if len(p) > 4 and p[4].strip() else int(p[3])
-        except ValueError:
+            size = path.stat().st_size
+            with path.open("rb") as f:
+                f.seek(max(0, size - max_bytes))
+                lines = f.read().decode("ascii", errors="ignore").splitlines()
+        except OSError:
             continue
-        if lo <= t < hi:
-            events.append((t, p[1] == "on", note, vel))
+        for line in lines:
+            p = line.split(",")
+            if len(p) < 4 or p[1] not in ("on", "off"):
+                continue
+            try:
+                t, note = float(p[0]), int(p[2])
+                if len(p) > 4 and p[4].strip():
+                    vel = int(p[4])
+                else:
+                    vel = 0 if mega else int(p[3])     # a Mega key-up has no velocity; its 4th column is a time
+            except ValueError:
+                continue
+            if lo <= t < hi:
+                events.append((t, p[1] == "on", note, vel))
     events.sort()
     out, cur, held, last_up = [], None, {}, None
     for t, on, note, vel in events:

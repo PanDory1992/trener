@@ -262,8 +262,6 @@ def main():
                 page.wait_for_timeout(300)
                 page.screenshot(path=str(shots / "02-echo-result.png"))
                 print("echo status:", page.inner_text(".status"))
-                page.locator(".drill-more > summary").click()
-                page.get_by_role("button", name="Dodaj do fiszek", exact=True).click()
                 page.wait_for_timeout(5000)  # auto next + another round
                 print("echo level:", page.inner_text(".dl-meta"))
 
@@ -312,16 +310,6 @@ def main():
                 page.screenshot(path=str(shots / "08-docelowe-live.png"))
                 print("target score:", page.inner_text(".score-row"))
                 page.get_by_role("button", name="■ Stop", exact=True).click()
-
-                # Cards
-                user.set("echo")
-                page.click(".nav-item[data-view=cwicz]"); page.wait_for_timeout(300); page.click(".cw-tile[data-view=fiszki]")
-                page.wait_for_timeout(500)
-                page.screenshot(path=str(shots / "19-fiszki.png"))
-                page.get_by_role("button", name="Powtórz teraz", exact=True).click()
-                page.wait_for_timeout(9000)
-                page.screenshot(path=str(shots / "20-fiszki-done.png"))
-                print("cards:", page.inner_text(".stage")[:200])
 
                 # Home again + plan run
                 user.set("off")

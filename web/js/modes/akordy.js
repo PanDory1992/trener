@@ -52,7 +52,7 @@ export function mount(stage, ctx) {
   const summaryBox = el('div', { class: 'result' });
   const dock = drillDock({
     primary: 'Start', onPrimary: () => (started ? skip() : start()), onRepeat: () => listen(), repeatLabel: 'Posłuchaj', onHint: () => hint(),
-    more: [['Zagraj całą progresję', () => playProgression()], card ? null : ['Dodaj do fiszek', () => addCard()]],
+    more: [['Zagraj całą progresję', () => playProgression()]],
   });
   add(stage, head, card ? null : controls, board, line, stats, summaryBox);
   ctx.dock(dock.node);
@@ -333,15 +333,6 @@ export function mount(stage, ctx) {
       for (const n of v) { ev.push({ t: k * 1.1, m: [0x90, n, 62] }); ev.push({ t: k * 1.1 + 1.0, m: [0x80, n, 0] }); }
     });
     looper.start(ev, chords.length * 1.1, { lead: 0.1, gap: 0.6 }).catch(() => {});
-  }
-
-  function addCard() {
-    if (!plan) { start(); }
-    if (plan.inv) { setStatus('Fiszki są dla progresji. Przewroty ćwiczysz tutaj.', 'listen'); return; }
-    const t = store.today();
-    store.data.cards.push({ id: store.newId(), type: 'chords', title: `${planTitle()}, ${VOICING_STYLES[plan.style].name.toLowerCase()}`, payload: { real: plan.real, prog: plan.prog, keyPc: plan.keyPc, style: plan.style }, box: 0, due: t, created: t });
-    store.save();
-    setStatus('Dodane do fiszek.', 'good');
   }
 
   renderControls();

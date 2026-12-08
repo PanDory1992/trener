@@ -202,13 +202,6 @@ export function mount(stage, ctx) {
     if (r && r.cold) addLine(line, `Zimny start dziś: ${r.score} pkt.`);
     if (r && r.summary) { fill(result, seriesCard(r.summary, drill.labels, () => next())); dock.setPrimary('Następna seria'); return; }
     if (!card && !gaveUp) { clearTimeout(auto); auto = setTimeout(() => alive && next(), 1900); }
-    if (!card && !passed && store.data.settings.autoCards) {
-      const t = store.today();
-      if (store.data.cards.filter((c) => c.created === t && c.auto).length < 3) {
-        store.data.cards.push({ id: store.newId(), type: 'melody', title: mel.title ? `Ze słuchu: ${mel.title}` : `Ze słuchu: ${mel.notes.length} dźwięków`, payload: mel, box: 0, due: t, created: t, auto: true });
-        store.save();
-      }
-    }
   }
 
   function giveUp() {

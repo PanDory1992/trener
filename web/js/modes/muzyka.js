@@ -88,7 +88,7 @@ export function mount(stage, ctx) {
     const list = r.fragments || [];
     fill(keptBox, list.length ? el('ul', { class: 'mm-list' }, list.map((f) => el('li', { class: 'mm-frag' },
       el('b', { class: 'mm-name', title: 'Kliknij, żeby zmienić nazwę', onclick: () => rename(f) }, f.name || `Fraza ${hm(f.start)}`),
-      el('span', { class: 'muted' }, ` ${dayWord(dayIso(new Date(f.start * 1000)))}, ${hm(f.start)} · ${len(f.dur)} · ${f.n} ${plural(f.n, 'dźwięk', 'dźwięki', 'dźwięków')}${f.source === 'capture' ? ' · złapane' : ''}`),
+      el('span', { class: 'muted' }, ` ${dayWord(dayIso(new Date(f.start * 1000)))}, ${hm(f.start)} · ${len(f.dur)} · ${f.n} ${plural(f.n, 'dźwięk', 'dźwięki', 'dźwięków')}${f.source === 'capture' ? ' · złapane' : f.source === 'version' ? ' · z Warsztatu' : ''}`),
       fragButtons(f))))
       : el('p', { class: 'muted' }, 'Jeszcze nic. Gdy coś ci się spodoba, naciśnij C57 dwa razy: ostatnie 2 minuty zapiszą się tutaj. Albo zachowaj frazę z dnia poniżej.'));
   }

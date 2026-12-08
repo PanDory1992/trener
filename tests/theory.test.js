@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../web/js/theory.js';
+import { identify } from '../web/js/chords.js';
 import * as G from '../web/js/grooves.js';
 import { prefs } from '../web/js/music.js';
 
@@ -55,9 +56,10 @@ test('fingering exists for every wheel key', () => {
   assert.equal(T.fingering(T.keyAt(0, 'major'), 'pentaDur'), null);
 });
 
-test('recognize chords, inversions and intervals', () => {
+// 2.9: the old theory.recognize is gone; the same cases now check chords.identify, the engine the screens use
+test('identify: chords, inversions and intervals (the cases of the old recognize)', () => {
   const C = T.keyAt(0, 'major');
-  const r = (ns) => T.recognize(ns, C);
+  const r = (ns) => identify(ns, C);
   assert.equal(r([60, 64, 67]).name, 'C');
   assert.equal(r([64, 67, 72]).name, 'C/E');
   assert.equal(r([57, 60, 64]).number, '6m');
@@ -69,7 +71,7 @@ test('recognize chords, inversions and intervals', () => {
   assert.equal(r([48, 64, 67, 71]).name, 'Cmaj7');
   assert.equal(r([60, 61, 62]).kind, 'cluster');
   const am = T.keyAt(0, 'minor');
-  assert.equal(T.recognize([56, 59, 64], am).name, 'E/G♯');
+  assert.equal(identify([56, 59, 64], am).name, 'E/G♯');
 });
 
 test('voicing moves little between chords', () => {

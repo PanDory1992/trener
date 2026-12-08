@@ -393,44 +393,6 @@ export function nameInKey(key, pc) {
   return { ...spellPc(0, pc), deg: '?', diatonic: false };
 }
 
-/** What chord is held? notes: MIDI numbers. Returns null or {name, number, detail}. */
-export function recognize(notes, key) {
-  const sorted = [...new Set(notes)].sort((a, b) => a - b);
-  if (!sorted.length) return null;
-  const bass = sorted[0] % 12;
-  const pcs = [...new Set(sorted.map((n) => n % 12))];
-  if (pcs.length === 1) {
-    const n = nameInKey(key, pcs[0]);
-    return { kind: 'note', name: n.name, number: n.deg, detail: `${n.deg}. stopień w ${keyName(key, true)}` };
-  }
-  if (pcs.length === 2 && sorted.length === 2) {
-    const iv = mod12(sorted[1] - sorted[0]);
-    const a = nameInKey(key, sorted[0] % 12), b = nameInKey(key, sorted[1] % 12);
-    return { kind: 'interval', name: `${a.name}–${b.name}`, number: `${a.deg}–${b.deg}`, detail: INTERVAL_NAMES[iv] };
-  }
-  let best = null;
-  for (const root of pcs) {
-    const set = pcs.map((pc) => mod12(pc - root)).sort((a, b) => a - b).join(',');
-    TEMPLATES.forEach(([sym, iv], idx) => {
-      if ([...iv].sort((a, b) => a - b).join(',') !== set) return;
-      const score = (root === bass ? 10 : 0) - idx * 0.1 - (iv.length < 3 ? 2 : 0);
-      if (!best || score > best.score) best = { root, sym, score };
-    });
-  }
-  if (!best) {
-    const names = pcs.map((pc) => nameInKey(key, pc).name).join(' ');
-    return { kind: 'cluster', name: names, number: '', detail: 'zbitka dźwięków, nie typowy akord' };
-  }
-  const r = nameInKey(key, best.root);
-  const NUM = { '7': '⁷', 'm7♭5': 'ø', '9': '⁹' };
-  const number = r.deg + (NUM[best.sym] ?? best.sym);
-  let name = r.name + best.sym;
-  if (best.root !== bass) name += `/${nameInKey(key, bass).name}`;
-  const kind = best.sym === '' ? 'durowy' : best.sym === 'm' ? 'molowy' : best.sym === '°' ? 'zmniejszony' : best.sym === '7' ? 'dominantowy' : best.sym === 'maj7' ? 'wielki septymowy' : best.sym === 'm7' ? 'molowy septymowy' : best.sym;
-  const where = r.diatonic ? `${number} w ${keyName(key, true)}` : `spoza ${keyName(key, true)}`;
-  return { kind: 'chord', name, number, detail: `${kind}, ${where}${best.root !== bass ? ', w przewrocie' : ''}` };
-}
-
 // --- "why" texts for the cards -----------------------------------------------------------------------------------
 export function whyScale(key, scaleId) {
   const k = keyName(key, true);

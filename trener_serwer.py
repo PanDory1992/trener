@@ -8,7 +8,7 @@ network (iPhone, another computer) only with the key from klucz-telefonu.txt
   POST /api/play         {"lead":0.3,"events":[{"t":0.0,"m":[144,60,80]},...]}
                          or {"at":<unix time>,...}; returns {"t0":..,"now":..}
                          Notes are played on Pianoteq through the router at t0 + t.
-  POST /api/stop         cancel everything scheduled, release held notes
+  POST /api/stop         cancel everything scheduled, release held notes ({"cid","only":true}: one window)
   GET  /api/now          {"now": unix time} (the router's clock: same machine)
   GET  /api/data         saved progress (trener-dane.json)
   POST /api/data         save progress (atomic, daily backup)
@@ -58,7 +58,7 @@ MIDI_DIR = ROOT.parent / "midi"     # 2.5: MIDI files for the Aranżer (CodexPed
 NOTES_DIR = ROOT.parent / "notes"   # 13.11: the router writes one file per ISO week (notes-RRRR-Wtt.csv)
 ROUTER = ("127.0.0.1", 47800)
 HTTP_ADDR = ("0.0.0.0", 47810)
-VERSION = "2.9.4"
+VERSION = "2.9.5"
 KEY_FILE = ROOT / "klucz-telefonu.txt"
 _build = {"at": 0.0, "id": ""}
 
@@ -81,6 +81,13 @@ HELLO_EVERY = 3.0
 ROUTER_SILENT_S = 4.0
 IDLE_EXIT_S = 45 * 60          # no browser connected for this long: exit
 MAX_EVENTS = 4000
+# 2.9.5: a window that closed (its live stream gone this long, not back) loses everything it scheduled
+ORPHAN_GRACE = 4.0
+CID_RE = re.compile(r"^[A-Za-z0-9-]{1,40}$")
+
+
+def clean_cid(v) -> str:
+    return v if isinstance(v, str) and CID_RE.match(v) else ""
 BLACK = {1, 3, 6, 8, 10}
 
 log = logging.getLogger("trener")
@@ -106,7 +113,8 @@ class Bus:
         self.last_client_seen = time.time()
         self.heap: list = []
         self.seq = 0
-        self.held: set[tuple[int, int]] = set()
+        self.held: dict[tuple[int, int], str] = {}   # sounding note -> the window that played it
+        self.owners: dict[str, int] = {}               # window id -> open live streams
         self.cv = threading.Condition()
         self.stop_event = threading.Event()
 
@@ -177,7 +185,7 @@ class Bus:
             pass
 
     # --- scheduler ------------------------------------------------------------
-    def schedule(self, t0: float, events: list) -> int:
+    def schedule(self, t0: float, events: list, owner: str = "") -> int:
         n = 0
         with self.cv:
             for e in events[:MAX_EVENTS]:
@@ -188,7 +196,7 @@ class Bus:
                         or not isinstance(t, (int, float)) or not 0 <= t < 900):
                     continue
                 self.seq += 1
-                heapq.heappush(self.heap, (t0 + float(t), self.seq, m))
+                heapq.heappush(self.heap, (t0 + float(t), self.seq, m, owner))
                 n += 1
             self.cv.notify()
         return n
@@ -201,6 +209,43 @@ class Bus:
             self.cv.notify()
         if held:
             self.send({"t": "play", "midi": [[0x80 | ch, note, 0] for ch, note in held]})
+
+    def stop_owner(self, owner: str) -> int:
+        """2.9.5: drop what one window scheduled and release the notes it holds; other windows play on."""
+        if not owner:
+            return 0
+        with self.cv:
+            before = len(self.heap)
+            self.heap = [h for h in self.heap if h[3] != owner]
+            heapq.heapify(self.heap)
+            held = sorted(k for k, o in self.held.items() if o == owner)
+            for k in held:
+                del self.held[k]
+            self.cv.notify()
+        if held:
+            self.send({"t": "play", "midi": [[0x80 | ch, note, 0] for ch, note in held]})
+        return before - len(self.heap)
+
+    def window_open(self, cid: str):
+        if cid:
+            with self.clients_lock:
+                self.owners[cid] = self.owners.get(cid, 0) + 1
+
+    def window_closed(self, cid: str):
+        if not cid:
+            return
+        with self.clients_lock:
+            self.owners[cid] = max(0, self.owners.get(cid, 0) - 1)
+        t = threading.Timer(ORPHAN_GRACE, self._orphan, [cid])
+        t.daemon = True
+        t.start()
+
+    def _orphan(self, cid: str):
+        with self.clients_lock:
+            if self.owners.get(cid, 0) > 0:
+                return                     # the window came back (a reconnect, not a close)
+            self.owners.pop(cid, None)
+        self.stop_owner(cid)
 
     def player(self):
         # Coarse waits on the condition (Windows timer ~15 ms), the last <20 ms with
@@ -221,15 +266,16 @@ class Bus:
                 batch = []
                 now = time.time()
                 while self.heap and self.heap[0][0] <= now + 0.001 and len(batch) < 64:
-                    batch.append(heapq.heappop(self.heap)[2])
-                for m in batch:
+                    h = heapq.heappop(self.heap)
+                    batch.append((h[2], h[3]))
+                for m, owner in batch:
                     key = (m[0] & 0x0F, m[1])
                     if m[0] & 0xF0 == 0x90 and m[2] > 0:
-                        self.held.add(key)
+                        self.held[key] = owner
                     else:
-                        self.held.discard(key)
+                        self.held.pop(key, None)
             if batch:
-                self.send({"t": "play", "midi": batch})
+                self.send({"t": "play", "midi": [m for m, _ in batch]})
 
     def start(self):
         threading.Thread(target=self.listen, name="bus-listen", daemon=True).start()
@@ -765,10 +811,15 @@ def make_handler(bus: Bus):
                 if not isinstance(t0, (int, float)) or t0 < now - 1 or t0 > now + 600:
                     lead = body.get("lead", 0.25)
                     t0 = now + (lead if isinstance(lead, (int, float)) and 0 <= lead <= 10 else 0.25)
-                n = bus.schedule(float(t0), body.get("events") or [])
+                n = bus.schedule(float(t0), body.get("events") or [], clean_cid(body.get("cid")))
                 return self._json({"t0": t0, "now": now, "scheduled": n})
             if path == "/api/stop":
-                bus.stop_all()
+                # 2.9.5: {"cid", "only": true} = only that window (sent when a window closes); otherwise everything
+                cid = clean_cid(body.get("cid")) if isinstance(body, dict) else ""
+                if cid and body.get("only"):
+                    bus.stop_owner(cid)
+                else:
+                    bus.stop_all()
                 return self._json({"ok": True})
             if path == "/api/capture":
                 sec = body.get("seconds", sessions.CAPTURE_S) if isinstance(body, dict) else sessions.CAPTURE_S
@@ -804,7 +855,9 @@ def make_handler(bus: Bus):
             return self.do_POST()
 
         def _events(self):
+            cid = clean_cid((parse_qs(urlparse(self.path).query).get("cid") or [""])[0])
             q = bus.subscribe()
+            bus.window_open(cid)
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             self.send_header("Cache-Control", "no-store")
@@ -825,6 +878,7 @@ def make_handler(bus: Bus):
                 pass
             finally:
                 bus.unsubscribe(q)
+                bus.window_closed(cid)
 
     return Handler
 

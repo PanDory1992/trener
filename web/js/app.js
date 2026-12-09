@@ -129,6 +129,8 @@ function layout() {
         // 2.0: one status button instead of the pilot chips, "Na telefonie" and "dziś N min": a dot when all is well,
         // words when something is wrong; a click opens Stan (connection, the router's note log, the pilot keys, phone)
         el('div', { class: 'top-right' },
+          // 2.9.5: one Stop for the whole Trener, shown while something plays (Esc and C60 do the same)
+          el('button', { id: 'stopall', class: 'stop-all', type: 'button', hidden: true, 'aria-label': 'Zatrzymaj wszystko', title: 'Zatrzymaj wszystko, co gra (Esc, C60)', onclick: () => { stopAll(); toast('Stop.'); } }, 'Stop'),
           el('button', { id: 'link', class: 'pill link', type: 'button', title: 'Stan Trenera', onclick: () => showStatus() }, 'Łączę…'))),
       el('section', { id: 'stage', class: 'stage', tabindex: '-1' }),
       el('footer', { class: 'dock' },
@@ -675,8 +677,7 @@ function pilot(action) {
     const now = Date.now();
     if (view !== 'granie' && now - lastEndAt < 2000) { lastEndAt = 0; go('granie'); return; }
     lastEndAt = now;
-    if (instance && instance.onPilot) instance.onPilot('end');
-    bus.stop();
+    stopAll();
     if (view !== 'granie') toast('Stop. Jeszcze raz Esc (C60): Granie.');
     return;
   }
@@ -685,7 +686,20 @@ function pilot(action) {
   instance && instance.onPilot && instance.onPilot(action);
 }
 
+/** 2.9.5: Stop in the current mode, then silence for real: the server's queue and every pending lap timer. */
+function stopAll() {
+  try { if (instance && instance.onPilot) instance.onPilot('end'); } catch (err) { console.error(err); }
+  bus.stop({ hard: true });
+  stopTick();
+}
+
+function stopTick() {
+  const b = document.getElementById('stopall');
+  if (b) b.hidden = !bus.playing();
+}
+
 function onBus(e) {
+  if (e.t === 'playing' || e.t === 'stopped') { stopTick(); return; }
   if (e.t === 'note') {
     if (e.src === 'keys') {
       if (e.on) { held.add(e.note); sustained.delete(e.note); coach.note(secs(), true, e.note); } else { held.delete(e.note); if (pedalDown) sustained.add(e.note); }
@@ -866,6 +880,7 @@ async function main() {
   setInterval(pedalTick, 250);
   setInterval(bodyTick, 3000);
   setInterval(placeTick, 10000);
+  setInterval(stopTick, 400);
   document.body.classList.toggle('scena', !!store.data.settings.scena);
   const q = new URLSearchParams(location.search);
   go(q.get('start') === '1' || !navigator.webdriver ? 'granie' : 'kolo');

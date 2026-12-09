@@ -56,3 +56,31 @@ assert m.midi_file("a/x.mid") is not None
 assert m.midi_file("../tajne.txt") is None and m.midi_file("a/../../tajne.txt") is None and m.midi_file("/etc/passwd") is None and m.midi_file("a\\x.mid") is None
 print("midi folder OK")
 
+
+# 2.9.5: playback belongs to a window; a closed window loses what it scheduled, others play on
+import time as _t
+b = m.Bus.__new__(m.Bus)
+import heapq as _hq, threading as _th
+b.heap, b.seq, b.held, b.owners = [], 0, {}, {}
+b.cv, b.clients_lock = _th.Condition(), _th.Lock()
+sent = []
+b.send = lambda msg: sent.append(msg)
+now = _t.time()
+ev = [{"t": 0, "m": [0x90, 60, 80]}, {"t": 5, "m": [0x80, 60, 0]}]
+assert b.schedule(now + 100, ev, "okno-a") == 2 and b.schedule(now + 100, ev, "okno-b") == 2 and b.schedule(now + 100, ev) == 2
+b.held[(0, 64)] = "okno-a"
+b.held[(0, 65)] = "okno-b"
+assert b.stop_owner("okno-a") == 2, b.heap
+assert {h[3] for h in b.heap} == {"okno-b", ""}, b.heap
+assert sent == [{"t": "play", "midi": [[0x80, 64, 0]]}] and (0, 65) in b.held, (sent, b.held)
+assert b.stop_owner("") == 0 and len(b.heap) == 4
+# a stream that comes back in time keeps its sound; one that stays gone loses it
+m.ORPHAN_GRACE = 0.05
+b.window_open("okno-b"); b.window_closed("okno-b"); b.window_open("okno-b")
+_t.sleep(0.15)
+assert any(h[3] == "okno-b" for h in b.heap), "reconnected window lost its sound"
+b.window_closed("okno-b")
+_t.sleep(0.15)
+assert not any(h[3] == "okno-b" for h in b.heap) and len(b.heap) == 2, b.heap
+assert m.clean_cid("abc-123") == "abc-123" and m.clean_cid("../x") == "" and m.clean_cid(5) == ""
+print("stop per window OK")

@@ -7,6 +7,8 @@ import { toTrainerCh } from './outch.js';
 const KEY = new URLSearchParams(location.search).get('k');
 export function api(url) { return KEY ? `${url}${url.includes('?') ? '&' : '?'}k=${encodeURIComponent(KEY)}` : url; }
 export const remote = !['127.0.0.1', 'localhost', '[::1]', ''].includes(location.hostname);
+// 2.9.5: this window's id: the server drops what a closed window scheduled
+export const CID = (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9-]/g, '').slice(0, 40);
 let offset = 0;          // server time - local time (s)
 let offsetKnown = false;
 let source = null;
@@ -28,7 +30,7 @@ function emit(e) { for (const fn of [...listeners]) { try { fn(e); } catch (err)
 
 export function connect() {
   if (source) source.close();
-  source = new EventSource(api('/api/events'));
+  source = new EventSource(api(`/api/events?cid=${CID}`));
   source.onopen = () => { link.server = true; emit({ t: 'server', up: true }); };
   source.onerror = () => {
     link.server = false; link.router = false;
@@ -51,20 +53,65 @@ async function post(url, body) {
   return r.json();
 }
 
+// 2.9.5: what this window has playing (server time when the last scheduled sound ends), for the Stop button.
+// Short sounds (a chord click) do not count; a long piece or a band lap does.
+let until = 0;
+let stopGen = 0;
+const LONG = 2;
+const timers = new Set();
+export function playing() { return until - now() > 0; }
+export function playingFor() { return Math.max(0, until - now()); }
+
 /** Play events [{t, m}] starting `lead` seconds from now (or at server time `at`). Returns t0. */
 export async function play(events, { lead = 0.35, at = null } = {}) {
   events = toTrainerCh(events);   // Trener's piano never plays on your channel 1
-  const res = await post('/api/play', at ? { at, events } : { lead, events });
+  const gen = stopGen;
+  const res = await post('/api/play', at ? { at, events, cid: CID } : { lead, events, cid: CID });
   noteClock(res.now);
+  if (gen !== stopGen) {
+    // a hard Stop came while this was on its way: the server has it now, take it back
+    post('/api/stop', { cid: CID, only: true }).catch(() => {});
+    return res.t0;
+  }
+  let span = 0;
+  for (const e of events) if (e.t > span) span = e.t;
+  const end = res.t0 + span;
+  if (end - now() > LONG || playing()) until = Math.max(until, end);
+  emit({ t: 'playing', until });
   return res.t0;
 }
 
-export function stop() { return post('/api/stop', {}).catch(() => {}); }
+/**
+ * Stop everything the server plays. `hard`: also cancel every timer set with at(), so no mode schedules
+ * its next lap after the Stop (the global Stop button and Esc use it).
+ */
+export function stop({ hard = false } = {}) {
+  until = 0;
+  if (hard) {
+    stopGen++;
+    for (const c of [...timers]) c();
+    timers.clear();
+  }
+  emit({ t: 'stopped', hard });
+  return post('/api/stop', {}).catch(() => {});
+}
 
 /** Run fn at server time t (setTimeout based; fine for the UI). Returns a cancel function. */
 export function at(t, fn) {
-  const id = setTimeout(fn, Math.max(0, (t - now()) * 1000));
-  return () => clearTimeout(id);
+  const cancel = () => { clearTimeout(id); timers.delete(cancel); };
+  const id = setTimeout(() => { timers.delete(cancel); fn(); }, Math.max(0, (t - now()) * 1000));
+  timers.add(cancel);
+  return cancel;
+}
+
+// 2.9.5: a closed or reloaded window stops its own sound at once (the server also notices the lost stream)
+if (typeof addEventListener === 'function') {
+  addEventListener('pagehide', () => {
+    try {
+      const body = new Blob([JSON.stringify({ cid: CID, only: true })], { type: 'text/plain' });
+      if (!(navigator.sendBeacon && navigator.sendBeacon(api('/api/stop'), body))) post('/api/stop', { cid: CID, only: true }).catch(() => {});
+    } catch { /* closing anyway */ }
+  });
 }
 
 export async function getJSON(url) {

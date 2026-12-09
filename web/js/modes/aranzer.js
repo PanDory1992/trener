@@ -101,7 +101,7 @@ export function mount(stage, ctx) {
     if (!arr) return;
     playing = true; playBtn.textContent = '■ Stop';
     const parts2 = chunkEvents(toEvents(arr.notes));
-    const t0 = await bus.play(parts2[0].events, { lead: 0.35 });
+    const t0 = await bus.play(parts2[0].events, { lead: 0.35, label: label() });
     for (const p of parts2.slice(1)) await bus.play(p.events, { at: t0 + p.offset });
     const len = Math.max(0, ...arr.notes.map((n) => n[1] + n[2]));
     clearTimeout(stopT);

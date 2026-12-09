@@ -419,7 +419,7 @@ function bookTab(body, E, rec, ctx) {
     const ev = [];
     const t0 = Math.min(...pick.notes.map((n) => n[1]));
     for (const [p, t, d, v] of pick.notes) { ev.push({ t: t - t0, m: [0x90, p, v || 80] }, { t: t - t0 + d, m: [0x80, p, 0] }); }
-    bus.play(ev.sort((a, b) => a.t - b.t).slice(0, 3800)).catch(() => {});
+    bus.play(ev.sort((a, b) => a.t - b.t).slice(0, 3800), { label: `Zeszyt: ${(rec.saved.find((x) => x.day === day && Math.abs(x.start - pick.start) < 0.01) || {}).name || `fraza z ${hhmm(pick.start)}`}` }).catch(() => {});
   }
 
   return { destroy() { alive = false; } };
@@ -506,7 +506,7 @@ function sheetTab(body, E, rec, ctx) {
     take = { events: [], timers: [] };
     render();
     let t0;
-    try { t0 = await bus.play(parts[0].events, { lead: 0.3 }); } catch { take = null; render(); return; }
+    try { t0 = await bus.play(parts[0].events, { lead: 0.3, label: `Śpiewnik: ${song().title}` }); } catch { take = null; render(); return; }
     if (!take) return;
     for (const p of parts.slice(1)) bus.play(p.events, { at: t0 + p.offset }).catch(() => {});
     take.t0 = t0;

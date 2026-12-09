@@ -130,6 +130,8 @@ function layout() {
         // words when something is wrong; a click opens Stan (connection, the router's note log, the pilot keys, phone)
         el('div', { class: 'top-right' },
           // 2.9.5: one Stop for the whole Trener, shown while something plays (Esc and C60 do the same)
+          // 2.9.6: what plays and how long (e.g. "Gra: Wtedy i dziś, 0:42 z 1:30"; a band or loop: only the time)
+          el('span', { id: 'nowplaying', class: 'now-playing', hidden: true, 'aria-live': 'off' }),
           el('button', { id: 'stopall', class: 'stop-all', type: 'button', hidden: true, 'aria-label': 'Zatrzymaj wszystko', title: 'Zatrzymaj wszystko, co gra (Esc, C60)', onclick: () => { stopAll(); toast('Stop.'); } }, 'Stop'),
           el('button', { id: 'link', class: 'pill link', type: 'button', title: 'Stan Trenera', onclick: () => showStatus() }, 'Łączę…'))),
       el('section', { id: 'stage', class: 'stage', tabindex: '-1' }),
@@ -266,6 +268,7 @@ function go(id, ctxExtra = {}) {
   instance = null;
   setDock(null);
   view = id;
+  bus.setPlaceLabel(MODES[id] ? MODES[id].title : '');   // 2.9.6: what the line next to Stop says when a play has no name
   document.body.dataset.view = id;
   document.body.classList.toggle('reading', READING.has(id));   // 1.28: pages to read get the room; the keys shrink
   if (RESUMABLE.includes(id)) { const m = store.data.modes.start || (store.data.modes.start = {}); if (!m.last || m.last.view !== id) { m.last = { view: id, at: Date.now() }; store.save(); } }
@@ -693,9 +696,21 @@ function stopAll() {
   stopTick();
 }
 
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
 function stopTick() {
   const b = document.getElementById('stopall');
   if (b) b.hidden = !bus.playing();
+  const line = document.getElementById('nowplaying');
+  if (!line) return;
+  const np = bus.nowPlaying();
+  line.hidden = !np;
+  if (!np) return;
+  const total = np.total != null ? Math.round(np.total) : null;
+  const time = total != null ? `${clock(Math.min(np.elapsed, total))} z ${clock(total)}` : clock(np.elapsed);
+  const text = np.label ? `Gra: ${np.label}, ${time}` : `Gra: ${time}`;
+  if (line.textContent !== text) line.textContent = text;
+  line.title = text;
 }
 
 function onBus(e) {
@@ -880,7 +895,7 @@ async function main() {
   setInterval(pedalTick, 250);
   setInterval(bodyTick, 3000);
   setInterval(placeTick, 10000);
-  setInterval(stopTick, 400);
+  setInterval(stopTick, 250);
   document.body.classList.toggle('scena', !!store.data.settings.scena);
   const q = new URLSearchParams(location.search);
   go(q.get('start') === '1' || !navigator.webdriver ? 'granie' : 'kolo');

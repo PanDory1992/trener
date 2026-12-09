@@ -160,7 +160,7 @@ export function mount(stage, ctx) {
     const g = band.groove || grooveId();
     const ci = countIn(g, band.tempo || tempo(), true);
     let t0;
-    try { t0 = await playEvents(ci.events, { lead: 0.4 }); } catch { band.running = false; toast('Serwer Trenera nie odpowiada.'); renderDock(); return; }
+    try { t0 = await playEvents(ci.events, { lead: 0.4, ongoing: true }); } catch { band.running = false; toast('Serwer Trenera nie odpowiada.'); renderDock(); return; }
     if (token !== band.token) return;
     renderDock();
     schedule(t0 + ci.seconds, null, 0, token, role, k, onChord);
@@ -173,7 +173,7 @@ export function mount(stage, ctx) {
     const cyc = jamCycle({ key: key0, prog: { steps: list }, groove: band.groove || grooveId(), tempo: band.tempo || tempo(), band: true, keysOwn: true, role, polish: J.polish !== false, drummer: [1, 2, 3, 4].includes(J.drummer) ? J.drummer : 3, arp: { mode: 'styl', step: 0.5, voices: 4, ...(J.arp || {}) }, human: { t: 0, v: 0, ...(J.human || {}) },
       color: st.color, prevVoicing, fill: (lap + 1) % 4 === 0, crash: lap > 0 && lap % 4 === 0, barOffset: band.bars });
     try {
-      for (const part of chunkEvents(cyc.events)) await playEvents(part.events, { at: at + part.offset });
+      for (const part of chunkEvents(cyc.events)) await playEvents(part.events, { at: at + part.offset, ongoing: true });
     } catch { toast('Serwer Trenera nie odpowiada.'); bandStop(); return; }
     if (token !== band.token) return;
     cyc.chords.forEach((c, j) => band.timers.push(bus.at(at + c.start, () => { if (token !== band.token) return; nowK = j; if (onChord) onChord(j, c); else markNow(); })));

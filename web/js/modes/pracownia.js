@@ -37,7 +37,7 @@ export function mount(stage, ctx) {
     if (!alive || !playing) return;
     const s = cur();
     if (!s.play.length && !s.yours.length) { stop(); toast('W tym kawałku nie ma dźwięków.'); return; }
-    const started = bus.play(toEvents(s.play), { lead: 0.35 });
+    const started = bus.play(toEvents(s.play), { lead: 0.35, label: `Pracownia: ${f.name || 'Fraza'}` });
     const len = Math.max(1, s.dur + 0.6);
     // 2.6 Wtedy i dziś: an arrangement played to the end with Trener on the other hand is a take of it
     const whole = f.source === 'arr' && o.hands !== 'both' && !o.silence && o.from <= 0.01 && o.to >= f.dur - 0.05;

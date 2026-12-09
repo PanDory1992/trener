@@ -4,6 +4,7 @@ server drops what a window scheduled once its live stream is gone.
 
 Run: python3 tests/e2e_stop.py <out-dir>
 """
+import re
 import shutil
 import subprocess
 import sys
@@ -85,12 +86,28 @@ def main():
             pg.wait_for_timeout(1500)
             ok("Stop shown while a long piece plays", pg.locator("#stopall").is_visible())
             ok("the piece is playing", notes_after(time.time() - 1.2) >= 3)
+            line = pg.inner_text("#nowplaying")
+            ok("the line says what and how long (place name, time of total)", re.match(r"^Gra: .+, 0:0[1-3] z 0:30$", line), line)
             pg.screenshot(path=str(shots / "01-stop-widoczny.png"))
             pg.locator("#stopall").click()
             t = time.time() + 0.3
             pg.wait_for_timeout(2500)
             ok("silence after Stop", notes_after(t) == 0, notes_after(t))
             ok("Stop hidden again", pg.locator("#stopall").is_hidden())
+
+            # --- a named piece sent in two parts: one piece, its own name, the whole length ----------------------
+            pg.evaluate("""async () => {
+              const bus = await import('/js/bus.js');
+              const part = (from) => { const ev = []; for (let i = 0; i < 40; i++) ev.push({ t: i * 0.25, m: [0x90, 62, 60] }, { t: i * 0.25 + 0.1, m: [0x80, 62, 0] }); return ev; };
+              const t0 = await bus.play(part(0), { lead: 0.2, label: 'Wtedy i dziś: Próba' });
+              await bus.play(part(0), { at: t0 + 10 });
+            }""")
+            pg.wait_for_timeout(2200)
+            line = pg.inner_text("#nowplaying")
+            ok("a piece in parts: its name and the whole length", re.match(r"^Gra: Wtedy i dziś: Próba, 0:0[1-3] z 0:20$", line), line)
+            pg.locator("#stopall").click()
+            pg.wait_for_timeout(400)
+            ok("the line goes with the sound", pg.locator("#nowplaying").is_hidden())
 
             # --- a short chord does not bring the button ----------------------------------------------------------
             pg.evaluate("async () => { const bus = await import('/js/bus.js'); await bus.play([{ t: 0, m: [0x90, 60, 60] }, { t: 1, m: [0x80, 60, 0] }]); }")
@@ -103,6 +120,10 @@ def main():
             pg.locator(".jam-actions").get_by_role("button", name="Start", exact=True).click()
             pg.wait_for_timeout(4000)
             ok("Stop shown while the band plays", pg.locator("#stopall").is_visible())
+            pg.wait_for_timeout(6000)          # past the next lap: the band keeps going, so only the time
+            line = pg.inner_text("#nowplaying")
+            ok("the band: place name and time only, no total", re.match(r"^Gra: Jam, \d:\d\d$", line), line)
+            pg.screenshot(path=str(shots / "02-gra-jam.png"))
             pg.locator("#stopall").click()
             t = time.time() + 0.3
             pg.wait_for_timeout(9000)          # longer than a lap at the default tempo

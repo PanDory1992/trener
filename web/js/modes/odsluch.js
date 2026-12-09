@@ -37,7 +37,7 @@ export function mount(stage, ctx) {
     const step = (k) => {
       if (!alive || k >= seq.length) { playing = null; render(); return; }
       playing = seq[k]; render();
-      bus.play(version(t, seq[k]), { lead: 0.3 });
+      bus.play(version(t, seq[k]), { lead: 0.3, label: `Odsłuch, wersja ${seq[k]}` });
       timer = setTimeout(() => step(k + 1), (p.seconds + (k < seq.length - 1 ? 1.2 : 0.3)) * 1000);
     };
     step(0);
@@ -78,5 +78,6 @@ export function mount(stage, ctx) {
       done === TESTS.length ? el('p', { class: 'od-end' }, 'Wszystkie pary ocenione. Daj znać Claude: odpowiedzi są zapisane w Trenerze i zdecydują, co zmienić w zespole.') : null);
   }
   render();
-  return { destroy() { alive = false; clearTimeout(timer); if (playing) bus.stop(); } };
+  // 2.9.5/2.9.6: Stop and Esc also cancel the second version, which waits on its own timer
+  return { destroy() { alive = false; clearTimeout(timer); if (playing) bus.stop(); }, onPilot(a) { if (a === 'end' && playing) stop(); } };
 }

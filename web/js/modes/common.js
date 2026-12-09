@@ -38,7 +38,7 @@ export class Looper {
     this.rep = repeat || { events, seconds };
     this.gap = gap;
     this.k = 0;
-    const t0 = await playEvents(events, at != null ? { at } : lead != null ? { lead } : undefined);
+    const t0 = await playEvents(events, { ...(at != null ? { at } : lead != null ? { lead } : {}), ongoing: loopOn() });   // 2.9.6: a loop has no end to show
     if (this.stopped || gen !== this.gen) return t0;   // stopped or restarted meanwhile
     this.passEnd = t0 + seconds;
     this.arm();

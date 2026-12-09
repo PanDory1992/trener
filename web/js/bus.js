@@ -62,8 +62,23 @@ const timers = new Set();
 export function playing() { return until - now() > 0; }
 export function playingFor() { return Math.max(0, until - now()); }
 
+// 2.9.6: what is playing, for the line next to Stop. One "run" = from the first long sound until silence.
+// Sounds added in the first seconds belong to the same piece (a long piece goes out in parts); later ones
+// mean it keeps going (a band lap, a loop), so the line shows only the time played, without the total.
+const SAME_PIECE = 1.5;
+let run = null;            // { label, start, end, open }
+let fallbackLabel = '';
+/** The name shown when a play comes without its own label (app.js sets the current place). */
+export function setPlaceLabel(name) { fallbackLabel = name || ''; }
+/** { label, elapsed, total (null while it keeps going) } or null. */
+export function nowPlaying() {
+  if (!run || !playing()) { run = null; return null; }
+  const t = now();
+  return { label: run.label, elapsed: Math.max(0, t - run.start), total: run.open ? null : Math.max(0, run.end - run.start) };
+}
+
 /** Play events [{t, m}] starting `lead` seconds from now (or at server time `at`). Returns t0. */
-export async function play(events, { lead = 0.35, at = null } = {}) {
+export async function play(events, { lead = 0.35, at = null, label = '', ongoing = false } = {}) {
   events = toTrainerCh(events);   // Trener's piano never plays on your channel 1
   const gen = stopGen;
   const res = await post('/api/play', at ? { at, events, cid: CID } : { lead, events, cid: CID });
@@ -76,7 +91,16 @@ export async function play(events, { lead = 0.35, at = null } = {}) {
   let span = 0;
   for (const e of events) if (e.t > span) span = e.t;
   const end = res.t0 + span;
-  if (end - now() > LONG || playing()) until = Math.max(until, end);
+  if (end - now() > LONG || playing()) {
+    const wasPlaying = playing();
+    until = Math.max(until, end);
+    if (!wasPlaying || !run) run = { label: label || fallbackLabel, start: res.t0, end, open: !!ongoing };
+    else {
+      if (label && !run.label) run.label = label;
+      if (ongoing) run.open = true;
+      if (end > run.end + 0.05) { if (now() - run.start > SAME_PIECE) run.open = true; run.end = end; }
+    }
+  }
   emit({ t: 'playing', until });
   return res.t0;
 }
@@ -87,6 +111,7 @@ export async function play(events, { lead = 0.35, at = null } = {}) {
  */
 export function stop({ hard = false } = {}) {
   until = 0;
+  run = null;
   if (hard) {
     stopGen++;
     for (const c of [...timers]) c();

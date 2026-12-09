@@ -62,7 +62,7 @@ export function mount(stage, ctx) {
     try { f = await bus.getJSON(`/api/fragments/${id}`); } catch { f = null; }
     if (!f || !f.notes) { toast('Nie udało się wczytać nut.', 'bad'); return; }
     bus.stop();
-    bus.play(fragmentEvents(f.notes, f.pedal), { lead: 0.3 });
+    bus.play(fragmentEvents(f.notes, f.pedal), { lead: 0.3, label: f.name || 'Twój fragment' });
     toast(`Gram: ${len(f.dur)}. Esc zatrzymuje.`);
   }
 
@@ -245,7 +245,7 @@ export function mount(stage, ctx) {
     reviewBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const both = thenAndNow({ notes: sounding(a.notes, a.pedal).map((n) => [n.p, n.t, Math.min(n.end, n.t + 8) - n.t, n.v]) }, { notes: sounding(b.notes, b.pedal).map((n) => [n.p, n.t, Math.min(n.end, n.t + 8) - n.t, n.v]) });
     const parts = chunkEvents(both.events);
-    const t0 = await bus.play(parts[0].events, { lead: 0.3 });
+    const t0 = await bus.play(parts[0].events, { lead: 0.3, label: `Wtedy i dziś: ${p.name}` });
     for (const q of parts.slice(1)) bus.play(q.events, { at: t0 + q.offset }).catch(() => {});
     toast(`Gram: najpierw wtedy, potem dziś (${len(both.total)}). Esc zatrzymuje.`);
   }

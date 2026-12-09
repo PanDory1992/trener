@@ -398,7 +398,7 @@ export function mount(stage, ctx) {
       barOffset += pass.bars;
       const parts = chunkEvents(pass.events);
       let t0;
-      try { t0 = await playEvents(parts[0].events, at == null ? { lead: 0.3 } : { at }); } catch { if (band && band.gen === gen) { setStatus('Serwer Trenera nie odpowiada.', 'bad'); stopBand(false); } return; }
+      try { t0 = await playEvents(parts[0].events, at == null ? { lead: 0.3, label: song.title } : { at, label: song.title }); } catch { if (band && band.gen === gen) { setStatus('Serwer Trenera nie odpowiada.', 'bad'); stopBand(false); } return; }
       if (!band || band.gen !== gen) return;
       for (const p of parts.slice(1)) playEvents(p.events, { at: t0 + p.offset }).catch(() => {});
       const end = t0 + pass.seconds;

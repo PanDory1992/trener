@@ -530,7 +530,7 @@ export function mount(stage, ctx) {
     startBtn.classList.add('running');
     const ci = countIn(o.groove, o.tempo, o.band);
     let t0;
-    try { t0 = await playEvents(ci.events, { lead: 0.4 }); } catch { if (token === runToken) { running = false; startBtn.textContent = IDLE; toast('Serwer Trenera nie odpowiada.'); } return; }
+    try { t0 = await playEvents(ci.events, { lead: 0.4, ongoing: true }); } catch { if (token === runToken) { running = false; startBtn.textContent = IDLE; toast('Serwer Trenera nie odpowiada.'); } return; }
     if (!running || !alive || token !== runToken) return;
     await schedule(t0 + ci.seconds, null, 0, null, token, 0, null);
     loop();
@@ -546,7 +546,7 @@ export function mount(stage, ctx) {
     const crash = fills && lap > 0 && (lap % 4 === 0 || (prev && keyName(prev.key) !== keyName(setup.key)));
     const o = opts();   // the same settings for the sound and for the board (they may change while this lap is sent)
     const cyc = jamCycle({ ...o, key: setup.key, tempo: setup.tempo, prevVoicing, fill, crash, dyn: bandDyn(), barOffset });
-    try { await playEvents(cyc.events, { at }); } catch { if (token === runToken) { toast('Serwer Trenera nie odpowiada.'); stop(); } return; }
+    try { await playEvents(cyc.events, { at, ongoing: true }); } catch { if (token === runToken) { toast('Serwer Trenera nie odpowiada.'); stop(); } return; }
     if (cyc.bassPlan && cyc.bassPlan.length) scheduleBass(cyc, at, token, setup.key);
     if (token !== runToken) return;            // stopped and started again meanwhile: the new run owns the timers
     if (!running) { bus.stop(); return; }

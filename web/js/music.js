@@ -903,20 +903,15 @@ export function gradeAksak(plan, sched, onsets) {
 export const MODE_IDS = ['echo', 'akordy', 'docelowe', 'dynamika', 'ucho', 'aksak'];
 
 /**
- * Plan for today. stats: {mode: {success: 0..1|null, daysSince: number}}, dueCards, insights.
+ * Plan for today. stats: {mode: {success: 0..1|null, daysSince: number}}, insights.
  * Returns blocks [{mode, minutes, why}], interleaved, last block for pleasure.
  */
-export function dailyPlan(totalMin, stats, dueCards, insight, seed) {
+export function dailyPlan(totalMin, stats, insight, seed) {
   const r = rng(seed);
   const blocks = [];
   let left = totalMin;
   const fun = { mode: 'wolne', minutes: Math.min(7, Math.max(4, Math.round(totalMin * 0.18))), why: 'Na koniec: zagraj, co lubisz. Bez oceniania.' };
   left -= fun.minutes;
-  if (dueCards > 0) {
-    const m = Math.min(6, 2 + Math.ceil(dueCards / 3));
-    blocks.push({ mode: 'fiszki', minutes: m, why: `${dueCards} ${plural(dueCards, 'fiszka czeka', 'fiszki czekają', 'fiszek czeka')} na powtórkę.` });
-    left -= m;
-  }
   const scored = MODE_IDS.map((id) => {
     const s = stats[id] || {};
     const weak = s.success == null ? 0.6 : 1 - s.success;
@@ -956,40 +951,4 @@ export function plural(n, one, few, many) {
   if (n === 1) return one;
   const d = n % 10, dd = n % 100;
   return d >= 2 && d <= 4 && !(dd >= 12 && dd <= 14) ? few : many;
-}
-
-// --- 3. cards (Leitner boxes) ---------------------------------------------------------------------------------------
-export const BOX_DAYS = [0, 1, 2, 4, 7, 15, 30, 60];
-
-export function addDays(iso, days) {
-  const d = new Date(iso + 'T12:00:00');
-  d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
-}
-
-export function reviewCard(card, passed, today) {
-  const box = passed ? Math.min(BOX_DAYS.length - 1, (card.box || 0) + 1) : 1;
-  const due = addDays(today, passed ? BOX_DAYS[box] : 1);
-  const history = [...(card.history || []), { d: today, ok: passed }].slice(-30);
-  return { ...card, box, due, history };
-}
-
-export function dueCards(cards, today) {
-  return cards.filter((c) => !c.paused && (c.due || today) <= today).sort((a, b) => (a.due || '').localeCompare(b.due || '') || (a.box || 0) - (b.box || 0));
-}
-
-/** Turn freely played notes [{p, ts, v}] into a motif (rhythm in beats, quantised to 1/4 beat). */
-export function motifFromPlayed(played, tempo = 90) {
-  if (!played.length) return null;
-  const beat = 60 / tempo;
-  const t0 = played[0].ts;
-  const starts = played.map((n) => Math.round(((n.ts - t0) / beat) * 4) / 4);
-  const notes = played.map((n, i) => ({
-    p: n.p,
-    dur: i < played.length - 1 ? Math.max(0.25, starts[i + 1] - starts[i]) : 1,
-    v: n.v,
-  }));
-  const vs = notes.map((x) => x.v);
-  const withDynamics = std(vs) > 10;
-  return { kind: 'motif', level: 0, tempo, notes, withDynamics, scale: null, rootPc: notes[0].p % 12, flat: false, own: true };
 }

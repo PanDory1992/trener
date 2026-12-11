@@ -302,9 +302,8 @@ function greeting() {
 function buildPlan(reshuffle = false) {
   const stats = {};
   for (const id of MODE_IDS) stats[id] = { success: store.successRate(id), daysSince: store.daysSince(id) };
-  const due = 0;   // 2.0: Fiszki are gone (the cards stay in the data)
   const seed = reshuffle ? Date.now() : Number(store.today().replace(/-/g, ''));
-  plan = dailyPlan(store.data.settings.planMinutes, stats, due, insight, seed);
+  plan = dailyPlan(store.data.settings.planMinutes, stats, insight, seed);   // 2.0: no Fiszki block (the cards stay in the data)
   if (insight && insight.ok && insight.black_ones > 0.05) {
     for (const b of plan) if (b.mode === 'echo') { b.preferBlack = true; b.why += ' Motywy na czarnych klawiszach.'; }
   }

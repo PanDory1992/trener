@@ -163,30 +163,17 @@ test('aksak: perfect taps pass, long group measured, rushing the 3 detected', ()
 test('daily plan: fits the time, interleaves, ends with free play', () => {
   const stats = { echo: { success: 0.9, daysSince: 0 }, akordy: { success: 0.4, daysSince: 1 }, dynamika: { success: null }, aksak: { success: 0.7, daysSince: 5 } };
   for (const total of [20, 30, 45]) {
-    const plan = M.dailyPlan(total, stats, 4, { ok: true, black_ones: 0.11 }, 3);
+    const plan = M.dailyPlan(total, stats, { ok: true, black_ones: 0.11 }, 3);
     const sum = plan.reduce((s, b) => s + b.minutes, 0);
     assert.equal(sum, total, `${total}: ${sum}`);
     assert.equal(plan[plan.length - 1].mode, 'wolne');
-    assert.ok(plan.some((b) => b.mode === 'fiszki'));
+    assert.ok(!plan.some((b) => b.mode === 'fiszki'));
     for (let i = 1; i < plan.length; i++) assert.notEqual(plan[i].mode, plan[i - 1].mode);
   }
   assert.equal(M.plural(1, 'a', 'b', 'c'), 'a');
   assert.equal(M.plural(3, 'a', 'b', 'c'), 'b');
   assert.equal(M.plural(12, 'a', 'b', 'c'), 'c');
   assert.equal(M.plural(22, 'a', 'b', 'c'), 'b');
-});
-
-test('cards: Leitner boxes', () => {
-  let c = { id: 'x', box: 0, due: '2026-11-07' };
-  c = M.reviewCard(c, true, '2026-11-07');
-  assert.equal(c.box, 1); assert.equal(c.due, '2026-11-08');
-  c = M.reviewCard(c, true, '2026-11-08');
-  assert.equal(c.box, 2); assert.equal(c.due, '2026-11-10');
-  c = M.reviewCard(c, false, '2026-11-10');
-  assert.equal(c.box, 1); assert.equal(c.due, '2026-11-11');
-  assert.equal(M.dueCards([c, { id: 'y', due: '2026-11-01' }], '2026-11-10').length, 1);
-  const motif = M.motifFromPlayed([{ p: 60, ts: 0, v: 60 }, { p: 62, ts: 0.33, v: 70 }, { p: 64, ts: 0.66, v: 80 }], 90);
-  assert.deepEqual(motif.notes.map((n) => n.dur), [0.5, 0.5, 1]);
 });
 
 test('a stray note before the attempt is forgiven, two are not', () => {

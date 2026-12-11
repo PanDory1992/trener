@@ -13,7 +13,7 @@ Trener to prywatna aplikacja do nauki gry na pianinie, zbudowana dla jednej osob
 3. **Każda zmiana z testem.** Logika muzyczna jest czysta (bez DOM) i ma testy w node. Interfejs ma testy e2e w Playwright.
 4. **Wdrożenie = sprawdzenie sum md5** każdego pliku na PC po skopiowaniu.
 5. **Nie czytaj `klucz-telefonu.txt`** (klucz dostępu z telefonu) i nie dodawaj go do gita.
-6. Po zmianie: odśwież Trenera (Ctrl+F5) na PC i iMacu. Serwer zmieniać tylko, gdy trzeba (restart: „Nadzorca - restart.bat”).
+6. Po zmianie: odśwież Trenera (Ctrl+F5) na PC (każde otwarte okno, także na drugim monitorze). Serwer zmieniać tylko, gdy trzeba (restart: „Nadzorca - restart.bat”).
 7. **Ile testów przed wydaniem** (decyzja Mikiego 09.12):
    - **Większe wydanie** (nowa wersja 2.x, zmiana w kilku trybach albo we wspólnym module: `grooves.js`, `store.js`, `ui.js`, `app.js`, `chords.js`, `theory.js`, serwer): ESLint na `web/js` bez błędów i ostrzeżeń, pyflakes na serwerze, wszystkie testy jednostkowe i Pythona, **wszystkie 28 zestawów e2e** (ok. 30 min, w tle, jeden po drugim).
    - **Drobna poprawka w jednym trybie**: ESLint, testy jednostkowe i e2e tylko tego trybu (kilka minut).
@@ -52,7 +52,7 @@ Keystation Pro 88 ──USB──> pedal_router.py (krzywe velocity, pedał, try
 ```
 
 - Nadzorca `CodexPedalModes/keystation_supervisor.py` pilnuje routera, mostu i serwera Trenera (`--no-idle-exit`). Startuje z Windows.
-- Na iMacu (Linux Mint, Chromium) i iPhonie Trener otwiera się przez Wi-Fi pod adresem `http://<adres PC w sieci domowej>:47810/?k=<klucz>` (pełny adres z kluczem pokazuje okno stanu → „Na telefonie”; repo jest publiczne, więc adresu tu nie wpisujemy). Bez klucza dostęp jest tylko z PC.
+- **Od 11.12 Trener działa tylko na PC** (iMaca już nie ma; drugi monitor jest podłączony do PC, więc drugie okno Trenera to po prostu drugie okno na tym samym komputerze). Dostęp przez Wi-Fi z kluczem (`?k=`, okno stanu → „Na telefonie”) zostaje w kodzie, ale nic z niego nie korzysta. Dawny opis: Na iMacu (Linux Mint, Chromium) i iPhonie Trener otwiera się przez Wi-Fi pod adresem `http://<adres PC w sieci domowej>:47810/?k=<klucz>` (pełny adres z kluczem pokazuje okno stanu → „Na telefonie”; repo jest publiczne, więc adresu tu nie wpisujemy). Bez klucza dostęp jest tylko z PC.
 - Dane: `trener-dane.json` (postępy, ustawienia, karty, piosenki); codzienna kopia `trener-dane.kopia-RRRRMMDD.json`. Ustawienia mają znaczniki czasu na jednostkę (`data.at`), a serwer scala je z wielu okien (`merge_data`).
 
 ## Dane użytkownika to nie kod
@@ -237,7 +237,7 @@ Głośność zespołu Miki ustawia **suwakami busów** (od 10.11; wtyczki na bus
 
 ## Znane ograniczenia i pułapki
 
-- Bas „słuchający” decyduje 0,22 s przed uderzeniem, więc reaguje od najbliższego uderzenia. Na iMacu przez Wi-Fi zapas jest mniejszy.
+- Bas „słuchający” decyduje 0,22 s przed uderzeniem, więc reaguje od najbliższego uderzenia.
 - Trener nie słyszy dźwięku (mikrofonu); słucha tylko MIDI. Od 4.12 to zgodne z celem (bez śpiewu i mikrofonu). Od 1.26 architektura jest wdrożona w pierwszej wersji; najsłabsze miejsca: dowody ze swobodnej gry są ogólne (tempo, ręce, akordy, dynamika), poziomy kompetencji opierają się na prostych progach, palcowanie akordów w Scenie nie jest pokazywane.
 - Konfiguracja Studio One nie jest sprawdzana przez Trenera. Zmiana kanałów albo ścieżek po cichu psuje dźwięk zespołu.
 - Velocity Keystation: około 9 rozróżnialnych poziomów, a czarne klawisze mają w firmware dziurę 1–40 (łata w routerze). Szczegóły: `claude/keystation-mechanika-przebudowa.md`.

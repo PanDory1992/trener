@@ -52,7 +52,7 @@ Keystation Pro 88 ──USB──> pedal_router.py (krzywe velocity, pedał, try
 ```
 
 - Nadzorca `CodexPedalModes/keystation_supervisor.py` pilnuje routera, mostu i serwera Trenera (`--no-idle-exit`). Startuje z Windows.
-- **Od 11.12 Trener działa tylko na PC** (iMaca już nie ma; drugi monitor jest podłączony do PC, więc drugie okno Trenera to po prostu drugie okno na tym samym komputerze). Dostęp przez Wi-Fi z kluczem (`?k=`, okno stanu → „Na telefonie”) zostaje w kodzie, ale nic z niego nie korzysta. Dawny opis: Na iMacu (Linux Mint, Chromium) i iPhonie Trener otwiera się przez Wi-Fi pod adresem `http://<adres PC w sieci domowej>:47810/?k=<klucz>` (pełny adres z kluczem pokazuje okno stanu → „Na telefonie”; repo jest publiczne, więc adresu tu nie wpisujemy). Bez klucza dostęp jest tylko z PC.
+- **Od 11.12 Trener działa tylko na PC** (iMaca już nie ma; drugi monitor jest podłączony do PC, więc drugie okno Trenera to po prostu drugie okno na tym samym komputerze). Dostęp przez Wi-Fi z kluczem (`?k=`, okno stanu → „Na telefonie”) zostaje celowo (decyzja Mikiego 11.12: może kiedyś telefon); dziś nic z niego nie korzysta, nie zamykać bez pytania. Dawny opis: Na iMacu (Linux Mint, Chromium) i iPhonie Trener otwiera się przez Wi-Fi pod adresem `http://<adres PC w sieci domowej>:47810/?k=<klucz>` (pełny adres z kluczem pokazuje okno stanu → „Na telefonie”; repo jest publiczne, więc adresu tu nie wpisujemy). Bez klucza dostęp jest tylko z PC.
 - Dane: `trener-dane.json` (postępy, ustawienia, karty, piosenki); codzienna kopia `trener-dane.kopia-RRRRMMDD.json`. Ustawienia mają znaczniki czasu na jednostkę (`data.at`), a serwer scala je z wielu okien (`merge_data`).
 
 ## Dane użytkownika to nie kod

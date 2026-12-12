@@ -28,7 +28,7 @@
   --edge-3: #2b2319;
   --key-white: #cdbf9e;
   --key-edge: #8e7f61;
-  --key-label: #5b4f3c;
+  --key-label: #4a3f2e;
   --key-dim: #b3a582;
   --bad-edge: #5e1a1d;
   --kbd-shadow: #6b5f49;
@@ -44,7 +44,7 @@
   --c-cel: #9cae6e;
   --c-dyn: #a87a9b;
   --c-ucho: #c9bfa6;
-  --c-aksak: #b4524c;
+  --c-aksak: #cc6a60;
   --c-kolo: #9886b5;
   --c-jam: #e0ad5c;
   --c-song: #c98a7e;
@@ -56,7 +56,7 @@
 
   --good: #8fae6e;
   --warn: #d1a25a;
-  --bad: #b4524c;
+  --bad: #cc6a60;
 
   --role-1: #c0615b;
   --role-3: #d1a25a;
@@ -76,7 +76,7 @@
   --bm-filmowy: #a87a9b;
   --bm-krok: #8fae6e;
   --bm-poslizg: #9886b5;
-  --bm-tryton: #b4524c;
+  --bm-tryton: #cc6a60;
   --bm-stoi: #8f8470;
 
   --roll-black: rgba(255, 236, 200, 0.03);
@@ -160,3 +160,33 @@
   --svg-fill-2: #17130f;
   --svg-fill-3: #2a2219;
 }
+
+/* 2.10.1: kolory wpisane na sztywno w pojedynczych regułach (skan wszystkich ekranów 12.12) */
+:root[data-theme="warszawa"] { --hand-l: #7fa0b0; --hand-r: #d1a25a; --ok: #8fae6e; }
+[data-theme="warszawa"] .overlay { background: rgba(6, 5, 3, 0.78); }
+[data-theme="warszawa"] body.compact .scrim { background: rgba(5, 4, 3, 0.65); }
+[data-theme="warszawa"] body.compact .kolo.wheel-open .kolo-left { background: rgba(13, 12, 10, 0.97); }
+[data-theme="warszawa"] .stop-all { color: #efe2c6; }
+[data-theme="warszawa"] .stop-all::before { background: #efe2c6; }
+[data-theme="warszawa"] .pill.bad { color: #efcfc8; background: #3b1416; }
+[data-theme="warszawa"] .status.bad { color: #e0a59d; }
+[data-theme="warszawa"] .st-issue { background: rgba(224, 173, 92, 0.12); }
+[data-theme="warszawa"] .st-issue.bad { background: rgba(180, 82, 76, 0.18); }
+[data-theme="warszawa"] .wd-bar i { background: #5a4a33; }
+[data-theme="warszawa"] .pe-fn { border-color: #4a3a26; }
+[data-theme="warszawa"] .cs-sep { border-left-color: var(--line); }
+[data-theme="warszawa"] .fill-dot { fill: var(--ink-3); }
+[data-theme="warszawa"] .wp-pedal.good { background: #1d2a22; color: #b5cda0; }
+[data-theme="warszawa"] .wp-pedal.blur { background: #3b1416; color: #e0a59d; }
+[data-theme="warszawa"] .wp-pedal.early { background: #3a2c16; color: #e3bd72; }
+[data-theme="warszawa"] .rv-try { background: rgba(143, 174, 110, 0.08); }
+[data-theme="warszawa"] .nav-new,
+[data-theme="warszawa"] .mp-go.is-new::after { background: var(--candle); color: var(--well); }
+/* skala dynamiki w Dzienniku: od patyny (cicho) przez kość i płomień do krwi (głośno) */
+[data-theme="warszawa"] .dl-pp { background: #3e5a52; }
+[data-theme="warszawa"] .dl-p { background: #5f8274; }
+[data-theme="warszawa"] .dl-mp { background: #8fa898; }
+[data-theme="warszawa"] .dl-mf { background: #cdbf9e; }
+[data-theme="warszawa"] .dl-f { background: #e0ad5c; }
+[data-theme="warszawa"] .dl-ff { background: #c97a4a; }
+[data-theme="warszawa"] .dl-fff { background: #b4524c; }

@@ -52,12 +52,12 @@ def main():
     # 2.5: a little piece for the Aranżer in CodexPedalModes/midi (C F G7 C, melody + chords), built by Trener's own writer
     mid = SCRATCH / "CodexPedalModes" / "midi" / "test"
     mid.mkdir(parents=True)
-    js = """import { buildMidi } from '%s/web/js/midi.js';
+    js = """import { buildMidi } from '%s';
 const CH = [[48, 52, 55, 60], [53, 57, 60, 65], [55, 59, 62, 65], [48, 52, 55, 60]], MEL = [76, 74, 72, 74, 77, 76, 74, 72];
 const ev = [];
 for (let rep = 0; rep < 4; rep++) { CH.forEach((ch, k) => ch.forEach((p) => ev.push({ t: rep * 4 + k, m: [0x91, p, 70] }, { t: rep * 4 + k + 0.95, m: [0x81, p, 0] })));
   MEL.forEach((p, k) => ev.push({ t: rep * 4 + k * 0.5, m: [0x90, p, 90] }, { t: rep * 4 + k * 0.5 + 0.45, m: [0x80, p, 0] })); }
-process.stdout.write(Buffer.from(buildMidi({ tempo: 120, events: ev, name: 'Test' })));""" % TRENER.as_posix()
+process.stdout.write(Buffer.from(buildMidi({ tempo: 120, events: ev, name: 'Test' })));""" % (TRENER / "web" / "js" / "midi.js").as_uri()
     (mid / "Piosenka testowa.mid").write_bytes(subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, check=True).stdout)
 
     played = []

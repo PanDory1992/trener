@@ -40,7 +40,7 @@ check("phrases cut at 3 s of silence (5 s apart = two, 2.6 s apart = one)", ss[1
 check("a held key keeps the session going (no gap while down)", len(S.cut_sessions([(T, True, 60, 80), (T + 900, False, 60, 0), (T + 901, True, 62, 80), (T + 901.2, False, 62, 0)])) == 1)
 
 # --- storing -------------------------------------------------------------------------------------------------------
-with tempfile.TemporaryDirectory() as tmp:
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
     tmp = Path(tmp)
     conn = S.open_db(tmp / "trener.db")
     r1 = S.store_sessions(conn, ss)

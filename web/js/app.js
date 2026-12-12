@@ -612,6 +612,9 @@ function renderSettings(stage) {
       })(),
       row('Przypomnienie o ciele', 'Po 40 minutach grania, w pierwszej przerwie: ramiona, nadgarstki, oddech, przerwa. Nigdy w trakcie grania.',
         el('input', { type: 'checkbox', checked: s.bodyCheck !== false, onchange: (e) => { s.bodyCheck = e.target.checked; store.save(); } })),
+      row('Wygląd', 'Motyw: kolory, czcionki i drobne ozdoby. Oryginał to Trener jak dotąd; Warszawa nocą to sadza, świeca i mosiądz, a w Graniu koło kwintowe jak pieczęć.',
+        el('select', { class: 'theme-select', onchange: (e) => { s.theme = e.target.value; applyTheme(s.theme); store.save(); } },
+          THEMES.map(([k, name]) => el('option', { value: k, selected: (s.theme || 'oryginal') === k }, name)))),
       row('Scena', 'Duże napisy przy graniu i klawisze w kolorach rąk (lewa niebieska, prawa pomarańczowa), żeby czytać z daleka.',
         el('input', { type: 'checkbox', checked: !!s.scena, onchange: (e) => { s.scena = e.target.checked; document.body.classList.toggle('scena', s.scena); store.save(); } })),
       row('Poziomy', 'Wyzeruj poziom jednego trybu, jeśli chcesz zacząć od nowa.',
@@ -619,6 +622,15 @@ function renderSettings(stage) {
           el('option', { value: '' }, 'Wybierz tryb…'), MODE_IDS.map((id) => el('option', { value: id }, MODES[id].long)))),
       el('p', { class: 'muted' }, 'Postępy zapisują się same w pliku trener-dane.json w folderze routera, z codzienną kopią.')));
   return { onNote(e) { if (probe) probe.feed(e); }, destroy() { probe = null; } };
+}
+
+// 2.10: motywy wyglądu. Oryginał = bez znacznika; inne nadpisują zmienne kolorów i czcionek (theme-*.css).
+const THEMES = [['oryginal', 'Oryginał'], ['warszawa', 'Warszawa nocą']];
+const THEME_FONTS = { warszawa: 'https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=EB+Garamond:ital@0;1&family=Caveat:wght@500&display=swap' };
+function applyTheme(id) {
+  const t = THEMES.some(([k]) => k === id) ? id : 'oryginal';
+  if (t === 'oryginal') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  if (THEME_FONTS[t] && !document.getElementById(`font-${t}`)) document.head.append(el('link', { id: `font-${t}`, rel: 'stylesheet', href: THEME_FONTS[t] }));
 }
 
 // The metronome click: piano (high C) or its own track "Klik" in Studio One on MIDI channel 16, pads C1..G1.
@@ -896,6 +908,7 @@ async function main() {
   setInterval(placeTick, 10000);
   setInterval(stopTick, 250);
   document.body.classList.toggle('scena', !!store.data.settings.scena);
+  applyTheme(store.data.settings.theme);
   const q = new URLSearchParams(location.search);
   go(q.get('start') === '1' || !navigator.webdriver ? 'granie' : 'kolo');
   renderWhat();
@@ -909,7 +922,7 @@ async function main() {
   document.addEventListener('keydown', onKey);
   window.addEventListener('pagehide', () => store.flush());
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') store.flush(); });
-  store.onChange(() => refreshNav());
+  store.onChange(() => { refreshNav(); applyTheme(store.data.settings.theme); });
 }
 
 main();

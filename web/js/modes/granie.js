@@ -9,11 +9,40 @@ import * as bus from '../bus.js';
 import { el, fill } from '../ui.js';
 import { getKey } from '../key.js';
 import { keyName } from '../theory.js';
-import { mirrorOf, keyFromRecent } from '../mirror.js';
+import { mirrorOf, keyFromRecent, SEAL_NAMES, sealPoint, sealFigure } from '../mirror.js';
 import { mount as jamMount } from './jam.js';
 import { estimateTempo } from '../spartito/notes.js';
 
 export { mirrorOf, keyFromRecent };
+// 2.10: pieczęć kwintowa, widoczna tylko w motywie „Warszawa nocą” (style.css chowa .gr-seal w innych motywach).
+const NS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs) { const n = document.createElementNS(NS, tag); for (const k of Object.keys(attrs)) n.setAttribute(k, attrs[k]); return n; }
+function makeSeal() {
+  const C = 200;
+  const svg = svgEl('svg', { class: 'gr-seal', viewBox: '0 0 400 400', 'aria-hidden': 'true' });
+  for (const [r, c] of [[192, 'r1'], [186, 'r2'], [150, 'r3'], [108, 'r4']]) svg.append(svgEl('circle', { cx: C, cy: C, r, class: `gr-seal-ring ${c}` }));
+  let d = '';
+  for (let k = 0; k < 24; k++) { const a = sealPoint(k / 2, 186, C), b = sealPoint(k / 2, k % 2 ? 190 : 194, C); d += `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`; }
+  svg.append(svgEl('path', { d, class: 'gr-seal-ticks' }));
+  const fig = svgEl('polygon', { class: 'gr-seal-fig', points: '' });
+  svg.append(fig);
+  const names = SEAL_NAMES.map((n, k) => {
+    const [x, y] = sealPoint(k, 168, C);
+    const t = svgEl('text', { x, y, class: 'gr-seal-name', 'text-anchor': 'middle', 'dominant-baseline': 'central' });
+    t.textContent = n;
+    svg.append(t);
+    return t;
+  });
+  return {
+    node: svg,
+    show(notes) {
+      const f = sealFigure(notes, 150, C);
+      fig.setAttribute('points', f.points.map((p) => p.join(',')).join(' '));
+      names.forEach((t, k) => t.classList.toggle('on', f.slots.includes(k)));
+    },
+  };
+}
+
 const QUIET_FOR_REVIEW = 120;      // seconds of silence after real playing
 const MIN_NOTES_FOR_REVIEW = 30;
 
@@ -29,16 +58,18 @@ export function mount(stage, ctx) {
   const big = el('div', { class: 'gr-big' }, 'Zagraj cokolwiek');
   const nums = el('div', { class: 'gr-nums' });
   const small = el('div', { class: 'gr-small' });
+  const seal = makeSeal();
   const lastLine = el('div', { class: 'gr-last' });
   const reviewBtn = el('button', { class: 'btn gr-review', hidden: true, onclick: () => ctx.go && ctx.go('muzyka', { preset: { review: 'today' } }) }, 'Przegląd tej sesji');
   const top = el('div', { class: 'granie' },
     lastLine,
-    el('div', { class: 'gr-mirror', 'aria-live': 'polite' }, big, nums, small),
+    el('div', { class: 'gr-mirror', 'aria-live': 'polite' }, seal.node, big, nums, small),
     el('div', { class: 'gr-after' }, reviewBtn));
 
   function renderMirror() {
     const key = getKey();
     const m = mirrorOf(new Set([...held, ...sustained]), key);
+    seal.show([...held, ...sustained]);
     const t = recent.length >= 8 ? estimateTempo(recent.slice(-40).map((x) => [x.p, x.at, 0.2, 80])) : null;
     small.textContent = `${keyName(key, true)}${t ? ` · około ${t} BPM` : ''}`;
     if (!m) { if (!notesHere) big.textContent = 'Zagraj cokolwiek'; fill(nums); return; }

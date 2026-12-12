@@ -1,0 +1,162 @@
+/* Motyw „Warszawa nocą” (2.10): sadza, świeca, mosiądz, czerwony wosk, patyna.
+   Działa tylko przy <html data-theme="warszawa"> (Ustawienia → Wygląd). Bez znacznika Trener wygląda jak oryginał.
+   Najpierw zmienne (kolory, czcionki), potem drobne ozdoby. Kolory muzyki (funkcja, numery dźwięków) przygaszone,
+   ale dalej różne jasnością. Pieczęć kwintowa w Graniu: .gr-seal (granie.js), poza tym motywem ukryta. */
+
+.gr-seal { display: none; }
+
+:root[data-theme="warszawa"] {
+  --night: #0d0c0a;
+  --panel: #15120e;
+  --panel-2: #1e1914;
+  --line: #3a3024;
+  --ink: #e3d6bb;
+  --ink-2: #c2b497;
+  --ink-3: #9a8d72;
+
+  --well: #0a0907;
+  --sunk: #120f0c;
+  --sunk-2: #16120e;
+  --sunk-3: #16120e;
+  --sunk-4: #17130f;
+  --edge: #2a2219;
+  --edge-2: #30271c;
+  --hover: #1b1611;
+  --rail-bg: #0b0a08;
+  --deep: #110e0b;
+  --deep-2: #0f0d0a;
+  --edge-3: #2b2319;
+  --key-white: #cdbf9e;
+  --key-edge: #8e7f61;
+  --key-label: #5b4f3c;
+  --key-dim: #b3a582;
+  --bad-edge: #5e1a1d;
+  --kbd-shadow: #6b5f49;
+
+  --brass: #a8875a;
+  --candle: #e0ad5c;
+  --wax: #5e1a1d;
+
+  --c-plan: #7fa596;
+  --c-echo: #d1a25a;
+  --c-fiszki: #c0615b;
+  --c-akordy: #7fa0b0;
+  --c-cel: #9cae6e;
+  --c-dyn: #a87a9b;
+  --c-ucho: #c9bfa6;
+  --c-aksak: #b4524c;
+  --c-kolo: #9886b5;
+  --c-jam: #e0ad5c;
+  --c-song: #c98a7e;
+  --c-palce: #86a9b8;
+  --c-improv: #c98d45;
+  --c-nuty: #d8ccb4;
+  --c-prog: #7fa596;
+  --c-teoria: #b892a6;
+
+  --good: #8fae6e;
+  --warn: #d1a25a;
+  --bad: #b4524c;
+
+  --role-1: #c0615b;
+  --role-3: #d1a25a;
+  --role-5: #7fa0b0;
+  --role-7: #9886b5;
+  --role-t: #8fae6e;
+
+  --fn-t: #86b3c4;
+  --fn-s: #e3bd72;
+  --fn-d: #d27a70;
+  --fn-x: #8f8470;
+
+  --bm-mocny: #c0615b;
+  --bm-wstecz: #d1a25a;
+  --bm-miekki: #7fa0b0;
+  --bm-wznosi: #9cbccb;
+  --bm-filmowy: #a87a9b;
+  --bm-krok: #8fae6e;
+  --bm-poslizg: #9886b5;
+  --bm-tryton: #b4524c;
+  --bm-stoi: #8f8470;
+
+  --roll-black: rgba(255, 236, 200, 0.03);
+  --display: 'Cormorant Garamond', Georgia, serif;
+  --text: 'EB Garamond', Georgia, serif;
+  --label: 'Cinzel', Georgia, serif;
+  --hand: 'Caveat', cursive;
+}
+
+/* tło: ciepła plama światła i ciemne brzegi (winieta nie łapie kliknięć) */
+[data-theme="warszawa"] body { font-size: 18px; background: radial-gradient(ellipse 60% 55% at 55% 40%, rgba(224, 173, 92, 0.07), transparent 70%), var(--night); }
+[data-theme="warszawa"] body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9000; background: radial-gradient(ellipse 80% 75% at 50% 45%, transparent 60%, rgba(0, 0, 0, 0.55) 100%); }
+
+/* pismo: tytuły kursywą jak na nutach, etykiety jak litery ryte w kamieniu */
+[data-theme="warszawa"] h1 { font-style: italic; font-weight: 600; letter-spacing: 0; }
+[data-theme="warszawa"] h2 { font-weight: 600; letter-spacing: 0; }
+[data-theme="warszawa"] .brand { font: 600 21px/1 var(--label); letter-spacing: 0.28em; }
+[data-theme="warszawa"] .brand-mark { background: none; border-radius: 50%; border: 1.5px solid var(--brass); box-shadow: inset 0 0 0 5px var(--rail-bg), inset 0 0 0 6.5px var(--brass); }
+[data-theme="warszawa"] .nav-group,
+[data-theme="warszawa"] .nav-lvl { font-family: var(--label); letter-spacing: 0.2em; }
+[data-theme="warszawa"] .nav-item.nav-place .nav-label { font-family: var(--label); font-weight: 400; font-size: 15px; letter-spacing: 0.12em; }
+[data-theme="warszawa"] .nav-item.active { box-shadow: inset 2px 0 0 var(--candle); }
+[data-theme="warszawa"] .swatch,
+[data-theme="warszawa"] .nav-item.nav-main .swatch { width: 9px; height: 9px; border-radius: 0; background: transparent; border: 1px solid var(--c); transform: rotate(45deg); margin-left: 3px; }
+[data-theme="warszawa"] .nav-item.active .swatch { background: var(--c); box-shadow: 0 0 8px var(--c); }
+[data-theme="warszawa"] .rail { border-right-color: var(--edge); }
+[data-theme="warszawa"] .topbar { border-bottom-color: var(--edge); }
+
+/* przyciski: cienka linia, prawie kanciaste; główny to czerwony wosk z mosiężnym brzegiem */
+[data-theme="warszawa"] .btn { border-radius: 3px; border-color: #4a3f30; }
+[data-theme="warszawa"] .btn:hover:not(:disabled) { border-color: var(--brass); }
+[data-theme="warszawa"] .btn.primary { background: var(--wax); border-color: var(--brass); color: #efe2c6; font-family: var(--label); font-weight: 600; letter-spacing: 0.1em; box-shadow: 0 0 16px rgba(122, 33, 37, 0.5); }
+[data-theme="warszawa"] .btn.stop,
+[data-theme="warszawa"] .btn.running { background: var(--wax); border-color: var(--bad); color: #efe2c6; }
+[data-theme="warszawa"] .stop-all { background: var(--wax); box-shadow: 0 0 0 1px var(--bad), 0 0 14px rgba(180, 82, 76, 0.5); }
+[data-theme="warszawa"] select,
+[data-theme="warszawa"] input[type="text"],
+[data-theme="warszawa"] input[type="number"],
+[data-theme="warszawa"] textarea { border-radius: 3px; }
+
+/* rady Trenera piórem na marginesie */
+[data-theme="warszawa"] .drill-tip,
+[data-theme="warszawa"] .rv-try { font-family: var(--hand); font-size: 22px; line-height: 1.25; color: var(--candle); }
+
+/* klawiatura: kość słoniowa i heban, wciśnięte dźwięki świecą */
+[data-theme="warszawa"] .key.white { background: linear-gradient(#b9ab8c, var(--key-white) 30%, #ab9b7c); }
+[data-theme="warszawa"] .key.black { background: linear-gradient(#2a241c, #070605 35%); box-shadow: inset 0 -4px 0 #000; }
+[data-theme="warszawa"] .key.down { box-shadow: 0 0 14px var(--kb-color); }
+
+/* Granie: pieczęć kwintowa za lustrem akordu */
+[data-theme="warszawa"] .gr-mirror { position: relative; min-height: min(420px, 52vh); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+[data-theme="warszawa"] .gr-seal { display: block; position: absolute; left: 50%; top: 50%; width: min(420px, 52vh); height: min(420px, 52vh); transform: translate(-50%, -50%); pointer-events: none; z-index: 0; }
+[data-theme="warszawa"] .gr-mirror > :not(.gr-seal) { position: relative; z-index: 1; }
+[data-theme="warszawa"] .gr-big { font: 600 italic clamp(40px, 5vw, 64px)/1 var(--display); letter-spacing: 0; text-shadow: 0 0 22px rgba(224, 173, 92, 0.35); }
+[data-theme="warszawa"] .gr-nums { font-size: 18px; margin-top: 6px; }
+[data-theme="warszawa"] .gr-small { font-style: italic; }
+.gr-seal-ring { fill: none; stroke: var(--brass); stroke-width: 0.8; }
+.gr-seal-ring.r1 { stroke-opacity: 0.75; stroke-width: 1; }
+.gr-seal-ring.r2 { stroke-opacity: 0.4; }
+.gr-seal-ring.r3 { stroke-opacity: 0.45; stroke-dasharray: 2 5; }
+.gr-seal-ring.r4 { stroke-opacity: 0.3; }
+.gr-seal-ticks { stroke: var(--brass); stroke-opacity: 0.7; stroke-width: 1; }
+.gr-seal-fig { fill: rgba(224, 173, 92, 0.07); stroke: var(--candle); stroke-width: 1.6; filter: drop-shadow(0 0 6px rgba(224, 173, 92, 0.8)); }
+.gr-seal-name { font: 600 19px var(--display); fill: #6f6553; }
+.gr-seal-name.on { fill: var(--candle); font-size: 25px; filter: drop-shadow(0 0 6px rgba(224, 173, 92, 0.9)); }
+
+/* 2.10: pozostałe dawne fiolety (pasek grania, klawiatura, wykresy, wybrane kafelki) */
+:root[data-theme="warszawa"] {
+  --dock-bg: #0f0d0a;
+  --kb-bg: #090807;
+  --sunk-5: #1a1511;
+  --svg-line: #3a3024;
+  --svg-fill: #1a1511;
+  --svg-line-2: #4a3f30;
+  --wheel-fill: #241d15;
+  --chip-on: #3a2e20;
+  --ink-dark: #0d0c0a;
+  --chip-on-2: #4a3a26;
+  --chip-on-3: #3a2e20;
+  --ink-dark-2: #14110d;
+  --svg-fill-2: #17130f;
+  --svg-fill-3: #2a2219;
+}

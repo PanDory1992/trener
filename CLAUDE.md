@@ -6,7 +6,7 @@ Trener to prywatna aplikacja do nauki gry na pianinie, zbudowana dla jednej osob
 
 ## Zasady pracy (obowiązkowe)
 
-0. **Zrzuty ekranu** (podglądy i z testów e2e) kopiuj na PC do `CodexPedalModes/zrzuty/` (z datą w nazwie; zrzuty testów w `zrzuty/testy/<test>/`), prośba Mikiego 08.12.
+0. **Zrzuty ekranu** (podglądy, makiety i z testów e2e) zapisuj na PC w `E:\Zrzutyztrenera` (z datą w nazwie; zrzuty testów w `E:\Zrzutyztrenera\testy\<test>\`), decyzja Mikiego 12.12; tam też przeniesione wszystkie dawne zrzuty z `CodexPedalModes/zrzuty/` (folder usunięty). Nic nie zapisuj już w `CodexPedalModes/zrzuty/`.
 
 1. **Rozmawiamy po polsku.** Interfejs Trenera też jest po polsku: proste zdania, bez żargonu, bez emoji.
 2. **Źródło prawdy to folder na PC:** `C:\Users\mikit\AppData\Local\CodexPedalModes\trener` (w powłoce urządzenia `~/mnt/CodexPedalModes/trener`). Kopie w chmurze są tymczasowe.

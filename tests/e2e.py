@@ -3,11 +3,13 @@
 Run: python3 tests/e2e.py <out-dir>
 """
 import json
+import os
 import shutil
 import subprocess
 import sys
 import threading
 import time
+import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -17,10 +19,137 @@ FONTS = Path("/tmp/claude-0/-home-claude/53b6de72-3dcb-5eb9-86f4-0a2fa82cd438/sc
 # udp_bus.py (the router's bus) lives next to the trener folder on the PC (CodexPedalModes); in a cloud copy, in outputs/szyna
 sys.path.insert(0, str(HERE.parent.parent))
 sys.path.insert(0, "/mnt/user-data/outputs/szyna")
-from udp_bus import UdpBus  # noqa: E402
+# 12.12: each suite gets its own ports from the environment (tests/run_e2e.py runs them side by side).
+# Run alone, a test uses 47910 / 47900, so it never touches the running Trener (47810) and router (47800).
+# Set before importing udp_bus: its PORT comes from UDP_BUS_PORT; the server reads both.
+os.environ.setdefault("TRENER_PORT", "47910")
+os.environ.setdefault("UDP_BUS_PORT", "47900")
+PORT = int(os.environ["TRENER_PORT"])
+BASE = f"http://127.0.0.1:{PORT}"
+from udp_bus import UdpBus as RouterBus  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
+import playwright.sync_api as _pw  # noqa: E402
+
+# 12.12: faster time, tests only. TRENER_TIME_SCALE=k (tests/run_e2e.py sets it for the slow suites):
+# the test's Trener server, its browser pages and this process (fake router, fake pianist, waits) all run
+# on one clock that goes k times faster, so a band lap, a count-in or a loop lasts 1/k of the real time.
+# The app's code is not changed: the browser gets the clock from an init script, the server from the
+# same variable (trener_serwer.TIME_SCALE). k = 1 (default): nothing here is touched.
+SCALE = float(os.environ.get("TRENER_TIME_SCALE") or 1)
+_real_time, _real_sleep, _RealTimer = time.time, time.sleep, threading.Timer
+T0 = float(os.environ.setdefault("TRENER_TIME_ZERO", repr(_real_time())))
+
+
+# what fast time adds to real delays (network, scheduler) in test seconds; 0 in real time. For "silent
+# after Stop" checks: a note already on its way when Stop was pressed is not a note after Stop.
+LAG = 0.15 * (SCALE - 1)
+
+
+def clock():
+    """Test time: real time, or k times faster since T0 (the same clock as the test's server)."""
+    return T0 + (_real_time() - T0) * SCALE
+
+
+FAST_CLOCK_JS = """(() => {
+  const K = %s, RealDate = Date, rNow = Date.now.bind(Date), rPerf = performance.now.bind(performance);
+  const d0 = rNow(), p0 = rPerf(), now = () => d0 + (rNow() - d0) * K;
+  class FastDate extends RealDate { constructor(...a) { if (a.length) super(...a); else super(now()); } static now() { return now(); } }
+  globalThis.Date = FastDate;
+  performance.now = () => p0 + (rPerf() - p0) * K;
+  const st = setTimeout, si = setInterval, raf = requestAnimationFrame;
+  globalThis.setTimeout = (f, ms, ...a) => st(f, (Number(ms) || 0) / K, ...a);
+  globalThis.setInterval = (f, ms, ...a) => si(f, (Number(ms) || 0) / K, ...a);
+  globalThis.requestAnimationFrame = (cb) => raf((t) => cb(p0 + (t - p0) * K));
+})();""" % SCALE
+
+if SCALE != 1:
+    class _FastTimer(_RealTimer):
+        def __init__(self, interval, *a, **kw):
+            super().__init__(interval / SCALE, *a, **kw)
+
+    time.time = clock
+    time.sleep = lambda s: _real_sleep(s / SCALE)
+    threading.Timer = _FastTimer
+    _wait = _pw.Page.wait_for_timeout
+    _pw.Page.wait_for_timeout = lambda self, ms: _wait(self, ms / SCALE)
+    _new_page, _new_context = _pw.Browser.new_page, _pw.Browser.new_context
+
+    def _page(self, *a, **kw):
+        pg = _new_page(self, *a, **kw)
+        pg.add_init_script(FAST_CLOCK_JS)
+        return pg
+
+    def _context(self, *a, **kw):
+        ctx = _new_context(self, *a, **kw)
+        ctx.add_init_script(FAST_CLOCK_JS)
+        return ctx
+
+    _pw.Browser.new_page, _pw.Browser.new_context = _page, _context
+
+
+class UdpBus(RouterBus):
+    """The fake router: the real bus, with timestamps on the test clock."""
+
+    def __init__(self, *a, **kw):
+        kw.setdefault("clock", clock)
+        super().__init__(*a, **kw)
 
 CLICKS = {96, 84}
+# never copied into a test folder: Miki's data, his playing, the phone key, logs
+PRIVATE = ("tests", "node_modules", "klucz-telefonu.txt", "trener-dane*.json", "trener.db*", "trener.kopia-*",
+           "trener.log", "*.log", "spartito-src", "web-1.0-kopia", "__pycache__", ".git")
+
+
+def app_files():
+    """The app as git sees it (tracked + new, not ignored), without tests; plus the local Spartito engine."""
+    out = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=TRENER,
+                         capture_output=True, text=True, check=True, encoding="utf-8").stdout
+    files = [f for f in out.splitlines() if f and not f.startswith("tests/") and (TRENER / f).is_file()]
+    if (TRENER / "web/js/spartito/engine.js").is_file():
+        files.append("web/js/spartito/engine.js")
+    return files
+
+
+def copy_app(dest):
+    """Copy Trener into a test folder: only the app's own files (git ls-files), never data or the key."""
+    dest = Path(dest)
+    try:
+        files = app_files()
+    except (OSError, subprocess.CalledProcessError):     # a copy without git (cloud): same filter by name
+        shutil.copytree(TRENER, dest, ignore=shutil.ignore_patterns(*PRIVATE))
+        return dest
+    for f in files:
+        (dest / f).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(TRENER / f, dest / f)
+    return dest
+
+
+# 12.12: on Windows the test's own processes (fake pianist, bus, server) run above normal priority, so
+# a browser starting in another suite does not make the fake pianist play out of time
+PRIORITY = getattr(subprocess, "ABOVE_NORMAL_PRIORITY_CLASS", 0)
+
+
+def wait_server(proc=None, timeout=30.0):
+    """Wait until the test's Trener answers on its port (instead of a fixed sleep; Python starts slowly on Windows)."""
+    end = time.time() + timeout
+    while time.time() < end:
+        if proc is not None and proc.poll() is not None:
+            raise RuntimeError(f"Trener server exited with {proc.returncode}")
+        try:
+            with urllib.request.urlopen(BASE + "/api/now", timeout=1) as r:
+                r.read()
+            return
+        except OSError:
+            time.sleep(0.05)
+    raise RuntimeError(f"Trener server did not answer on {BASE} in {timeout:.0f} s")
+
+
+def start_server(app_dir, *args):
+    """The real Trener server from the test copy, on this suite's ports; returns when it answers."""
+    proc = subprocess.Popen([sys.executable, str(Path(app_dir) / "trener_serwer.py"), "--no-idle-exit", *args],
+                            creationflags=PRIORITY)
+    wait_server(proc)
+    return proc
 
 
 class FakeUser:
@@ -96,6 +225,31 @@ class FakeUser:
                 self.hit(note, vel, 0.6 if self.mode == "chord" else 0.2)
 
 
+def until(pg, cond, timeout_ms, step_ms=100):
+    """Wait until cond() is true, at most timeout_ms (12.12: instead of a fixed wait that always took the
+    whole time). Polls through the page, so the browser keeps running. Returns the last value of cond().
+    The limit is in real time even with faster time: on a busy PC the page may need longer."""
+    end = _real_time() + timeout_ms / 1000
+    while True:
+        v = cond()
+        if v or _real_time() >= end:
+            return v
+        pg.wait_for_timeout(step_ms)
+
+
+def wait_linked(pg, timeout_ms=15000):
+    """Wait until the page is connected to its server and the (fake) router: the status dot no longer says
+    'no server' or 'router silent' (a busy PC can need more than the usual first 1.5 s)."""
+    return until(pg, lambda: pg.evaluate("""(() => { const p = document.getElementById('link');
+      return !!p && p.title !== 'Stan Trenera' && !/^(Brak serwera|Router nie odpowiada)/.test(p.title); })()"""), timeout_ms)
+
+
+def notes_since(user, t):
+    """The trainer's note-ons (not clicks) heard after time t."""
+    with user.lock:
+        return [x for x in user.trainer if x[0] >= t and x[1] not in CLICKS]
+
+
 def pick_style(pg, name):
     """Jam: choose a style in the play bar's list by the start of its name ("Pop", "Half-time shuffle")."""
     pg.evaluate("""(n) => { const s = document.querySelector('select.jam-style');
@@ -115,7 +269,7 @@ def main():
     if SCRATCH.exists():
         shutil.rmtree(SCRATCH)
     app_dir = SCRATCH / "CodexPedalModes" / "trener"
-    shutil.copytree(TRENER, app_dir, ignore=shutil.ignore_patterns("tests", "node_modules"))
+    copy_app(app_dir)
     (SCRATCH / "CodexPedalModes" / "notes.csv").write_text(
         "".join(f"{time.time() - 3600 + i},on,{61 if i % 5 == 0 else 60},{1 if i % 9 == 0 else 80},70\n" for i in range(300)))
 
@@ -128,8 +282,7 @@ def main():
     threading.Thread(target=lambda: [(bus.state(bus.state_fn()), time.sleep(1)) for _ in iter(int, 1)], daemon=True).start()
     threading.Thread(target=user.loop, daemon=True).start()
 
-    server = subprocess.Popen([sys.executable, str(app_dir / "trener_serwer.py"), "--no-idle-exit"])
-    time.sleep(1.2)
+    server = start_server(app_dir)
     shots = SCRATCH / "shots"
     shots.mkdir()
     errors = []
@@ -164,7 +317,7 @@ def main():
             page.on("console", lambda m: m.type == "error" and errors.append(m.text))
             page.on("pageerror", lambda e: errors.append(str(e)))
             try:
-                page.goto("http://127.0.0.1:47810/")
+                page.goto(BASE + "/")
                 page.wait_for_timeout(2500)
                 page.screenshot(path=str(shots / "01-kolo.png"))
                 print("link:", page.inner_text("#link"))

@@ -5,7 +5,6 @@ Run: python3 tests/e2e_palce.py <out-dir>
 """
 import json
 import shutil
-import subprocess
 import sys
 import threading
 import time
@@ -15,7 +14,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from e2e import TRENER, FakeUser, UdpBus  # noqa: E402
+from e2e import FakeUser, UdpBus, BASE, copy_app, start_server  # noqa: E402
 from e2e_phone import fonts  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
@@ -30,14 +29,14 @@ def ok(name, cond, extra=""):
 
 
 def data():
-    return json.loads(urllib.request.urlopen("http://127.0.0.1:47810/api/data").read())
+    return json.loads(urllib.request.urlopen(BASE + "/api/data").read())
 
 
 def main():
     if SCRATCH.exists():
         shutil.rmtree(SCRATCH)
     app_dir = SCRATCH / "CodexPedalModes" / "trener"
-    shutil.copytree(TRENER, app_dir, ignore=shutil.ignore_patterns("tests", "klucz-telefonu.txt", "trener-dane*.json", "trener.log", "CHANGES-*.md"))
+    copy_app(app_dir)
     D = lambda n: (date.today() + timedelta(days=n)).isoformat()   # noqa: E731
     seed = {"v": 1, "settings": {"latencyMs": 0, "key": {"i": 0, "mode": "major"}}, "modes": {}, "cards": [], "days": {}, "sessions": [],
             "mastery": {"palce|piec|major0|skoki|rh": {"stage": 3, "fade": 3, "cleanRun": 3, "best": 72, "passes": 10, "last": D(-2), "due": D(-1), "step": 0, "tail": "cccc"}}}
@@ -48,8 +47,7 @@ def main():
     bus.state_fn = lambda: {"v": 1, "connected": True, "mode": "sustain", "pedal": 0, "una_corda": False, "touch": "acoustic", "ones": "context", "updated": time.time()}
     bus.start()
     threading.Thread(target=lambda: [(bus.state(bus.state_fn()), time.sleep(1)) for _ in iter(int, 1)], daemon=True).start()
-    server = subprocess.Popen([sys.executable, str(app_dir / "trener_serwer.py"), "--no-idle-exit"])
-    time.sleep(1.2)
+    server = start_server(app_dir)
     shots = SCRATCH / "shots"
     shots.mkdir()
     errors = []
@@ -61,7 +59,7 @@ def main():
             pg.route("https://fonts.gstatic.com/**", fonts)
             pg.on("pageerror", lambda e: errors.append(str(e)))
             pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
-            pg.goto("http://127.0.0.1:47810/")
+            pg.goto(BASE + "/")
             pg.wait_for_timeout(1500)
             ok("nav group: Narzędzia (2.3)", pg.locator(".nav-group", has_text="Narzędzia").count() == 1)
             pg.click(".nav-item[data-view=cwicz]"); pg.wait_for_timeout(300); pg.click(".cw-tile[data-view=palce]")
@@ -218,7 +216,7 @@ def main():
             ph = b.new_page(viewport={"width": 926, "height": 428}, device_scale_factor=2, is_mobile=True, has_touch=True)
             ph.route("https://fonts.googleapis.com/**", fonts)
             ph.route("https://fonts.gstatic.com/**", fonts)
-            ph.goto("http://127.0.0.1:47810/")
+            ph.goto(BASE + "/")
             ph.wait_for_timeout(1200)
             ph.evaluate("document.querySelector('.menu-btn').click()")
             ph.wait_for_timeout(300)

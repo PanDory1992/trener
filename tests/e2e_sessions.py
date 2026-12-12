@@ -10,11 +10,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from e2e import TRENER, UdpBus  # noqa: E402
+from e2e import TRENER, UdpBus, BASE, copy_app, start_server  # noqa: E402
 from e2e_phone import fonts  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
-SCRATCH = Path("/tmp/trener-sessions")
+SCRATCH = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/trener-sessions")
 results = []
 
 
@@ -27,7 +27,7 @@ def main():
     if SCRATCH.exists():
         shutil.rmtree(SCRATCH)
     app_dir = SCRATCH / "CodexPedalModes" / "trener"
-    shutil.copytree(TRENER, app_dir, ignore=shutil.ignore_patterns("tests", "klucz-telefonu.txt", "trener-dane*.json", "trener.log", "trener.db*", "trener.kopia-*"))
+    copy_app(app_dir)
     # the router's log: two phrases an hour ago (one session), so the day has something to cut
     today = datetime.date.today()
     y, w, _ = today.isocalendar()
@@ -65,8 +65,7 @@ process.stdout.write(Buffer.from(buildMidi({ tempo: 120, events: ev, name: 'Test
     bus.state_fn = lambda: {"v": 1, "connected": True, "mode": "sustain", "pedal": 0, "touch": "acoustic", "updated": time.time()}
     bus.start()
     threading.Thread(target=lambda: [(bus.state(bus.state_fn()), time.sleep(1)) for _ in iter(int, 1)], daemon=True).start()
-    server = subprocess.Popen([sys.executable, str(app_dir / "trener_serwer.py"), "--no-idle-exit"])
-    time.sleep(2.0)
+    server = start_server(app_dir)
     errors = []
     try:
         with sync_playwright() as p:
@@ -76,7 +75,7 @@ process.stdout.write(Buffer.from(buildMidi({ tempo: 120, events: ev, name: 'Test
             pg.route("https://fonts.gstatic.com/**", fonts)
             pg.on("pageerror", lambda e: errors.append(str(e)))
             pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
-            pg.goto("http://127.0.0.1:47810/?start=1")
+            pg.goto(BASE + "/?start=1")
             pg.wait_for_timeout(1500)
             get = lambda u: json.loads(pg.evaluate(f"fetch('{u}').then(r => r.text())"))   # noqa: E731
             send = lambda u, body, method="POST": json.loads(pg.evaluate(  # noqa: E731
@@ -92,7 +91,7 @@ process.stdout.write(Buffer.from(buildMidi({ tempo: 120, events: ev, name: 'Test
             import urllib.error
             import urllib.request
             try:
-                urllib.request.urlopen("http://127.0.0.1:47810/api/fragments/99999", timeout=3)
+                urllib.request.urlopen(BASE + "/api/fragments/99999", timeout=3)
                 code = 200
             except urllib.error.HTTPError as e:
                 code = e.code
@@ -132,7 +131,7 @@ process.stdout.write(Buffer.from(buildMidi({ tempo: 120, events: ev, name: 'Test
             ok("a session's fragments with notes in one call", len(get(f"/api/fragments?session={d['sessions'][0]['id']}")["fragments"]) == 3)
 
             # --- 2.2: Przegląd dzisiejszej gry (start screen) and Moja muzyka ------------------------------------------
-            pg.goto("http://127.0.0.1:47810/?start=1")
+            pg.goto(BASE + "/?start=1")
             pg.wait_for_timeout(1200)
             pg.click(".nav-item[data-view=muzyka]")
             pg.wait_for_timeout(1500)
@@ -246,9 +245,9 @@ process.stdout.write(Buffer.from(buildMidi({ tempo: 120, events: ev, name: 'Test
             pg.locator(".th-game-go").first.click()
             pg.wait_for_selector(".mm-review h2", timeout=8000)
             ok("a click opens that phrase's Przegląd", pg.evaluate("document.body.dataset.view") == "muzyka" and "Przegląd" in pg.inner_text(".mm-review"), pg.inner_text(".mm-review")[:100])
-            code = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:47810/api/midi-files")).status
+            code = urllib.request.urlopen(urllib.request.Request(BASE + "/api/midi-files")).status
             try:
-                urllib.request.urlopen("http://127.0.0.1:47810/api/midi-file?path=../trener/trener_serwer.py")
+                urllib.request.urlopen(BASE + "/api/midi-file?path=../trener/trener_serwer.py")
                 outside = 200
             except urllib.error.HTTPError as e:
                 outside = e.code

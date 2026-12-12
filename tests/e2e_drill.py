@@ -3,7 +3,6 @@
 Run: python3 tests/e2e_drill.py <out-dir>
 """
 import shutil
-import subprocess
 import sys
 import threading
 import time
@@ -11,7 +10,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from e2e import TRENER, UdpBus, FakeUser, CLICKS  # noqa: E402
+from e2e import UdpBus, FakeUser, CLICKS, BASE, copy_app, start_server  # noqa: E402
 from e2e_phone import fonts  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
@@ -59,7 +58,7 @@ def main():
     if SCRATCH.exists():
         shutil.rmtree(SCRATCH)
     app_dir = SCRATCH / "CodexPedalModes" / "trener"
-    shutil.copytree(TRENER, app_dir, ignore=shutil.ignore_patterns("tests", "node_modules", "trener-dane*.json", "klucz-telefonu.txt", "trener.log"))
+    copy_app(app_dir)
     # an old record (one level) for echo: the axes must start from it
     # ... and a rewanż from an earlier day (1.11)
     debt = '{"item":{"kind":"motif","level":2,"scale":"major","rootPc":0,"tempo":74,"notes":[{"p":60,"dur":1,"v":76},{"p":62,"dur":1,"v":76},{"p":64,"dur":1,"v":76},{"p":62,"dur":1,"v":76}],"withDynamics":false,"flat":false,"focus":"all","hand":"right","tested":["melodia","rytm"]},"day":"2020-01-01","tries":0}'
@@ -71,8 +70,7 @@ def main():
     bus.start()
     threading.Thread(target=lambda: [(bus.state(bus.state_fn()), time.sleep(1)) for _ in iter(int, 1)], daemon=True).start()
     threading.Thread(target=user.loop, daemon=True).start()
-    server = subprocess.Popen([sys.executable, str(app_dir / "trener_serwer.py"), "--no-idle-exit"])
-    time.sleep(1.2)
+    server = start_server(app_dir)
     shots = SCRATCH / "shots"
     shots.mkdir()
     errors = []
@@ -84,7 +82,7 @@ def main():
             pg.route("https://fonts.gstatic.com/**", fonts)
             pg.on("pageerror", lambda e: errors.append(str(e)))
             pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
-            pg.goto("http://127.0.0.1:47810/")
+            pg.goto(BASE + "/")
             pg.wait_for_timeout(1500)
 
             # --- Echo ----------------------------------------------------------------------------------------
@@ -215,12 +213,18 @@ def main():
 
             # --- Ustawienia: latency measured there ----------------------------------------------------------
             pg.click(".rail-foot >> text=Ustawienia")
+            t_click = time.time()
             pg.get_by_role("button", name="Zmierz", exact=True).click()
             def tapper():
-                time.sleep(0.25 + 0.6 * 2 + 0.04)
-                for k in range(7):
+                # 12.12: tap along the clicks Trener really plays (note 84), from the third one, 40 ms late
+                first = None
+                while first is None and time.time() - t_click < 10:
+                    with user.lock:
+                        first = next((t for t, n, _ in user.trainer if t >= t_click and n == 84), None)
+                    time.sleep(0.005)
+                for k in range(2, 9):
+                    time.sleep(max(0.0, first + k * 0.6 + 0.04 - time.time()))
                     user.hit(60, 80, 0.05)
-                    time.sleep(0.6)
             threading.Thread(target=tapper, daemon=True).start()
             pg.wait_for_function("document.querySelector('.lat-msg').innerText.includes('Zapisane')", timeout=12000)
             ok("latency measured in settings", "ms" in pg.inner_text(".lat-msg"), pg.inner_text(".lat-msg"))

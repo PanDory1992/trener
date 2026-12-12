@@ -2,10 +2,8 @@
 
 Run: python3 tests/e2e_phone.py <out-dir>
 """
-import json
 import shutil
 import socket
-import subprocess
 import sys
 import threading
 import time
@@ -14,7 +12,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from e2e import FONTS, TRENER, FakeUser, UdpBus  # noqa: E402
+from e2e import FONTS, FakeUser, UdpBus, BASE, PORT, copy_app, start_server  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
 SCRATCH = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/trener-phone")
@@ -53,7 +51,7 @@ def main():
     if SCRATCH.exists():
         shutil.rmtree(SCRATCH)
     app_dir = SCRATCH / "CodexPedalModes" / "trener"
-    shutil.copytree(TRENER, app_dir, ignore=shutil.ignore_patterns("tests", "node_modules", "klucz-telefonu.txt", "trener-dane*.json"))
+    copy_app(app_dir)
     user = FakeUser()
     bus = UdpBus(on_play=user.on_play)
     user.bus = bus
@@ -62,15 +60,14 @@ def main():
     bus.start()
     threading.Thread(target=lambda: [(bus.state(bus.state_fn()), time.sleep(1)) for _ in iter(int, 1)], daemon=True).start()
     threading.Thread(target=user.loop, daemon=True).start()
-    server = subprocess.Popen([sys.executable, str(app_dir / "trener_serwer.py"), "--no-idle-exit"])
-    time.sleep(1.2)
+    server = start_server(app_dir)
     shots = SCRATCH / "shots"
     shots.mkdir()
     errors = []
     ip = lan_ip()
     try:
         try:
-            urllib.request.urlopen(f"http://{ip}:47810/", timeout=2)
+            urllib.request.urlopen(f"http://{ip}:{PORT}/", timeout=2)
             print("WITHOUT KEY: 200 (bad)")
         except urllib.error.HTTPError as e:
             print("without key:", e.code)
@@ -81,7 +78,7 @@ def main():
             pc.route("https://fonts.googleapis.com/**", fonts)
             pc.route("https://fonts.gstatic.com/**", fonts)
             pc.on("pageerror", lambda e: errors.append("pc: " + str(e)))
-            pc.goto("http://127.0.0.1:47810/")
+            pc.goto(BASE + "/")
             pc.wait_for_timeout(1500)
             pc.click("#link")   # 2.0: the phone QR is in Stan Trenera (the status dot)
             pc.wait_for_timeout(400)

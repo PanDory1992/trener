@@ -5,7 +5,6 @@ Run: python3 tests/e2e_freeplay.py <out-dir>
 import json
 import os
 import shutil
-import subprocess
 import sys
 import threading
 import time
@@ -14,7 +13,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from e2e import TRENER, FakeUser, UdpBus, pick_style, open_jam_settings  # noqa: E402
+from e2e import FakeUser, UdpBus, open_jam_settings, BASE, copy_app, start_server, wait_linked  # noqa: E402
 from e2e_phone import fonts  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
@@ -41,22 +40,21 @@ def tonic_rh(pc):
 
 
 def data():
-    return json.loads(urllib.request.urlopen("http://127.0.0.1:47810/api/data").read())
+    return json.loads(urllib.request.urlopen(BASE + "/api/data").read())
 
 
 def main():
     if SCRATCH.exists():
         shutil.rmtree(SCRATCH)
     app_dir = SCRATCH / "CodexPedalModes" / "trener"
-    shutil.copytree(TRENER, app_dir, ignore=shutil.ignore_patterns("tests", "klucz-telefonu.txt", "trener-dane*.json", "trener.log"))
+    copy_app(app_dir)
     user = FakeUser()
     bus = UdpBus(on_play=user.on_play)
     user.bus = bus
     bus.state_fn = lambda: {"v": 1, "connected": True, "mode": "sustain", "pedal": 0, "una_corda": False, "touch": "acoustic", "ones": "context", "updated": time.time()}
     bus.start()
     threading.Thread(target=lambda: [(bus.state(bus.state_fn()), time.sleep(1)) for _ in iter(int, 1)], daemon=True).start()
-    server = subprocess.Popen([sys.executable, str(app_dir / "trener_serwer.py"), "--no-idle-exit"])
-    time.sleep(1.2)
+    server = start_server(app_dir)
     shots = SCRATCH / "shots"
     shots.mkdir()
     errors = []
@@ -68,14 +66,19 @@ def main():
             pg.route("https://fonts.gstatic.com/**", fonts)
             pg.on("pageerror", lambda e: errors.append(str(e)))
             pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
-            pg.goto("http://127.0.0.1:47810/")
+            pg.goto(BASE + "/")
             pg.wait_for_timeout(1500)
+            wait_linked(pg)
             toasts = lambda: pg.inner_text(".toasts") if pg.locator(".toasts").count() else ""
 
             def run(notes, step=0.6, jitter=None):
+                # 12.12: each note at its own moment from the start (sleep errors do not add up)
+                at = time.time()
                 for i, n in enumerate(notes):
+                    time.sleep(max(0.0, at - time.time()))
                     user.hit(n, 75, 0.1)
-                    time.sleep(step + (jitter(i) if jitter else 0))
+                    at += step + (jitter(i) if jitter else 0)
+                time.sleep(max(0.0, at - time.time()))
 
             # --- 1. free play -----------------------------------------------------------------------------
             run([60 + x for x in DUR])
@@ -107,11 +110,14 @@ def main():
             ok("a wrong note: not counted", r.get("passes") == 1, str(r))
             time.sleep(1.5)
             # both hands in octaves
+            at = time.time()
             for x in DUR:
+                time.sleep(max(0.0, at - time.time()))
                 user.hit(48 + x, 75, 0.1)
                 time.sleep(0.015)
                 user.hit(60 + x, 75, 0.1)
-                time.sleep(0.5)
+                at += 0.515
+            time.sleep(max(0.0, at - time.time()))
             pg.wait_for_timeout(700)
             r = data()["mastery"].get("major0|gama|dur|both", {})
             ok("both hands recognised", r.get("stage", 0) >= 1, str(r))
@@ -199,11 +205,11 @@ def main():
             # --- 4b. a stale window (old tab / other device) saves its copy: progress is kept ------------------------
             before = data()["mastery"]
             stale = dict(data()); stale.pop("mastery", None)
-            req = urllib.request.Request("http://127.0.0.1:47810/api/data", data=json.dumps(stale).encode(), headers={"Content-Type": "application/json"}, method="POST")
+            req = urllib.request.Request(BASE + "/api/data", data=json.dumps(stale).encode(), headers={"Content-Type": "application/json"}, method="POST")
             urllib.request.urlopen(req).read()
             ok("stale save without progress keeps progress", data()["mastery"] == before)
             older = json.loads(json.dumps(data())); older["mastery"]["major2|gama|dur|rh"] = {"stage": 0, "fade": 0, "cleanRun": 0, "best": 0, "passes": 0}
-            req = urllib.request.Request("http://127.0.0.1:47810/api/data", data=json.dumps(older).encode(), headers={"Content-Type": "application/json"}, method="POST")
+            req = urllib.request.Request(BASE + "/api/data", data=json.dumps(older).encode(), headers={"Content-Type": "application/json"}, method="POST")
             urllib.request.urlopen(req).read()
             ok("older record never overwrites a newer one", data()["mastery"]["major2|gama|dur|rh"]["stage"] == 2)
 

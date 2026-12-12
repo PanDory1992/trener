@@ -4,7 +4,6 @@ Jam: a key picked by hand during a walk is kept, and a fast Stop → Start never
 Run: python3 tests/e2e_redteam.py <out-dir>
 """
 import shutil
-import subprocess
 import sys
 import threading
 import time
@@ -12,7 +11,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from e2e import TRENER, FakeUser, UdpBus, pick_style, open_jam_settings  # noqa: E402
+from e2e import FakeUser, UdpBus, open_jam_settings, BASE, copy_app, start_server  # noqa: E402
 from e2e_phone import fonts  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
@@ -30,15 +29,14 @@ def main():
     if SCRATCH.exists():
         shutil.rmtree(SCRATCH)
     app_dir = SCRATCH / "CodexPedalModes" / "trener"
-    shutil.copytree(TRENER, app_dir, ignore=shutil.ignore_patterns("tests", "klucz-telefonu.txt", "trener-dane*.json", "trener.log"))
+    copy_app(app_dir)
     user = FakeUser()
     bus = UdpBus(on_play=user.on_play)
     user.bus = bus
     bus.state_fn = lambda: {"v": 1, "connected": True, "mode": "sustain", "pedal": 0, "una_corda": False, "touch": "acoustic", "ones": "context", "updated": time.time()}
     bus.start()
     threading.Thread(target=lambda: [(bus.state(bus.state_fn()), time.sleep(1)) for _ in iter(int, 1)], daemon=True).start()
-    server = subprocess.Popen([sys.executable, str(app_dir / "trener_serwer.py"), "--no-idle-exit"])
-    time.sleep(1.2)
+    server = start_server(app_dir)
     errors = []
     try:
         with sync_playwright() as p:
@@ -48,7 +46,7 @@ def main():
             pg.route("https://fonts.gstatic.com/**", fonts)
             pg.on("pageerror", lambda e: errors.append(str(e)))
             pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
-            pg.goto("http://127.0.0.1:47810/")
+            pg.goto(BASE + "/")
             pg.wait_for_timeout(1500)
 
             def drive(seconds, extra=None):

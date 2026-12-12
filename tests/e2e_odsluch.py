@@ -5,7 +5,6 @@ Run: python3 tests/e2e_odsluch.py <out-dir>
 """
 import json
 import shutil
-import subprocess
 import sys
 import threading
 import time
@@ -14,7 +13,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from e2e import TRENER, FakeUser, UdpBus, open_jam_settings  # noqa: E402
+from e2e import FakeUser, UdpBus, open_jam_settings, BASE, copy_app, start_server  # noqa: E402
 from e2e_phone import fonts  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
@@ -31,7 +30,7 @@ def main():
     if SCRATCH.exists():
         shutil.rmtree(SCRATCH)
     app_dir = SCRATCH / "CodexPedalModes" / "trener"
-    shutil.copytree(TRENER, app_dir, ignore=shutil.ignore_patterns("tests", "klucz-telefonu.txt", "trener-dane*.json", "trener.log", "trener.db*", "trener.kopia-*"))
+    copy_app(app_dir)
     user = FakeUser()
     played = []
     orig = user.on_play
@@ -46,8 +45,7 @@ def main():
     bus.state_fn = lambda: {"v": 1, "connected": True, "mode": "sustain", "pedal": 0, "una_corda": False, "touch": "acoustic", "ones": "context", "updated": time.time()}
     bus.start()
     threading.Thread(target=lambda: [(bus.state(bus.state_fn()), time.sleep(1)) for _ in iter(int, 1)], daemon=True).start()
-    server = subprocess.Popen([sys.executable, str(app_dir / "trener_serwer.py"), "--no-idle-exit"])
-    time.sleep(1.2)
+    server = start_server(app_dir)
     errors = []
     shots = SCRATCH / "zrzuty"
     shots.mkdir(parents=True, exist_ok=True)
@@ -69,7 +67,7 @@ def main():
             pg.route("https://fonts.gstatic.com/**", fonts)
             pg.on("pageerror", lambda e: errors.append(str(e)))
             pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
-            pg.goto("http://127.0.0.1:47810/?start=1")
+            pg.goto(BASE + "/?start=1")
             pg.wait_for_timeout(1500)
 
             pg.click(".nav-item[data-view=mapa]")
@@ -101,7 +99,7 @@ def main():
             pg.wait_for_timeout(300)
             ok("next pair", pg.locator(".od-dot.on").inner_text() == "2" and pg.locator(".od-dot.done").count() == 1)
             pg.wait_for_timeout(1800)
-            data = json.loads(urllib.request.urlopen("http://127.0.0.1:47810/api/data").read())
+            data = json.loads(urllib.request.urlopen(BASE + "/api/data").read())
             a = ((data.get("modes") or {}).get("odsluch") or {}).get("answers", {}).get("akcenty", {})
             ok("the answer is saved", a.get("pick") == "1" and a.get("verdict") in ("zmiana lepsza", "obecny lepszy") and a.get("sound") is True and a.get("note") == "hi-hat za glosny", str(a))
 
@@ -121,7 +119,7 @@ def main():
             ok("Jam: Brzmienie z Odsłuchu on by default", box.count() == 1 and box.is_checked())
             box.uncheck()
             pg.wait_for_timeout(1800)
-            data = json.loads(urllib.request.urlopen("http://127.0.0.1:47810/api/data").read())
+            data = json.loads(urllib.request.urlopen(BASE + "/api/data").read())
             ok("turned off is saved in the shared band settings", (data.get("modes") or {}).get("jam", {}).get("polish") is False)
             b.close()
     finally:

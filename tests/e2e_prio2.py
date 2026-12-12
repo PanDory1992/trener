@@ -7,7 +7,6 @@ Run: python3 tests/e2e_prio2.py <out-dir>
 import json
 import re
 import shutil
-import subprocess
 import sys
 import threading
 import time
@@ -17,7 +16,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from e2e import TRENER, FakeUser, UdpBus, pick_style, open_jam_settings  # noqa: E402
+from e2e import FakeUser, UdpBus, pick_style, BASE, copy_app, start_server, SCALE as TIME_SCALE  # noqa: E402
 from e2e_phone import fonts  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
@@ -48,7 +47,7 @@ def main():
     if SCRATCH.exists():
         shutil.rmtree(SCRATCH)
     app_dir = SCRATCH / "CodexPedalModes" / "trener"
-    shutil.copytree(TRENER, app_dir, ignore=shutil.ignore_patterns("tests", "klucz-telefonu.txt", "trener-dane*.json", "trener.log", "CHANGES-*.md"))
+    copy_app(app_dir)
     (app_dir / "trener-dane.json").write_text(json.dumps(SEED), encoding="utf-8")
     user = FakeUser()
     piano = []   # (time, status, note) of everything the trainer plays
@@ -65,8 +64,7 @@ def main():
     bus.state_fn = lambda: {"v": 1, "connected": True, "mode": "sustain", "pedal": 0, "una_corda": False, "touch": "acoustic", "ones": "context", "updated": time.time()}
     bus.start()
     threading.Thread(target=lambda: [(bus.state(bus.state_fn()), time.sleep(1)) for _ in iter(int, 1)], daemon=True).start()
-    server = subprocess.Popen([sys.executable, str(app_dir / "trener_serwer.py"), "--no-idle-exit"])
-    time.sleep(1.2)
+    server = start_server(app_dir)
     shots = SCRATCH / "shots"
     shots.mkdir()
     errors = []
@@ -77,7 +75,7 @@ def main():
         print(f"{'OK ' if cond else 'BAD'} {name} {extra}", flush=True)
 
     def mastery():
-        return json.loads(urllib.request.urlopen("http://127.0.0.1:47810/api/data").read()).get("mastery", {})
+        return json.loads(urllib.request.urlopen(BASE + "/api/data").read()).get("mastery", {})
 
     try:
         with sync_playwright() as p:
@@ -87,7 +85,7 @@ def main():
             pg.route("https://fonts.gstatic.com/**", fonts)
             pg.on("pageerror", lambda e: errors.append(str(e)))
             pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
-            pg.goto("http://127.0.0.1:47810/")
+            pg.goto(BASE + "/")
             pg.wait_for_timeout(1500)
 
             def drive(seconds, hit=lambda k: (0.0, 80), miss=lambda k: False, until_done=True):
@@ -303,8 +301,10 @@ def main():
                 return st
             # piano notes (channel 1, or the band's keys on channel 3; not the click) by what the board said a moment later (the board lags a bit)
             pn = [(t, s) for (t, s, n) in piano if s in (0x90, 0x92) and n != 96 and turns[0][0] + 0.5 < t < turns[-1][0] - 0.5]
-            you = sum(1 for (t, _) in pn if state_at(t + 0.12) == "teraz ty" and state_at(t - 0.12) == "teraz ty")
-            band = sum(1 for (t, _) in pn if state_at(t + 0.12) == "słuchaj")
+            # the board is read every few ms of real time; with faster time that is SCALE times more test time
+            m = 0.12 * TIME_SCALE
+            you = sum(1 for (t, _) in pn if state_at(t + m) == "teraz ty" and state_at(t - m) == "teraz ty")
+            band = sum(1 for (t, _) in pn if state_at(t + m) == "słuchaj")
             ok("the piano is silent in your bars (audible gap)", band >= 6 and you == 0, f"band={band} you={you}")
             chal = pg.inner_text(".jam-chal")
             ok("answers counted", re.search(r"Odpowiedzi .*: \d+ z \d+", chal), chal.replace("\n", " | "))
@@ -329,7 +329,7 @@ def main():
                 ph.route("https://fonts.googleapis.com/**", fonts)
                 ph.route("https://fonts.gstatic.com/**", fonts)
                 ph.on("pageerror", lambda e: errors.append("phone: " + str(e)))
-                ph.goto("http://127.0.0.1:47810/")
+                ph.goto(BASE + "/")
                 ph.wait_for_timeout(1500)
                 over = []
                 for tab in ["Gama", "Akordy", "Akompaniament"]:

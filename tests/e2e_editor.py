@@ -4,7 +4,6 @@ section, modulation, arpeggio), a jam saved as a song, and "Co ja gram?" with fu
 Run: python3 tests/e2e_editor.py <out-dir>
 """
 import shutil
-import subprocess
 import sys
 import threading
 import time
@@ -12,7 +11,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from e2e import TRENER, FakeUser, UdpBus, pick_style, open_jam_settings  # noqa: E402
+from e2e import FakeUser, UdpBus, open_jam_settings, BASE, copy_app, start_server  # noqa: E402
 from e2e_phone import fonts  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
@@ -29,7 +28,7 @@ def main():
     if SCRATCH.exists():
         shutil.rmtree(SCRATCH)
     app_dir = SCRATCH / "CodexPedalModes" / "trener"
-    shutil.copytree(TRENER, app_dir, ignore=shutil.ignore_patterns("tests", "klucz-telefonu.txt", "trener-dane*.json", "trener.log"))
+    copy_app(app_dir)
     user = FakeUser()
     played = []
     lock = threading.Lock()
@@ -47,8 +46,7 @@ def main():
     bus.state_fn = lambda: {"v": 1, "connected": True, "mode": "sustain", "pedal": 0, "una_corda": False, "touch": "acoustic", "ones": "context", "updated": time.time()}
     bus.start()
     threading.Thread(target=lambda: [(bus.state(bus.state_fn()), time.sleep(1)) for _ in iter(int, 1)], daemon=True).start()
-    server = subprocess.Popen([sys.executable, str(app_dir / "trener_serwer.py"), "--no-idle-exit"])
-    time.sleep(1.2)
+    server = start_server(app_dir)
     errors = []
     try:
         with sync_playwright() as p:
@@ -61,7 +59,7 @@ def main():
             pg.on("dialog", lambda d: d.accept("Mój test jam") if d.type == "prompt" else d.accept())
             downloads = []
             pg.on("download", lambda d: downloads.append(d))
-            pg.goto("http://127.0.0.1:47810/")
+            pg.goto(BASE + "/")
             pg.wait_for_timeout(1500)
 
             # --- Co ja gram: full names, slash, rootless, pedal -------------------------------------------------
@@ -262,7 +260,7 @@ def main():
             ph = b.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=1)
             ph.route("https://fonts.googleapis.com/**", fonts)
             ph.route("https://fonts.gstatic.com/**", fonts)
-            ph.goto("http://127.0.0.1:47810/")
+            ph.goto(BASE + "/")
             ph.wait_for_timeout(1200)
             ph.evaluate("document.querySelector('.nav-item[data-view=jam]') && document.querySelector('.nav-item[data-view=jam]').click()")
             ph.wait_for_timeout(500)

@@ -50,14 +50,44 @@ import notes_report
 import sessions
 from collections import deque
 
+# 12.12.2026, tests only: TRENER_TIME_SCALE=k makes this server's clock run k times faster (the band,
+# loops and count-ins of an e2e test play k times quicker; the test's browser and fake router speed up
+# the same way, see tests/e2e.py). The normal Trener never sets it: k = 1 and nothing changes.
+TIME_SCALE = float(os.environ.get("TRENER_TIME_SCALE") or 1)
+_real_sleep = time.sleep
+
+
+class _FastClock:
+    """`time` with time() running TIME_SCALE times faster and sleep() k times shorter (tests only)."""
+
+    def __init__(self, real, k, t0=None):
+        # t0: the moment both clocks agree; the test passes its own (TRENER_TIME_ZERO), so the fake
+        # router's timestamps and this server's clock stay one clock
+        self._real, self._k, self._t0 = real, k, t0 or real.time()
+
+    def time(self):
+        return self._t0 + (self._real.time() - self._t0) * self._k
+
+    def sleep(self, seconds):
+        self._real.sleep(seconds / self._k)
+
+    def __getattr__(self, name):
+        return getattr(self._real, name)
+
+
+if TIME_SCALE != 1:
+    time = _FastClock(time, TIME_SCALE, float(os.environ.get("TRENER_TIME_ZERO") or 0))  # noqa: F811
+
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
 DATA_FILE = ROOT / "trener-dane.json"
 DB_FILE = ROOT / "trener.db"            # 2.1: sessions and fragments (never in git; a daily copy next to it)
 MIDI_DIR = ROOT.parent / "midi"     # 2.5: MIDI files for the Aranżer (CodexPedalModes/midi, e.g. mckenzie, aranzacje)
 NOTES_DIR = ROOT.parent / "notes"   # 13.11: the router writes one file per ISO week (notes-RRRR-Wtt.csv)
-ROUTER = ("127.0.0.1", 47800)
-HTTP_ADDR = ("0.0.0.0", 47810)
+# 12.12.2026: ports from the environment, so parallel e2e tests each get their own;
+# the normal Trener sets nothing and keeps 47800 (router bus) and 47810 (web page)
+ROUTER = ("127.0.0.1", int(os.environ.get("UDP_BUS_PORT") or 47800))
+HTTP_ADDR = ("0.0.0.0", int(os.environ.get("TRENER_PORT") or 47810))
 VERSION = "2.9.5"
 KEY_FILE = ROOT / "klucz-telefonu.txt"
 _build = {"at": 0.0, "id": ""}
@@ -236,7 +266,7 @@ class Bus:
             return
         with self.clients_lock:
             self.owners[cid] = max(0, self.owners.get(cid, 0) - 1)
-        t = threading.Timer(ORPHAN_GRACE, self._orphan, [cid])
+        t = threading.Timer(ORPHAN_GRACE / TIME_SCALE, self._orphan, [cid])
         t.daemon = True
         t.start()
 
@@ -256,12 +286,12 @@ class Bus:
                     self.cv.wait(0.5)
                 if self.stop_event.is_set():
                     return
-                wait = self.heap[0][0] - time.time()
+                wait = (self.heap[0][0] - time.time()) / TIME_SCALE    # real seconds (TIME_SCALE: tests only)
                 if wait > 0.02:
                     self.cv.wait(wait - 0.016)
                     continue
             if wait > 0.0005:
-                time.sleep(wait)
+                _real_sleep(wait)
             with self.cv:
                 batch = []
                 now = time.time()

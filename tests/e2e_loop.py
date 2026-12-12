@@ -4,7 +4,6 @@ Run: python3 tests/e2e_loop.py <out-dir>
 """
 import re
 import shutil
-import subprocess
 import sys
 import threading
 import time
@@ -12,7 +11,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from e2e import CLICKS, TRENER, FakeUser, UdpBus  # noqa: E402
+from e2e import CLICKS, FakeUser, UdpBus, BASE, copy_app, start_server, LAG  # noqa: E402
 from e2e_phone import fonts  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
@@ -28,7 +27,7 @@ def main():
     if SCRATCH.exists():
         shutil.rmtree(SCRATCH)
     app_dir = SCRATCH / "CodexPedalModes" / "trener"
-    shutil.copytree(TRENER, app_dir, ignore=shutil.ignore_patterns("tests", "klucz-telefonu.txt", "trener-dane*.json", "trener.log"))
+    copy_app(app_dir)
     user = FakeUser()
     bus = UdpBus(on_play=user.on_play)
     user.bus = bus
@@ -37,8 +36,7 @@ def main():
     bus.start()
     threading.Thread(target=lambda: [(bus.state(bus.state_fn()), time.sleep(1)) for _ in iter(int, 1)], daemon=True).start()
     threading.Thread(target=user.loop, daemon=True).start()
-    server = subprocess.Popen([sys.executable, str(app_dir / "trener_serwer.py"), "--no-idle-exit"])
-    time.sleep(1.2)
+    server = start_server(app_dir)
     shots = SCRATCH / "shots"
     shots.mkdir()
     errors = []
@@ -50,7 +48,7 @@ def main():
             pg.route("https://fonts.googleapis.com/**", fonts)
             pg.route("https://fonts.gstatic.com/**", fonts)
             pg.on("pageerror", lambda e: errors.append(str(e)))
-            pg.goto("http://127.0.0.1:47810/")
+            pg.goto(BASE + "/")
             pg.wait_for_timeout(1500)
 
             # the switch: dock button and L key share the state
@@ -70,7 +68,7 @@ def main():
             status = pg.inner_text(".kstatus")
             ok("Pokaż repeats", len(n) >= 22, f"notes={len(n)} status='{status}'")
             pg.get_by_role("button", name="■ Stop", exact=True).click()
-            t = time.time()
+            t = time.time() + LAG
             pg.wait_for_timeout(1500)
             ok("Stop silences the loop", len(notes_since(user, t)) == 0)
 
@@ -112,7 +110,7 @@ def main():
             ok("Echo repeats", len(n) >= 4, f"notes={len(n)} {first[:12]}")
             pg.screenshot(path=str(shots / "l03-echo-loop.png"))
             user.hit(first[0], 80, 0.2)
-            t = time.time()
+            t = time.time() + LAG
             pg.wait_for_timeout(2500)
             ok("your note stops the echo loop", len(notes_since(user, t)) == 0, f"after={len(notes_since(user, t))}")
             pg.keyboard.press("p")
@@ -126,7 +124,7 @@ def main():
             n = notes_since(user, t)
             ok("Ucho repeats", len(n) >= 6, f"notes={len(n)}")
             user.hit(60, 80, 0.2)
-            t = time.time()
+            t = time.time() + LAG
             pg.wait_for_timeout(2500)
             ok("your note stops the ucho loop", len(notes_since(user, t)) == 0)
             pg.keyboard.press("p")
@@ -140,7 +138,7 @@ def main():
             n = notes_since(user, t)
             ok("chord repeats", len(n) >= 6, f"notes={len(n)}")
             user.hit(40, 80, 0.2)
-            t = time.time()
+            t = time.time() + LAG
             pg.wait_for_timeout(2500)
             ok("your note stops the chord loop", len(notes_since(user, t)) == 0)
 
@@ -162,7 +160,7 @@ def main():
             ok("Aksak continues into round 2", seen and still, f"status='{st}' results={pg.locator('.result .chip').count()}")
             pg.screenshot(path=str(shots / "l04-aksak-loop.png"))
             pg.get_by_role("button", name="■ Stop", exact=True).click()
-            t = time.time()
+            t = time.time() + LAG
             pg.wait_for_timeout(1500)
             with user.lock:
                 after = [x for x in user.trainer if x[0] >= t]

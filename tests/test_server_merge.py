@@ -84,3 +84,13 @@ _t.sleep(0.15)
 assert not any(h[3] == "okno-b" for h in b.heap) and len(b.heap) == 2, b.heap
 assert m.clean_cid("abc-123") == "abc-123" and m.clean_cid("../x") == "" and m.clean_cid(5) == ""
 print("stop per window OK")
+# 12.12: ports from the environment (parallel e2e tests); the normal Trener keeps 47800 / 47810
+import os as _os  # noqa: E402
+import subprocess as _sp  # noqa: E402
+_probe = "import sys; sys.path.insert(0, sys.argv[1]); import trener_serwer as t; print(t.ROUTER[1], t.HTTP_ADDR[1])"
+_root = str(Path(__file__).resolve().parent.parent)
+_env = {k: v for k, v in _os.environ.items() if k not in ("TRENER_PORT", "UDP_BUS_PORT")}
+assert _sp.run([sys.executable, "-c", _probe, _root], env=_env, capture_output=True, text=True).stdout.split() == ["47800", "47810"]
+_env.update(TRENER_PORT="47911", UDP_BUS_PORT="47901")
+assert _sp.run([sys.executable, "-c", _probe, _root], env=_env, capture_output=True, text=True).stdout.split() == ["47901", "47911"]
+print("ports from env OK")

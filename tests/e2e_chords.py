@@ -160,7 +160,10 @@ def main():
             pg.wait_for_timeout(700)
             pg.get_by_role("tab", name="Akordy").click()
             pg.wait_for_timeout(300)
-            pg.locator(".fam-card").nth(4).hover()
+            card = pg.locator(".fam-card").nth(4)
+            card.scroll_into_view_if_needed()      # scrolling hides the card (chordui), so scroll first, then hover like a person
+            pg.wait_for_timeout(250)
+            card.hover()
             pg.wait_for_timeout(750)
             ok("Koło: hover a family card shows its card", pg.locator(".chord-pop").count() == 1)
             pg.mouse.move(5, 5)

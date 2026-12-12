@@ -450,19 +450,25 @@ export function mount(stage, ctx) {
     const n = chords[(k + 1) % chords.length];
     const bk = info && info.key ? info.key : key;
     const fc = (x) => `fn ${fnClass(fnOf(bk, x))}`;
+    // 2.11: przed pierwszym dźwiękiem zamiast „Gotowy”, kreski i kropek: co zagra zespół i jak zacząć
+    const idle = !c && k < 0;
+    const legend = el('div', { class: 'jb-legend', 'aria-hidden': 'true' },
+      el('span', { class: 'fn fn-T' }, 'dom'), el('span', { class: 'fn fn-S' }, 'wyjście'), el('span', { class: 'fn fn-D' }, 'napięcie'));
     fill(board,
       info ? el('div', { class: 'jb-status' }, el('b', {}, keyName(info.key, true)), ` · ${info.tempo} BPM · okrążenie ${info.lap + 1}`, info.nextKey ? el('span', {}, ` · następne: ${keyName(info.nextKey, true)}`) : null) : null,
       turn ? el('div', { class: `jb-turn ${turn}` }, turn === 'you' ? 'teraz ty' : 'słuchaj') : null,
-      el('div', { class: 'jb-now' },
-        el('div', { class: `jb-num ${c ? fc(c) : ''}`, ...(c ? chordAttrs(c, bk) : {}) }, c ? c.number : '–'),
+      el('div', { class: `jb-now ${idle ? 'idle' : ''}` },
+        idle ? null : el('div', { class: `jb-num ${c ? fc(c) : ''}`, ...(c ? chordAttrs(c, bk) : {}) }, c ? c.number : '–'),
         el('div', { class: 'jb-main' },
-          el('div', { class: 'jb-name', ...(c ? chordAttrs(c, bk) : {}) }, c ? c.name : 'Gotowy'),
-          el('div', { class: 'jb-tones' }, c ? c.tones.map((t, j) => el('i', { style: { '--t': ROLE_TONE[c.roles[j]] } }, el('b', {}, t.name), el('span', {}, c.roles[j]))) : null)),
-        el('div', { class: 'jb-next' }, el('span', {}, 'dalej'), el('b', { class: n ? fc(n.chord) : '', ...(n ? chordAttrs(n.chord, bk) : {}) }, n ? el('i', {}, n.chord.number) : '', n ? `  ${n.chord.name}` : ''))),
-      el('div', { class: 'jb-beats' }, Array.from({ length: Math.ceil(beats) }, (_, q) => el('i', { class: q === beatInBar ? 'on' : '' }))),
+          el('div', { class: 'jb-name', ...(c ? chordAttrs(c, bk) : {}) }, c ? c.name : `Zespół zagra w ${keyName(bk, true)}`),
+          idle ? el('div', { class: 'jb-hint' }, `Naciśnij ${gr ? 'Zespół' : 'Start'} albo po prostu graj.`)
+            : el('div', { class: 'jb-tones' }, c ? c.tones.map((t, j) => el('i', { style: { '--t': ROLE_TONE[c.roles[j]] } }, el('b', {}, t.name), el('span', {}, c.roles[j]))) : null)),
+        el('div', { class: 'jb-next' }, el('span', {}, idle ? 'zaczyna' : 'dalej'), el('b', { class: n ? fc(n.chord) : '', ...(n ? chordAttrs(n.chord, bk) : {}) }, n ? el('i', {}, n.chord.number) : '', n ? `  ${n.chord.name}` : ''))),
+      idle ? null : el('div', { class: 'jb-beats' }, Array.from({ length: Math.ceil(beats) }, (_, q) => el('i', { class: q === beatInBar ? 'on' : '' }))),
       el('div', { class: 'chord-strip jb-strip' }, chords.map((x, j) => [
         ...(x.labels || []).filter((l) => l.label).map((l) => el('span', { class: `cs-lab ${l.k}` }, l.label)),
-        el('span', { class: `cs ${j === k ? 'now' : ''} ${x.rest ? 'rest' : fc(x.chord)}`, ...(x.rest ? {} : chordAttrs(x.chord, bk)) }, el('b', {}, x.chord.number), ` ${x.chord.name}`)]).flat()));
+        el('span', { class: `cs ${j === k ? 'now' : ''} ${x.rest ? 'rest' : fc(x.chord)}`, ...(x.rest ? {} : chordAttrs(x.chord, bk)) }, el('b', {}, x.chord.number), ` ${x.chord.name}`)]).flat()),
+      legend);
   }
 
   function idleBoard() {

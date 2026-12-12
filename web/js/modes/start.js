@@ -6,6 +6,18 @@ import * as bus from '../bus.js';
 import * as store from '../store.js';
 import { el, fill } from '../ui.js';
 import { STYLE_PACKS } from '../style-packs.js';
+// 2.11: każde wejście w styl ma mały znak rytmu (8 ósemek: x = uderzenie) w kolorze rodziny stylów
+const DOOR_MARK = {
+  jazz: ['x..x.x..', 'var(--role-5)'], manouche: ['..x...x.', 'var(--role-7)'], soul: ['x..x..x.', 'var(--role-3)'],
+  blues: ['x.xx.xx.', 'var(--role-5)'], funk: ['x.xxx.x.', 'var(--role-1)'], balkany: ['x.x.x..', 'var(--role-3)'],
+  europa: ['x.x.x.x.', 'var(--role-7)'], afrokuba: ['x..x..x.', 'var(--role-1)'], brazylia: ['x..x..x.', 'var(--good)'],
+  tango: ['x.x.x.x.', 'var(--role-7)'], reggae: ['..x...x.', 'var(--good)'], afryka: ['x.xx.x.x', 'var(--role-3)'],
+  klasyka: ['xxxxxxxx', 'var(--role-5)'], eksperyment: ['x....x..', 'var(--good)'],
+};
+function doorMark(id) {
+  const [pat, col] = DOOR_MARK[id] || ['x...x...', 'var(--ink-3)'];
+  return el('span', { class: 'st-mark', 'aria-hidden': 'true', style: { '--m': col } }, [...pat].map((c) => el('i', { class: c === 'x' ? 'on' : '' })));
+}
 import { suggestions, canPlay, addFreePlay, dueList, claimLevel, CLAIM_WORDS } from '../learner.js';
 import { COMPS, DOMAINS } from '../competencies.js';
 import { reviewBar, dailyReviews, allReviews } from '../reviewbar.js';
@@ -52,11 +64,12 @@ export function mount(stage, ctx) {
         el('div', { class: 'st-sug' }, sug.map((x) => goBtn(ctx, x.text, x.go, `btn st-sug-${x.kind}`)))) : null,
       el('section', { class: 'st-sec' }, el('h2', {}, ctx.mapa ? 'Wejścia w style' : 'Wejścia'),
         el('div', { class: 'st-doors' },
-          STYLE_PACKS.map((p) => el('button', { class: 'st-door', title: p.line, onclick: () => ctx.go && ctx.go(ctx.mapa ? 'granie' : 'jam', { preset: { pack: p.id } }) }, el('b', {}, p.name), el('span', {}, p.line))),
+          STYLE_PACKS.map((p) => el('button', { class: 'st-door', title: p.line, style: { '--m': (DOOR_MARK[p.id] || [])[1] || 'var(--ink-3)' }, onclick: () => ctx.go && ctx.go(ctx.mapa ? 'granie' : 'jam', { preset: { pack: p.id } }) }, doorMark(p.id), el('b', {}, p.name), el('span', {}, p.line))),
           mine.map((s, i) => el('button', { class: 'st-door mine', onclick: () => ctx.go && ctx.go(ctx.mapa ? 'granie' : 'jam', { preset: { saved: i } }) }, el('b', {}, s.name), el('span', {}, 'Twoje'))))),
       revToday.length || due.length ? el('section', { class: 'st-sec st-due-sec' }, el('h2', {}, 'Do powtórki dziś'),
         revToday.length ? el('p', {}, el('button', { class: 'btn primary p2-due', title: revToday.map((x) => x.prompt).join('\n'), onclick: () => walker.start(revToday) }, `Zagraj powtórki (${revToday.length})`),
-          el('span', { class: 'muted' }, ' po jednym przejściu bez świateł: ', revToday.map((x) => x.title).join(', '), '.')) : null,
+          el('span', { class: 'muted' }, ' po jednym przejściu bez świateł:')) : null,
+        revToday.length ? el('ol', { class: 'st-due-list' }, revToday.map((x) => el('li', {}, x.title))) : null,
         revWaiting > 0 ? el('p', { class: 'muted' }, `Najwyżej 5 powtórek dziennie. ${revWaiting} czeka na kolejne dni, najdawniejsze pójdą pierwsze.`) : null,
         due.length ? el('div', { class: 'st-due' }, due.map((d) => goBtn(ctx, d.text, d.go, 'btn small'))) : null) : null,
       el('section', { class: 'st-sec' }, freeBox),

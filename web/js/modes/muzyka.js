@@ -1,6 +1,7 @@
 // Moja muzyka (2.2, C4 v1) with Przegląd (C2) on request: what you caught and kept, the last 7 days of your
 // playing in sessions and phrases, your songs; and for any fragment or session, "this is what you played and why
 // it sounds like that". English terms in small print (decision 08.12). Nothing pops up by itself.
+import { sessionTimeline } from '../timeline.js';
 import * as store from '../store.js';
 import * as bus from '../bus.js';
 import { el, fill, toast } from '../ui.js';
@@ -95,7 +96,7 @@ export function mount(stage, ctx) {
       el('b', { class: 'mm-name', title: 'Kliknij, żeby zmienić nazwę', onclick: () => rename(f) }, f.name || `Fraza ${hm(f.start)}`),
       el('span', { class: 'muted' }, ` ${dayWord(dayIso(new Date(f.start * 1000)))}, ${hm(f.start)} · ${len(f.dur)} · ${f.n} ${plural(f.n, 'dźwięk', 'dźwięki', 'dźwięków')}${f.source === 'capture' ? ' · złapane' : f.source === 'version' ? ' · z Pracowni' : f.source === 'arr' ? ' · aranżacja' : ''}`),
       fragButtons(f))))
-      : el('p', { class: 'muted' }, 'Jeszcze nic. Gdy coś ci się spodoba, naciśnij C57 dwa razy: ostatnie 2 minuty zapiszą się tutaj. Albo zachowaj frazę z dnia poniżej.'));
+      : el('p', { class: 'muted' }, 'Jeszcze nic. C57 dwa razy zapisuje tu ostatnie 2 minuty gry.'));
   }
 
   async function loadDays() {
@@ -116,6 +117,8 @@ export function mount(stage, ctx) {
             el('b', {}, `${hm(s.start)}–${hm(s.end)}`),
             el('span', { class: 'muted' }, ` · ${s.n} ${plural(s.n, 'dźwięk', 'dźwięki', 'dźwięków')} · ${s.fragments.length} ${plural(s.fragments.length, 'fraza', 'frazy', 'fraz')}`),
             s.id && s.fragments.length ? el('button', { class: 'btn small primary mm-sess-rev', onclick: () => openSession(s) }, 'Przegląd sesji') : null),
+          s.fragments.length ? el('div', { class: 'mm-time', title: 'Każdy pasek to fraza: gdzie była w sesji i jak gęsto grałeś' },
+            sessionTimeline(s).map((b) => el('i', { style: { left: `${b.left}%`, width: `${b.width}%`, height: `${b.h}%` } }))) : null,
           s.fragments.length ? el('details', { class: 'mm-frags' }, el('summary', {}, 'Frazy'),
             el('ul', { class: 'mm-list' }, s.fragments.map((f) => el('li', { class: 'mm-frag' },
               el('span', {}, `${hm(f.start)} · ${len(f.dur)} · ${f.n} ${plural(f.n, 'dźwięk', 'dźwięki', 'dźwięków')}${f.kept ? ' · zachowane' : ''}`), fragButtons(f))))) : null))));
@@ -230,7 +233,7 @@ export function mount(stage, ctx) {
         el('span', { class: 'mm-acts' },
           p.takes.length > 1 ? el('button', { class: 'btn small primary mm-thennow', onclick: () => thenNow(p, first.id, last.id) }, `Porównaj ${dmy(first.start)} z ${dmy(last.start)}`) : null,
           el('button', { class: 'btn small', onclick: () => listen(last.id) }, 'Posłuchaj ostatniego')));
-    })) : el('p', { class: 'muted' }, 'Zagraj całą piosenkę z zespołem (Piosenki) albo całą aranżację w Pracowni z Trenerem na drugiej ręce: Trener zapisze nagranie z datą. Za jakiś czas porównasz je tutaj z nowym jednym kliknięciem.'));
+    })) : el('p', { class: 'muted' }, 'Zagraj całą piosenkę z zespołem: nagranie z datą trafi tutaj do porównania.'));
   }
   async function thenNow(p, aId, bId) {
     let a, b;

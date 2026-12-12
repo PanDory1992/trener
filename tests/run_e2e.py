@@ -9,7 +9,9 @@ Każdy zestaw dostaje własne porty (TRENER_PORT, UDP_BUS_PORT; nigdy 47810 / 47
 Trener i router zostają nietknięte) i własny folder tymczasowy z kopią aplikacji z `git ls-files`
 (bez danych i klucza). Zestawy, które ostatnio trwały najdłużej, startują pierwsze (czasy w
 `<folder>/czasy.json`). Na końcu tabela: wynik i czas każdego zestawu. Foldery zestawów, które
-przeszły, są usuwane; po błędzie zostają (log `wynik.txt`, zrzuty ekranu).
+przeszły, są usuwane; po błędzie zostają (log `wynik.txt`, zrzuty ekranu). Zrzuty ekranu każdego zestawu
+(też tego, który przeszedł) są kopiowane do `E:\\Zrzutyztrenera\\testy\\<zestaw>\\RRRRMMDD-<nazwa>` (zasada 0 w CLAUDE.md; ten sam
+dzień: nowszy przebieg nadpisuje); `--shots <folder>` zmienia miejsce, `--no-shots` wyłącza kopiowanie.
 """
 import argparse
 import json
@@ -44,6 +46,8 @@ FAST = {"e2e": 3, "loop": 3, "loop_docelowe": 3, "redteam": 3, "stop": 3, "impro
 # pod pełnym obciążeniem co przebieg mylił się w innym miejscu
 PORT0 = 48110          # pierwsze porty zestawów: 48110/48111, 48112/48113, ... (daleko od 47800 / 47810 / 47900 / 47910)
 TIMEOUT = 600
+SHOTS = Path(r"E:\Zrzutyztrenera\testy")   # zasada 0: zrzuty z testów na PC tutaj
+SHOT_EXT = (".png", ".jpg", ".jpeg")
 
 
 def script(name):
@@ -108,7 +112,25 @@ def verdict(rc, out):
     return "OK", ""
 
 
-def run_suite(name, root, results, quiet, real=False):
+def copy_shots(name, folder, dest):
+    """Copy the suite's screenshots to dest/<name>/RRRRMMDD-<file> (the same day: a newer run replaces the older
+    file). Number copied."""
+    if dest is None or not dest.anchor or not Path(dest.anchor).exists():
+        return 0
+    n, day = 0, time.strftime("%Y%m%d")
+    for f in sorted(folder.rglob("*")):
+        # the app copy has its own pictures (web/favicon.png …): those are not screenshots
+        if f.is_file() and f.suffix.lower() in SHOT_EXT and "web" not in f.relative_to(folder).parts:
+            try:
+                (dest / name).mkdir(parents=True, exist_ok=True)
+                shutil.copy2(f, dest / name / f"{day}-{f.name}")
+                n += 1
+            except OSError:
+                pass
+    return n
+
+
+def run_suite(name, root, results, quiet, real=False, shots=None):
     folder = Path(tempfile.mkdtemp(prefix=f"{name}-", dir=root))
     ports = take_ports()
     env = dict(os.environ, TRENER_PORT=str(ports[0]), UDP_BUS_PORT=str(ports[1]), PYTHONUTF8="1", PYTHONUNBUFFERED="1")
@@ -134,7 +156,9 @@ def run_suite(name, root, results, quiet, real=False):
         give_ports(ports)
     secs = time.time() - t0
     fast = "" if real or FAST.get(name, 1) == 1 else f"x{FAST[name]:g}"
-    results[name] = {"status": status, "why": why, "secs": secs, "folder": str(folder), "out": out, "fast": fast}
+    nshots = copy_shots(name, folder, shots)
+    results[name] = {"status": status, "why": why, "secs": secs, "folder": str(folder), "out": out, "fast": fast,
+                     "shots": nshots}
     if not quiet:
         print(f"  {status:4} {name:14} {secs:6.1f} s {fast:4} {why}", flush=True)
     if status != "BŁĄD":
@@ -156,6 +180,8 @@ def main(argv=None):
     ap.add_argument("--real", action="store_true", help="bez przyspieszonego czasu (wszystko w prawdziwym czasie)")
     ap.add_argument("--fast", type=float, default=0, help="każdy wybrany zestaw z tym przyspieszeniem (do prób)")
     ap.add_argument("--no-retry", action="store_true", help="bez powtórki zestawów, które padły")
+    ap.add_argument("--shots", default=str(SHOTS), help=f"gdzie kopiować zrzuty ekranu (domyślnie {SHOTS})")
+    ap.add_argument("--no-shots", action="store_true", help="bez kopiowania zrzutów ekranu")
     ap.add_argument("-q", "--quiet", action="store_true", help="tylko tabela na końcu")
     a = ap.parse_args(argv)
     names = a.suites or (SMOKE if a.smoke else SUITES)
@@ -174,12 +200,13 @@ def main(argv=None):
         times = json.loads(times_file.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         times = {}
+    shots = None if a.no_shots else Path(a.shots)
     order = sorted(names, key=lambda n: -times.get(n, 60))   # najdłuższe pierwsze
     print(f"Trener e2e: {len(order)} zestawów, {a.jobs} naraz, folder {root}", flush=True)
     results = {}
     t0 = time.time()
     with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as ex:
-        jobs = {n: ex.submit(run_suite, n, root, results, a.quiet, a.real) for n in order}
+        jobs = {n: ex.submit(run_suite, n, root, results, a.quiet, a.real, shots) for n in order}
     for n, job in jobs.items():
         if job.exception() is not None:
             results[n] = {"status": "BŁĄD", "why": f"uruchamiacz: {job.exception()!r}", "secs": 0, "folder": "", "out": ""}
@@ -190,7 +217,7 @@ def main(argv=None):
     if again and not a.no_retry:
         print(f"Powtórka: {', '.join(again)}", flush=True)
         with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as ex:
-            jobs = {n: ex.submit(run_suite, n, root, results, a.quiet, a.real) for n in again}
+            jobs = {n: ex.submit(run_suite, n, root, results, a.quiet, a.real, shots) for n in again}
         for n, job in jobs.items():
             if job.exception() is not None:
                 results[n] = {"status": "BŁĄD", "why": f"uruchamiacz: {job.exception()!r}", "secs": 0, "folder": "", "out": ""}
@@ -220,6 +247,9 @@ def main(argv=None):
     print(f"\n{ok}/{len(names)} OK, razem {wall:.0f} s ({wall / 60:.1f} min)")
     if flaky:
         print("NIESTABILNE (przeszły dopiero za drugim razem; jeśli to samo wraca, sprawdź): " + ", ".join(flaky))
+    copied = sum(r.get("shots", 0) for r in results.values())
+    if copied:
+        print(f"Zrzuty ekranu: {copied} w {shots}")
     if not failed:
         print("ALL OK")
     return 1 if failed else 0

@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "slug": "test-piatka",
+  "artist": "Trener (test)",
+  "title": "Piątka testowa",
+  "state": "szkic",
+  "key": "D minor",
+  "tempo": 140,
+  "meter": "4/4",
+  "style": "swing",
+  "sections": [
+    { "id": "A", "name": "Vamp", "chart": "| Dm:3 Am7:1 | Dm:3 Am7:1 |" },
+    { "id": "B", "name": "Most", "chart": "| Bbmaj7 | A7 | Dm | Dm |" }
+  ],
+  "form": ["A", "A", "B", "A"]
+}

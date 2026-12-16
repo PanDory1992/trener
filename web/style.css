@@ -854,6 +854,11 @@ body.compact .fing-hint, body.compact .walk-label { display: none; }
 .song-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .song-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .song-head h2 { font-size: 28px; margin: 0; }
+/* 2.12: a song pack (Do nauki) in Piosenki */
+.pack-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 15px; }
+.pack-state { padding: 1px 10px; border-radius: 999px; border: 1px solid var(--edge); color: var(--ink-3); font-size: 14px; }
+.pack-state.s-sprawdzona { color: var(--ink); border-color: var(--ink-3); }
+.pack-state.s-potwierdzona { color: var(--good); border-color: var(--good); }
 .song-tools { display: flex; gap: 6px; }
 .key-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .key-row b { color: var(--c-song); }
@@ -1797,3 +1802,21 @@ body[data-view="granie"] .jam-board .jb-name { font-size: 40px; }
 /* 8. Moja muzyka: oś czasu sesji, paski = frazy (wysokość = gęstość gry) */
 .mm-time { position: relative; height: 26px; margin: 8px 0 4px; border-radius: 6px; background: var(--sunk); overflow: hidden; }
 .mm-time i { position: absolute; bottom: 0; border-radius: 2px 2px 0 0; background: var(--c-plan); opacity: 0.85; }
+
+/* 2.12: Sprawdź piosenkę (a song pack, section by section) */
+.songcheck { display: flex; flex-direction: column; gap: 14px; }
+.chk-head h2 { margin: 0; font-size: 26px; }
+.chk-head p { margin: 4px 0; }
+.chk-warn { margin: 4px 0; padding-left: 18px; font-size: 14px; }
+.chk-top, .chk-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.chk-sec { border: 1px solid var(--edge); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.chk-sec.v-brzmi { border-color: var(--good); }
+.chk-sec.v-akord, .chk-sec.v-tempo, .chk-sec.v-styl { border-color: var(--accent); }
+.chk-chart { display: flex; flex-wrap: wrap; gap: 6px; }
+.chk-bar { display: inline-flex; gap: 8px; padding: 6px 10px; border: 1px solid var(--edge); border-radius: 8px; font: inherit; color: var(--ink); background: none; min-width: 64px; }
+.chk-bar.pickable { cursor: pointer; border-style: dashed; }
+.chk-bar.bad { border-color: var(--bad); }
+.chk-chord { font-weight: 600; font-size: 16px; }
+.chk-chord.now { color: var(--accent); }
+.chk-unsure { font-size: 14px; color: var(--accent); }
+.chk-note { flex: 1 1 220px; min-width: 180px; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; }

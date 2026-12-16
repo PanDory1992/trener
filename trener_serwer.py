@@ -84,11 +84,14 @@ DATA_FILE = ROOT / "trener-dane.json"
 DB_FILE = ROOT / "trener.db"            # 2.1: sessions and fragments (never in git; a daily copy next to it)
 MIDI_DIR = ROOT.parent / "midi"     # 2.5: MIDI files for the Aranżer (CodexPedalModes/midi, e.g. mckenzie, aranzacje)
 NOTES_DIR = ROOT.parent / "notes"   # 13.11: the router writes one file per ISO week (notes-RRRR-Wtt.csv)
+# 2.12: song packs for the Nauka piosenki mode (CodexPedalModes/piosenki-nauka/<slug>/piosenka.json, only on the PC,
+# never in the public repo); tests point it at their own folder
+PACKS_DIR = Path(os.environ.get("TRENER_SONGPACKS") or (ROOT.parent / "piosenki-nauka"))
 # 12.12.2026: ports from the environment, so parallel e2e tests each get their own;
 # the normal Trener sets nothing and keeps 47800 (router bus) and 47810 (web page)
 ROUTER = ("127.0.0.1", int(os.environ.get("UDP_BUS_PORT") or 47800))
 HTTP_ADDR = ("0.0.0.0", int(os.environ.get("TRENER_PORT") or 47810))
-VERSION = "2.9.5"
+VERSION = "2.12"
 KEY_FILE = ROOT / "klucz-telefonu.txt"
 _build = {"at": 0.0, "id": ""}
 
@@ -470,6 +473,63 @@ def midi_file(rel: str) -> Path | None:
     return p
 
 
+PACK_SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,59}$")
+PACK_FILES = {"melodia.mid", "zrodla.md", "historia.md"}
+
+
+def song_pack_dir(slug: str) -> Path | None:
+    """The folder of one song pack, never outside PACKS_DIR (the slug is a plain name)."""
+    if not isinstance(slug, str) or not PACK_SLUG.match(slug):
+        return None
+    d = PACKS_DIR / slug
+    return d if (d / "piosenka.json").is_file() else None
+
+
+def song_pack(slug: str) -> dict | None:
+    """piosenka.json of one pack (read as data, at most 1 MB) and which extra files it has; None when absent."""
+    d = song_pack_dir(slug)
+    if not d:
+        return None
+    f = d / "piosenka.json"
+    if f.stat().st_size > 1_000_000:
+        return {"slug": slug, "error": "piosenka.json ponad 1 MB"}
+    try:
+        pack = json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        return {"slug": slug, "error": f"piosenka.json nie jest poprawnym JSON: {e}"}
+    if not isinstance(pack, dict):
+        return {"slug": slug, "error": "piosenka.json nie jest obiektem"}
+    pack["files"] = sorted(n for n in PACK_FILES if (d / n).is_file())
+    return pack
+
+
+def song_packs() -> list:
+    """All packs, short: slug, artist, title, state, files (or the error that stops one); by title."""
+    if not PACKS_DIR.is_dir():
+        return []
+    out = []
+    for d in sorted(PACKS_DIR.iterdir()):
+        if not d.is_dir() or not PACK_SLUG.match(d.name):
+            continue
+        p = song_pack(d.name)
+        if not p:
+            continue
+        if p.get("error"):
+            out.append({"slug": d.name, "error": p["error"]})
+        else:
+            out.append({k: p.get(k) for k in ("slug", "artist", "title", "state", "files")})
+    return sorted(out, key=lambda x: str(x.get("title") or x["slug"]).lower())
+
+
+def song_pack_file(slug: str, name: str) -> Path | None:
+    """One extra file of a pack (melodia.mid, zrodla.md, historia.md), at most 2 MB."""
+    d = song_pack_dir(slug)
+    if not d or name not in PACK_FILES:
+        return None
+    p = d / name
+    return p if p.is_file() and p.stat().st_size <= 2_000_000 else None
+
+
 def api_capture(bus, seconds: float) -> dict:
     """Złap to: from the bus memory; after a restart (nothing in memory), from the router's log."""
     now = time.time()
@@ -750,6 +810,23 @@ def make_handler(bus: Bus):
             if path == "/api/takes":
                 with DB["lock"]:
                     return self._json({"pieces": sessions.pieces(db())})
+            if path == "/api/song-packs":
+                return self._json({"packs": song_packs()})
+            if path == "/api/song-pack":
+                p = song_pack((parse_qs(url.query).get("slug") or [""])[0])
+                return self._json(p) if p else self._json({"error": "not found"}, 404)
+            if path == "/api/song-pack-file":
+                q = parse_qs(url.query)
+                f = song_pack_file((q.get("slug") or [""])[0], (q.get("name") or [""])[0])
+                if not f:
+                    return self._json({"error": "not found"}, 404)
+                data = f.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/midi" if f.suffix == ".mid" else "text/markdown; charset=utf-8")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
             if path == "/api/midi-files":
                 return self._json({"files": midi_files()})
             if path == "/api/midi-file":

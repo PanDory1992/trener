@@ -96,9 +96,13 @@ function chordLine(line) {
     if (NOISE.test(raw)) { if (raw.includes('|')) toks.push({ col: m.index, bar: true }); continue; }
     words++;
     // "|C" or "C|" glued to a bar line
-    const clean = raw.replace(/^\|+|\|+$/g, '');
+    let clean = raw.replace(/^\|+|\|+$/g, '');
+    // "Ebm:3" = Ebm for 3 beats of the bar (Take Five: 3 + 2 in 5/4)
+    const dm = /^(.+):(\d+(?:[.,]\d+)?)$/.exec(clean);
+    let dur = null;
+    if (dm && parseChord(dm[1])) { clean = dm[1]; dur = Number(dm[2].replace(',', '.')); }
     const c = parseChord(clean);
-    if (c) { chords++; toks.push({ col: m.index + raw.indexOf(clean), text: clean, chord: c, barBefore: raw.startsWith('|') }); }
+    if (c) { chords++; toks.push({ col: m.index + raw.indexOf(clean), text: clean, chord: c, barBefore: raw.startsWith('|'), dur }); }
   }
   if (!chords) return null;
   // a line is chords when (almost) every word is a chord; "A" or "Am" alone in lyrics is rare
@@ -106,14 +110,28 @@ function chordLine(line) {
 }
 
 /**
- * Parse pasted text. Returns { sections: [{ name, lines: [{ chords: [{col,text,chord}], lyric }], chords: [chord] }], chords: [all] }.
- * Bars ("|") split durations: chords between two bar lines share one bar.
+ * Parse pasted text. Returns { sections: [{ name, lines: [{ chords: [{col,text,chord}], lyric }], chords: [chord], beats, bars }], chords: [all] }.
+ * Bars ("|") split durations: chords between two bar lines share one bar, unless a chord says how many beats it
+ * takes ("Ebm:3 Bbm7:2" in 5/4); the chords without a number share what is left.
+ * `beats` (per chord) is counted as quarters of a 4-beat bar, so beats / 4 = bars in any meter; `bars` = beats
+ * counted in each bar, in the meter's own beats (a check: every bar should add up to `meterBeats`).
  */
-export function parseChart(text) {
+export function parseChart(text, { meterBeats = 4 } = {}) {
   const lines = String(text || '').replace(/\r/g, '').split('\n');
   const sections = [];
   let cur = null;
-  const open = (name) => { cur = { name, lines: [], chords: [], beats: [] }; sections.push(cur); };
+  const open = (name) => { cur = { name, lines: [], chords: [], beats: [], bars: [] }; sections.push(cur); };
+  const per = 4 / meterBeats;      // one beat of the meter in quarters of a bar
+  /** One bar of chords: explicit beats first, the rest share what is left (at least nothing). */
+  const pushBar = (group) => {
+    if (!group.length) return;
+    const fixed = group.filter((c) => c.dur != null).reduce((s, c) => s + c.dur, 0);
+    const free = group.filter((c) => c.dur == null).length;
+    const each = free ? Math.max(0, meterBeats - fixed) / free : 0;
+    let sum = 0;
+    for (const c of group) { const b = c.dur != null ? c.dur : each; sum += b; cur.chords.push(c.chord); cur.beats.push(b * per); }
+    cur.bars.push(sum);
+  };
   for (let i = 0; i < lines.length; i++) {
     const raw = lines[i].replace(/\t/g, '    ');
     if (!raw.trim()) continue;
@@ -132,11 +150,11 @@ export function parseChart(text) {
       const hasBars = toks.some((t) => t.bar || t.barBefore);
       if (hasBars) {
         let group = [];
-        const flush = () => { for (const c of group) { cur.chords.push(c.chord); cur.beats.push(4 / group.length); } group = []; };
+        const flush = () => { pushBar(group); group = []; };
         for (const t of toks) { if (t.bar || t.barBefore) flush(); if (t.chord) group.push(t); }
         flush();
       } else {
-        for (const c of chords) { cur.chords.push(c.chord); cur.beats.push(4); }
+        for (const c of chords) pushBar([c]);
       }
     } else {
       cur.lines.push({ chords: [], lyric: body });

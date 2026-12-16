@@ -1,6 +1,6 @@
 """Wszystkie zestawy e2e Trenera naraz (12.12.2026).
 
-    python tests/run_e2e.py              wszystkie 28 zestawów, 7 naraz
+    python tests/run_e2e.py              wszystkie 29 zestawów, 7 naraz
     python tests/run_e2e.py --smoke      szybki zestaw dymny (poniżej minuty), na drobne poprawki
     python tests/run_e2e.py jam2 click   tylko te zestawy
     python tests/run_e2e.py -j 4         4 naraz (domyślnie 7)
@@ -30,7 +30,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SUITES = ["e2e", "odsluch", "phone", "scales", "loop", "loop_docelowe", "prio1", "redteam", "freeplay", "piosenki",
           "jam2", "prio2", "palce", "click", "settings_sync", "editor", "drummer", "songband", "pedal", "drill",
-          "improv", "nuty", "progresje", "teoria", "start", "chords", "sessions", "stop"]
+          "improv", "nuty", "progresje", "teoria", "start", "chords", "sessions", "stop", "songpack"]
 # szybki zestaw dymny: serwer, zapis danych, kilka trybów, Stop; razem poniżej minuty
 SMOKE = ["scales", "settings_sync", "stop", "start", "pedal", "chords", "piosenki"]
 # przyspieszony czas (tylko w testach): zestaw -> ile razy szybciej gra zegar jego serwera, przeglądarki
@@ -173,7 +173,7 @@ def main(argv=None):
         except (AttributeError, ValueError):
             pass
     ap = argparse.ArgumentParser(description="Zestawy e2e Trenera równolegle")
-    ap.add_argument("suites", nargs="*", help="nazwy zestawów (domyślnie wszystkie 28)")
+    ap.add_argument("suites", nargs="*", help="nazwy zestawów (domyślnie wszystkie 29)")
     ap.add_argument("-j", "--jobs", type=int, default=7, help="ile zestawów naraz (domyślnie 7)")
     ap.add_argument("--smoke", action="store_true", help="szybki zestaw dymny: " + ", ".join(SMOKE))
     ap.add_argument("--out", default=str(Path(tempfile.gettempdir()) / "trener-e2e"), help="folder na kopie i logi")

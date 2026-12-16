@@ -1,0 +1,20 @@
+{
+  "v": 1,
+  "slug": "test-walczyk",
+  "artist": "Trener (test)",
+  "title": "Walczyk testowy",
+  "composer": "wymyślony do testów",
+  "state": "szkic",
+  "key": "C major",
+  "tempo": 132,
+  "meter": "3/4",
+  "style": "walc",
+  "ref": { "seconds": 40 },
+  "sections": [
+    { "id": "intro", "name": "Wstęp", "chart": "| C | G7 |", "sure": 1 },
+    { "id": "A", "name": "A", "chart": "| C | Am | Dm7 | G7 |\n| C | Am | Dm7 G7:1 | C |", "sure": 0.9, "why": "test" },
+    { "id": "B", "name": "B", "chart": "| F | Fm | C | A7 |\n| Dm | G7 | C | C |", "sure": 0.6, "why": "takt 2: dwie wersje" }
+  ],
+  "form": ["intro", "A", "A", "B", "A"],
+  "figures": [{ "id": "bas", "name": "Bas wstępu", "track": 0, "startBar": 1, "bars": 2 }]
+}

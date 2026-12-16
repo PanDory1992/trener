@@ -118,3 +118,24 @@ test('dorian 4 in minor', () => {
   const a = T.keyAt(0, 'minor');
   assert.match(S.explainOutside(a, S.parseChord('D9'), []), /doryckie/);
 });
+
+test('beats per chord: "Ebm:3 Bbm7:2" in 5/4, the rest share what is left, old charts unchanged', () => {
+  const t = S.parseChart('[A]\n| Ebm:3 Bbm7:2 | Ebm:3 Bbm7:2 |', { meterBeats: 5 });
+  const s = t.sections[0];
+  assert.deepEqual(s.chords.map((c) => c.text), ['Ebm', 'Bbm7', 'Ebm', 'Bbm7']);
+  assert.deepEqual(s.bars, [5, 5]);
+  // beats are quarters of a bar: 3 of 5 beats = 0.6 bar = 2.4 quarters
+  assert.deepEqual(s.beats.map((b) => Math.round(b * 100) / 100), [2.4, 1.6, 2.4, 1.6]);
+  // one number, the other chord takes the rest; a chord on its own fills the bar
+  const u = S.parseChart('| C:1 G | F |').sections[0];
+  assert.deepEqual(u.beats, [1, 3, 4]);
+  assert.deepEqual(u.bars, [4, 4]);
+  // a bar that does not add up is reported, not hidden
+  assert.deepEqual(S.parseChart('| C:3 G:3 |').sections[0].bars, [6]);
+  // the same charts as before 2.12
+  const old = S.parseChart('| Fmaj7 | Em7 D#m7 | Cmaj7 Cmaj7 Dm7 Em7 |').sections[0];
+  assert.deepEqual(old.beats, [4, 2, 2, 1, 1, 1, 1]);
+  assert.deepEqual(S.parseChart('C G Am F').sections[0].beats, [4, 4, 4, 4]);
+  // "Am:" or a section heading with a colon is not a duration
+  assert.equal(S.parseChart('Chorus: C G').sections[0].name, 'Chorus');
+});

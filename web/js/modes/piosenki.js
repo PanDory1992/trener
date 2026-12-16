@@ -20,6 +20,7 @@ import * as M from '../mastery.js';
 import { fnOf, fnColor, fnClass } from '../colors.js';
 import { analyzePass } from '../feedback.js';
 import { reviewBar } from '../reviewbar.js';
+import { packToSong, parseKeyName, validate as validatePack, STATE_NAMES } from '../songpack.js';
 import {
   parseChart, guessKeys, numberOf, inFamily, moveChord, chordObj, shiftedKey, explainOutside, findProgressions,
   degreeIn, sectionKey, STARTERS,
@@ -63,6 +64,8 @@ export function mount(stage, ctx) {
   let alive = true;
   let editing = null;        // null | {id?, title, text}
   let item = null;
+  let packSongs = [];        // 2.12: song packs from the PC (CodexPedalModes/piosenki-nauka), read only
+  let packBroken = 0;
 
   const listBox = el('div', { class: 'song-list' });
   const card = el('div', { class: 'song-card' });
@@ -97,15 +100,19 @@ export function mount(stage, ctx) {
   function renderReview() { if (alive) fill(revBox, reviews.banner()); }
 
   // --- data -----------------------------------------------------------------------------------------------
-  const allSongs = () => [...store.data.songs.map((s) => ({ ...s, mine: true })), ...STARTERS.map((s) => ({ ...s, mine: false }))];
+  const allSongs = () => [...store.data.songs.map((s) => ({ ...s, mine: true })), ...packSongs, ...STARTERS.map((s) => ({ ...s, mine: false }))];
+  const packOf = (sid) => { const p = packSongs.find((x) => x.id === sid); return p ? p.pack : null; };
   const meta = (sid) => (st.meta[sid] = st.meta[sid] || { shift: 0, keyPick: 0, section: 0 });
   function current() {
     const songs = allSongs();
     return songs.find((s) => s.id === st.sel) || songs[0];
   }
   function analyse(song) {
-    const chart = parseChart(song.text);
-    const guesses = guessKeys(chart.chords).slice(0, 3);
+    const chart = parseChart(song.text, { meterBeats: song.meterBeats || 4 });
+    let guesses = guessKeys(chart.chords).slice(0, 3);
+    // a pack knows its key: first, the guesses after it
+    const pk = song.pack && parseKeyName(song.pack.key);
+    if (pk) guesses = [{ key: pk, score: Infinity }, ...guesses.filter((g) => g.key.tonicPc !== pk.tonicPc || g.key.mode !== pk.mode)].slice(0, 3);
     const m = meta(song.id);
     const orig = guesses.length ? guesses[Math.min(m.keyPick || 0, guesses.length - 1)].key : makeKey('C', 0, 'major');
     const key = shiftedKey(orig, m.shift || 0);
@@ -141,7 +148,12 @@ export function mount(stage, ctx) {
   // --- list -----------------------------------------------------------------------------------------------------
   function renderList() {
     const sel = current();
-    const pick = (s) => { guide.stop(); st.sel = s.id; editing = null; store.save(); renderList(); renderCard(); };
+    const pick = (s) => {
+      guide.stop(); st.sel = s.id; editing = null;
+      // a pack starts at the recording's tempo the first time (then the tempo you set stays)
+      if (s.isPack && !meta(s.id).seen) { meta(s.id).seen = 1; st.tempo = Math.max(40, Math.min(240, Math.round(s.pack.tempo || st.tempo))); }
+      store.save(); renderList(); renderCard();
+    };
     const row = (s) => el('button', { class: `song-pick ${sel && s.id === sel.id && !editing ? 'on' : ''}`, onclick: () => pick(s) }, el('b', {}, s.title), s.note ? el('span', {}, s.note) : null);
     const mine = store.data.songs;
     if (document.body.classList.contains('compact')) {
@@ -149,7 +161,8 @@ export function mount(stage, ctx) {
       fill(listBox,
         el('select', { class: 'song-select', 'aria-label': 'Piosenka', onchange: (e) => pick(allSongs().find((s) => s.id === e.target.value)) },
           el('optgroup', { label: 'Moje' }, allSongs().filter((s) => s.mine).map((s) => el('option', { value: s.id, selected: sel && s.id === sel.id }, s.title))),
-          el('optgroup', { label: 'Na start' }, allSongs().filter((s) => !s.mine).map((s) => el('option', { value: s.id, selected: sel && s.id === sel.id }, s.title)))),
+          packSongs.length ? el('optgroup', { label: 'Do nauki' }, packSongs.map((s) => el('option', { value: s.id, selected: sel && s.id === sel.id }, s.title))) : null,
+          el('optgroup', { label: 'Na start' }, allSongs().filter((s) => !s.mine && !s.isPack).map((s) => el('option', { value: s.id, selected: sel && s.id === sel.id }, s.title)))),
         el('button', { class: 'btn primary small', onclick: () => { guide.stop(); editing = { title: '', text: '' }; renderCard(); } }, '+ Dodaj'));
       return;
     }
@@ -157,8 +170,11 @@ export function mount(stage, ctx) {
       el('button', { class: 'btn primary song-add', onclick: () => { guide.stop(); editing = { title: '', text: '' }; renderList(); renderCard(); } }, '+ Dodaj piosenkę'),
       el('div', { class: 'song-group' }, 'Moje'),
       mine.length ? allSongs().filter((s) => s.mine).map(row) : el('p', { class: 'muted small' }, 'Jeszcze nic. Wklej akordy swojej piosenki.'),
+      packSongs.length || packBroken ? el('div', { class: 'song-group' }, 'Do nauki (przygotowane)') : null,
+      packSongs.map(row),
+      packBroken ? el('p', { class: 'muted small pack-broken' }, `${packBroken} ${packBroken === 1 ? 'paczka ma' : 'paczki mają'} błąd i czeka na poprawkę.`) : null,
       el('div', { class: 'song-group' }, 'Na start (same akordy, uproszczone)'),
-      allSongs().filter((s) => !s.mine).map(row));
+      allSongs().filter((s) => !s.mine && !s.isPack).map(row));
   }
 
   // --- editor ----------------------------------------------------------------------------------------------------
@@ -351,7 +367,7 @@ export function mount(stage, ctx) {
   let band = null;        // { gen, timers: [], raf, whole }
   let bandGen = 0;
   let bandBtns = null;
-  const bandStyleOf = (sid) => (GROOVE[meta(sid).style] ? meta(sid).style : st.bandStyle);
+  const bandStyleOf = (sid) => (GROOVE[meta(sid).style] ? meta(sid).style : packOf(sid) && GROOVE[packOf(sid).style] ? packOf(sid).style : st.bandStyle);
   function bandLight(sc) {
     for (const e of card.querySelectorAll('.sc-ch.band-now')) e.classList.remove('band-now', 'now');
     if (sc) { const e = card.querySelector(`.sc-ch[data-sc="${sc}"]`); if (e) e.classList.add('band-now', 'now'); }
@@ -480,7 +496,7 @@ export function mount(stage, ctx) {
     const ways = el('div', { class: 'seg-ctl', role: 'radiogroup', 'aria-label': 'Jak grać' },
       Object.entries(WAYS).map(([w, info]) => el('button', { class: st.way === w ? 'on' : '', role: 'radio', 'aria-checked': String(st.way === w), title: info.help, onclick: () => { st.way = w; store.save(); renderCard(); } }, info.name)));
     const tempo = el('label', { class: 'field inline tempo-field' }, el('span', {}, 'Tempo'),
-      el('input', { type: 'range', min: '40', max: '160', step: '2', value: String(st.tempo), oninput: (e) => { st.tempo = Number(e.target.value); tv.textContent = `${st.tempo}`; store.save(); } }), el('b', {}, ''));
+      el('input', { type: 'range', min: '40', max: '240', step: '2', value: String(st.tempo), oninput: (e) => { st.tempo = Number(e.target.value); tv.textContent = `${st.tempo}`; store.save(); } }), el('b', {}, ''));
     const tv = tempo.querySelector('b'); tv.textContent = `${st.tempo}`;
     const show = el('button', { class: 'btn', onclick: () => { stopBand(false); if (guide.running && guide.way === 'show') { guide.stop(); bus.stop(); } else guide.show(st.tempo); } }, 'Pokaż');
     const play = el('button', { class: 'btn primary', onclick: () => { stopBand(false); if (guide.running && guide.way !== 'show') { guide.stop(); bus.stop(); } else guide.start(st.way, { tempo: st.tempo }); } }, 'Graj ze mną');
@@ -489,6 +505,11 @@ export function mount(stage, ctx) {
     fill(card,
       el('div', { class: 'song-head' },
         el('h2', {}, song.title),
+        song.isPack ? el('div', { class: 'pack-head' },
+          el('span', { class: 'muted' }, song.pack.artist),
+          el('span', { class: `pack-state s-${song.pack.state}`, title: 'Stan paczki: szkic → sprawdzona automatycznie → potwierdzona przez ciebie' }, STATE_NAMES[song.pack.state] || song.pack.state),
+          el('span', { class: 'muted' }, `${song.pack.meter} · ${GROOVE[song.pack.style] ? GROOVE[song.pack.style].name : song.pack.style} · ${song.pack.tempo} BPM`),
+          el('button', { class: 'pick small pack-check', title: 'Zespół gra paczkę część po części; ty mówisz, czy brzmi jak oryginał', onclick: () => ctx.go && ctx.go('songcheck', { preset: { slug: song.pack.slug } }) }, 'Sprawdź piosenkę')) : null,
         song.mine ? el('div', { class: 'song-tools' },
           el('button', { class: 'pick small', onclick: () => { editing = { id: song.id, title: song.title, text: song.text }; renderCard(); } }, 'Popraw'),
           el('button', { class: 'pick small', onclick: () => { if (window.confirm(`Usunąć „${song.title}”?`)) { store.data.songs = store.data.songs.filter((x) => x.id !== song.id); store.data.songsDeleted = [...(store.data.songsDeleted || []), song.id]; st.sel = null; store.save(); renderList(); renderCard(); } } }, 'Usuń')) : null),
@@ -520,8 +541,25 @@ export function mount(stage, ctx) {
     ctx.keyboard.mark([]);
   }
 
+  async function loadPacks() {
+    try {
+      const r = await fetch('/api/song-packs');
+      if (!r.ok) return;
+      const list = (await r.json()).packs || [];
+      const full = await Promise.all(list.filter((p) => !p.error).map((p) => fetch(`/api/song-pack?slug=${encodeURIComponent(p.slug)}`).then((x) => (x.ok ? x.json() : null)).catch(() => null)));
+      if (!alive) return;
+      const good = full.filter((p) => p && !p.error && validatePack(p).ok);
+      packSongs = good.map((p) => ({ ...packToSong(p), mine: false, isPack: true }));
+      packBroken = list.length - good.length;
+      if (pre.song && packSongs.some((x) => x.id === pre.song)) { st.sel = pre.song; store.save(); }
+      renderList();
+      if (String(st.sel || '').startsWith('pack:') && !editing && !band) renderCard();
+    } catch { /* no server or no packs: the list stays as it was */ }
+  }
+
   renderList();
   renderCard();
+  loadPacks();
 
   return {
     onNote(e) {

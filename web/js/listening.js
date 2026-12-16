@@ -113,6 +113,8 @@ export function pair(id) {
 export const NEW_STYLES = [
   { id: 'chacha', groove: 'chacha', prog: 'jazzMoll', key: ['D', 0, 'minor'], tempo: 120, song: 'Sway',
     ask: 'Czy to brzmi jak cha-cha-chá z płyt lat 50.? Słuchaj dzwonka na każdą ćwierćnutę i „cza-cza” na czwórce.' },
+  { id: 'jazz54', groove: 'jazz54', prog: 'jazzMoll', key: ['E', -1, 'minor'], tempo: 172, song: 'Take Five',
+    ask: 'Czy to buja w pięciu jak kwartet Brubecka? Słuchaj, czy takt dzieli się na 3+2 (akcent na 1 i 4) i czy ride swinguje.' },
 ];
 
 /** One new style as bus events: { events, seconds }. */

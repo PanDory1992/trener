@@ -10,7 +10,7 @@
  */
 export const STYLE_PACKS = [
   { id: 'jazz', name: 'Jazz', line: 'Septymy, ii–V–I i kołysane ósemki.',
-    grooves: ['swing', 'bebop', 'jazzBallada', 'jazzWalc', 'jazz2'], progs: ['iiVI', 'turnaround', 'autumn', 'flyMe', 'rhythmA', 'jazzMoll'], color: 'sevenths',
+    grooves: ['swing', 'bebop', 'jazzBallada', 'jazzWalc', 'jazz2', 'jazz54'], progs: ['iiVI', 'turnaround', 'autumn', 'flyMe', 'rhythmA', 'jazzMoll'], color: 'sevenths',
     listen: ['Autumn Leaves', 'Fly Me to the Moon', 'Take the A Train'],
     tries: ['Lewa: tylko tercja i septyma, prawa: melodia.', 'To samo ii–V–I w trzech tonacjach po kole.', 'Klik na 2 i 4.'] },
   { id: 'manouche', name: 'Manouche', line: 'Jazz cygański Django: la pompe, mol z sekstą, szybkie tempa.',

@@ -45,14 +45,19 @@ export function chordPcs(c) {
 }
 
 /**
- * The model of a pack: every section of the form once (a repeat is only playing it again), bars numbered from 0
+ * The model of a pack: every section of the form once (a repeat is only playing it again; 2.15: a section with the
+ * same chords as an earlier one, e.g. the vamp under a solo, is the same thing to learn), bars numbered from 0
  * across those sections, chords with their place: { sections [{id, name, from, to}], chords [{gci, si, text, c,
- * pcs, start, len}], bars, meter }. start and len are in bars.
+ * pcs, start, len}], bars, meter, figures [{id, name, from, to}] }. start and len are in bars.
  */
 export function learnModel(pack) {
   const sections = [], chords = [];
+  const seenChart = new Set();
   let bar = 0;
   for (const f of formSections(pack).filter((x) => x.n === 1)) {
+    const sig = String(f.sec.chart).replace(/\s+/g, ' ').trim();
+    if (seenChart.has(sig)) continue;
+    seenChart.add(sig);
     const si = sections.length;
     let pos = 0;
     f.chart.chords.forEach((c, ci) => {
@@ -64,7 +69,14 @@ export function learnModel(pack) {
     const n = Math.max(1, Math.ceil(pos - EPS));
     if (pos > 0) { sections.push({ id: f.sec.id, name: f.sec.name || f.sec.id, from: bar, to: bar + n }); bar += n; }
   }
-  return { sections, chords, bars: bar, meter: meterBeats(pack) };
+  // 2.15 figures (a riff, a vamp) inside a section: their own odcinek, learned first
+  const figures = (Array.isArray(pack.figures) ? pack.figures : []).map((fg) => {
+    const s = sections.find((x) => x.id === fg.section);
+    if (!s || !(fg.startBar >= 1) || !(fg.bars > 0)) return null;
+    const from = s.from + fg.startBar - 1, to = Math.min(s.to, from + fg.bars);
+    return to > from ? { id: fg.id, name: fg.name || fg.id, from, to } : null;
+  }).filter(Boolean);
+  return { sections, chords, bars: bar, meter: meterBeats(pack), figures };
 }
 
 /** Chords sounding in bars [from, to) (a chord that started earlier counts when it still sounds there). */
@@ -77,9 +89,32 @@ export const chordsIn = (model, from, to) => model.chords.filter((c) => c.start 
 export function chunks(model) {
   const out = [];
   model.sections.forEach((s, si) => {
-    const n = s.to - s.from;
+    const figs = (model.figures || []).filter((f) => f.from >= s.from && f.to <= s.to);
+    // a figure is its own odcinek; the bars around it are cut as usual
+    const pieces = [];
+    let at = s.from;
+    for (const f of [...figs].sort((a, b) => a.from - b.from)) {
+      if (f.from < at) continue;
+      if (f.from > at) pieces.push([at, f.from, null]);
+      pieces.push([f.from, f.to, f]);
+      at = f.to;
+    }
+    if (at < s.to) pieces.push([at, s.to, null]);
+    for (const [pa, pb, fig] of pieces) {
+      if (fig) {
+        const cs = chordsIn(model, pa, pb);
+        out.push({ id: `fig:${fig.id}`, si, from: pa, to: pb, figure: fig.name, chords: cs.map((c) => c.gci), sig: cs.map((c) => c.text).join(' ') });
+        continue;
+      }
+      cutPiece(si, s, pa, pb);
+    }
+  });
+  return out;
+
+  function cutPiece(si, s, from, to) {
+    const n = to - from;
     const cut = new Set([0, n]);
-    for (const c of model.chords) if (c.si === si && Math.abs(c.start - Math.round(c.start)) < EPS) cut.add(Math.round(c.start) - s.from);
+    for (const c of model.chords) if (c.si === si && Math.abs(c.start - Math.round(c.start)) < EPS && c.start > from - EPS && c.start < to + EPS) cut.add(Math.round(c.start) - from);
     const size = (k) => (k >= 2 && k <= 4 ? (4 - k) * 0.3 : k === 1 ? 10 : (k - 4) * 3);
     let parts;
     if (n <= 4) parts = [[0, n]];
@@ -99,11 +134,11 @@ export function chunks(model) {
       for (let b = n; b > 0; b = best.get(b).prev) parts.unshift([best.get(b).prev, b]);
     }
     for (const [a, b] of parts) {
-      const cs = chordsIn(model, s.from + a, s.from + b);
-      out.push({ id: `${s.id}:${a + 1}-${b}`, si, from: s.from + a, to: s.from + b, chords: cs.map((c) => c.gci), sig: cs.map((c) => c.text).join(' ') });
+      const cs = chordsIn(model, from + a, from + b);
+      const la = from + a - s.from, lb = from + b - s.from;
+      out.push({ id: `${s.id}:${la + 1}-${lb}`, si, from: from + a, to: from + b, chords: cs.map((c) => c.gci), sig: cs.map((c) => c.text).join(' ') });
     }
-  });
-  return out;
+  }
 }
 
 /** How hard an odcinek is: chords you do not know yet, changes per bar, how far the root jumps. */
@@ -403,7 +438,9 @@ export function planSession(song, model, cks, { minutes = 15, day, rng = Math.ra
     .sort((a, b) => (recs[a.id].lastClean || '').localeCompare(recs[b.id].lastClean || '')).slice(0, size.cold);
   for (const c of cold) steps.push({ kind: 'cold', chunk: c.id });
   const coldIds = new Set(cold.map((c) => c.id));
-  const fresh = cks.filter((c) => !coldIds.has(c.id) && (!recs[c.id] || recs[c.id].rung < 5)).slice(0, Math.max(size.fresh, started ? 0 : 1));
+  const fresh = cks.filter((c) => !coldIds.has(c.id) && (!recs[c.id] || recs[c.id].rung < 5))
+    .sort((a, b) => (b.figure ? 1 : 0) - (a.figure ? 1 : 0))     // a figure (the vamp) first: it carries the song
+    .slice(0, Math.max(size.fresh, started ? 0 : 1));
   for (const c of fresh) steps.push({ kind: 'learn', chunk: c.id });
   for (const s of splinters(song && song.trans, model).slice(0, size.spl)) steps.push({ kind: 'splinter', gci: s.gci });
   const used = new Set([...coldIds, ...fresh.map((c) => c.id)]);
@@ -420,6 +457,7 @@ export function planSession(song, model, cks, { minutes = 15, day, rng = Math.ra
 }
 
 const barsWord = (ch, model) => {
+  if (ch.figure) return ch.figure;
   const s = model.sections[ch.si];
   const a = ch.from - s.from + 1, b = ch.to - s.from;
   return `${s.name}, ${a === b ? `takt ${a}` : `takty ${a}–${b}`}`;

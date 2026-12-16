@@ -50,3 +50,13 @@ test('2.14 a new style to hear first: cha-cha-chá in D minor, about 16 s, drums
   for (const e of d.events) { const k = `${e.m[0] & 15}:${e.m[1]}`; held.set(k, (held.get(k) || 0) + ((e.m[0] & 0xf0) === 0x90 ? 1 : -1)); }
   for (const [k, n] of held) assert.equal(n, 0, k);
 });
+
+test('2.15 Jazz 5/4 to hear before Take Five: bars of five beats', async () => {
+  const { NEW_STYLES, styleDemo } = await import('../web/js/listening.js');
+  const s = NEW_STYLES.find((x) => x.id === 'jazz54');
+  assert.equal(s.song, 'Take Five');
+  const d = styleDemo('jazz54');
+  const bar = 5 * 60 / 172;
+  assert.ok(Math.abs(d.seconds / bar - Math.round(d.seconds / bar)) < 1e-6, 'whole bars of five');
+  assert.ok(d.seconds >= 15 && d.seconds <= 24, String(d.seconds));
+});

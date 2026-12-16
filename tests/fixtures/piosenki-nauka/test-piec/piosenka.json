@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "slug": "test-piec",
+  "artist": "Trener (test)",
+  "title": "Pięć testowe",
+  "composer": "wymyślony do testów",
+  "state": "szkic",
+  "key": "D minor",
+  "tempo": 160,
+  "meter": "5/4",
+  "style": "jazz54",
+  "sections": [
+    { "id": "vamp", "name": "Vamp", "chart": "| Dm:3 Am7:2 | Dm:3 Am7:2 |" },
+    { "id": "B", "name": "Most", "chart": "| Bbmaj7:3 Gm7:2 | Em7b5:3 A7:2 | Dm | Dm |" },
+    { "id": "solo", "name": "Solo", "chart": "| Dm:3 Am7:2 | Dm:3 Am7:2 |" }
+  ],
+  "form": ["vamp", "vamp", "B", "solo", "solo", "vamp"],
+  "figures": [{ "id": "vamp", "name": "Vamp testowy", "section": "vamp", "startBar": 1, "bars": 2 }]
+}

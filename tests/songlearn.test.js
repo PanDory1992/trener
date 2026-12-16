@@ -41,7 +41,7 @@ test('model and odcinki: Moja pętla 2 is two odcinki of 4 bars; a short section
   const pk = packFromText(song);
   pk.form = [...pk.form, 's2'];          // the chorus again at the end
   const m2 = L.learnModel(pk);
-  assert.deepEqual(m2.sections.map((s) => [s.name, s.to - s.from]), [['Zwrotka', 10], ['Refren', 2], ['Refren', 2]]);
+  assert.deepEqual(m2.sections.map((s) => [s.name, s.to - s.from]), [['Zwrotka', 10], ['Refren', 2]]);   // the second [Refren] has the same chords: learned once
   const c2 = L.chunks(m2);
   for (const c of c2) assert.ok(c.to - c.from >= 2 && c.to - c.from <= 4, `${c.id} ${c.to - c.from}`);
   assert.equal(c2.filter((c) => c.si === 0).reduce((s, c) => s + c.to - c.from, 0), 10);
@@ -212,4 +212,33 @@ test('context bars: your notes there do not count, an early change into the next
   assert.equal(r.entries.length, 5);
   // the second odcinek starts with the bar before it as context
   assert.equal(L.attemptSpan(m, L.chunks(m)[1], 4).gcis[0], 3);
+});
+
+test('2.15 5/4: a vamp under the solo is learned once, a figure is its own odcinek and comes first, grading in five', () => {
+  const pack = { v: 1, slug: 'test-piec', artist: 'x', title: 'x', state: 'szkic', key: 'Eb minor', tempo: 172, meter: '5/4', style: 'jazz54',
+    sections: [
+      { id: 'vamp', name: 'Vamp', chart: '| Ebm:3 Bbm7:2 | Ebm:3 Bbm7:2 | Ebm:3 Bbm7:2 | Ebm:3 Bbm7:2 |' },
+      { id: 'A', name: 'A', chart: '| Ebm:3 Bbm7:2 | Ebm:3 Bbm7:2 | Ebm:3 Bbm7:2 | Ebm:3 Bbm7:2 |' },
+      { id: 'B', name: 'Most', chart: '| Cbmaj7:3 Abm7:2 | Bbm7:3 Ebm7:2 | Abm7:3 Db7:2 | Gbmaj7 |' },
+      { id: 'solo', name: 'Solo', chart: '|  Ebm:3 Bbm7:2 | Ebm:3 Bbm7:2 | Ebm:3 Bbm7:2 | Ebm:3 Bbm7:2 |' },
+    ],
+    form: ['vamp', 'A', 'B', 'solo', 'A'],
+    figures: [{ id: 'vamp', name: 'Vamp fortepianu', section: 'vamp', startBar: 1, bars: 2 }] };
+  const m = L.learnModel(pack);
+  assert.deepEqual(m.sections.map((s) => s.id), ['vamp', 'B']);
+  assert.equal(m.meter, 5);
+  assert.ok(Math.abs(m.chords[1].start - 0.6) < 1e-9);
+  const cks = L.chunks(m);
+  assert.deepEqual(cks.map((c) => [c.id, c.from, c.to]), [['fig:vamp', 0, 2], ['vamp:3-4', 2, 4], ['B:1-4', 4, 8]]);
+  assert.equal(L.chunkName(cks[0], m), 'Vamp fortepianu');
+  const steps = L.planSession({ chunks: { 'B:1-4': { ...L.newChunkRec(), rung: 1 } } }, m, cks, { day: DAY });
+  assert.equal(steps.find((s) => s.kind === 'learn').chunk, 'fig:vamp');
+  // a clean pass of the vamp at 172 in five: Bbm7 enters on beat 4
+  const tl = timeline(m, cks[0].chords, { beatSec: 60 / 172, beats: 5 });
+  assert.ok(Math.abs(tl[1].start - tl[0].start - 3 * 60 / 172) < 1e-9);
+  const ok = L.grade(play(m, tl), tl, { beatSec: 60 / 172 });
+  assert.ok(ok.clean, ok.tip);
+  const late = L.grade(play(m, tl, { shift: { 1: 0.2 } }), tl, { beatSec: 60 / 172 });
+  assert.equal(late.stops, 1);
+  assert.match(late.tip, /Ebm → Bbm7/);
 });

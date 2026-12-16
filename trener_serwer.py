@@ -91,7 +91,7 @@ PACKS_DIR = Path(os.environ.get("TRENER_SONGPACKS") or (ROOT.parent / "piosenki-
 # the normal Trener sets nothing and keeps 47800 (router bus) and 47810 (web page)
 ROUTER = ("127.0.0.1", int(os.environ.get("UDP_BUS_PORT") or 47800))
 HTTP_ADDR = ("0.0.0.0", int(os.environ.get("TRENER_PORT") or 47810))
-VERSION = "2.14"
+VERSION = "2.15"
 KEY_FILE = ROOT / "klucz-telefonu.txt"
 _build = {"at": 0.0, "id": ""}
 

@@ -208,6 +208,12 @@ export const GROOVES = [
     drums: { 36: 'x.......x.......', 53: 'X...x...X...x...', 42: 'x.oox.oox.oox.oo', 37: '............x.x.', 43: '............X.X.' },
     bass: [[0, 'R', 6], [8, '5', 4], [14, 'R', 2]], bassAlt: [[0, 'R', 6], [8, '5', 4], [12, '5', 2], [14, 'app', 2]],
     comp: [[0, 2, 'C', 66], [6, 2, 'C', 58], [12, 1, 'C', 62], [14, 1, 'C', 64]] },
+  // 2.15 (wydanie D planu „Nauka piosenki”: Take Five): jazz w pięciu, liczony 3+2
+  { id: 'jazz54', name: 'Jazz 5/4 (3+2)', family: 'swing', meter: '5/4 (3+2)', beats: 5, grid: 20, tempo: 172, range: [120, 200], swing: 0.12, color: 'sevenths', suggest: { major: 'iiVI', minor: 'jazzMoll' },
+    why: 'Pięć ćwierćnut w takcie, ale nikt nie liczy do pięciu: takt to „raz-dwa-trzy” i „raz-dwa” (3+2), z akcentem na 1 i 4, a akord zmienia się zwykle właśnie na czwórce („Take Five” Brubecka i Desmonda). Ride buja jak w swingu, bas stoi na 1 i 4, fortepian powtarza krótki vamp w tym samym miejscu każdego taktu.',
+    drums: { 51: 'X...x.x.x...X.x.x...', 44: '....x.......x.......', 37: '............x.......', 36: 'o...........o.......' },
+    bass: [[0, 'R', 8], [8, '5', 4], [12, 'R', 4], [16, '5', 4]], bassAlt: [[0, 'R', 8], [8, '5', 4], [12, 'R', 4], [16, 'app', 4]],
+    comp: [[0, 2, 'C', 70], [6, 2, 'C', 62], [12, 2, 'C', 68], [18, 2, 'C', 58]] },
 ];
 export const GROOVE = Object.fromEntries(GROOVES.map((g) => [g.id, g]));
 
@@ -463,7 +469,7 @@ export function countIn(groove, tempo, band) {
 // the style cards in three groups (any groove not listed lands in the last group)
 const GROUPED = [
   ['Pop, rock, soul', ['pop', 'ballada', 'rock', 'poppunk', 'powerballad', 'folk', 'halftime', 'motown', 'disco', 'funk', 'neosoul', 'hiphop', 'gospel', 'country', 'rocknroll']],
-  ['Jazz i blues', ['swing', 'bebop', 'manouche', 'valseManouche', 'rumbaManouche', 'jazz2', 'jazzBallada', 'jazzWalc', 'shuffle', 'purdie', 'slowblues', 'walc']],
+  ['Jazz i blues', ['swing', 'bebop', 'jazz54', 'manouche', 'valseManouche', 'rumbaManouche', 'jazz2', 'jazzBallada', 'jazzWalc', 'shuffle', 'purdie', 'slowblues', 'walc']],
   ['Ze świata', ['bossa', 'samba', 'salsa', 'chacha', 'tango', 'reggae', 'afrobeat', 'mazurek', 'cocek', 'lesnoto', 'karsilama']],
 ];
 export const GROOVE_GROUPS = (() => {

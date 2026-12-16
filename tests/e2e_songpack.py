@@ -73,7 +73,7 @@ def main():
         # --- the server: list, one pack, never outside the folder ----------------------------------------------
         code, body = get("/api/song-packs")
         lst = json.loads(body)["packs"]
-        ok("server lists the packs (and the broken one with its reason)", code == 200 and {p["slug"] for p in lst} == {"test-walczyk", "test-piatka", "zepsuta"}, str([p["slug"] for p in lst]))
+        ok("server lists the packs (and the broken one with its reason)", code == 200 and {p["slug"] for p in lst} == {"test-walczyk", "test-piatka", "test-piec", "zepsuta"}, str([p["slug"] for p in lst]))
         code, body = get("/api/song-pack?slug=test-walczyk")
         ok("one pack as JSON", code == 200 and json.loads(body)["form"] == ["intro", "A", "A", "B", "A"])
         bad = [get(f"/api/song-pack?slug={s}")[0] for s in ("..%2Fsekret", "..", "%2E%2E", "nie-ma")] + [get("/api/song-pack-file?slug=test-walczyk&name=..%2F..%2Fsekret.txt")[0]]
@@ -171,6 +171,66 @@ def main():
             ok("…6 bars on the map", pg.locator(".nl-bar").count() == 6, str(pg.locator(".nl-bar").count()))
             ok("…the pack's title and the first step", "Piątka testowa" in pg.inner_text(".nl-head") and "Posłuchaj całości" in pg.inner_text(".nl-task"))
             pg.screenshot(path=str(shots / "nauka-paczka.png"))
+
+            # --- 2.15: a pack in 5/4: the band plays five beats a bar, Nauka starts with the figure ------------------
+            pg.click(".nav-item[data-view=piosenki]")
+            until(pg, lambda: pg.locator(".song-pick", has_text="Pięć testowe").count() > 0, 6000)
+            pg.locator(".song-pick", has_text="Pięć testowe").click()
+            pg.wait_for_timeout(500)
+            ok("5/4 pack: meter and style in the head", "5/4" in pg.inner_text(".pack-head") and "Jazz 5/4" in pg.inner_text(".pack-head"), pg.inner_text(".pack-head").replace("\n", " "))
+            pg.locator(".who-seg button", has_text="Ty: akordy").click()
+            pg.wait_for_timeout(300)
+            played.clear()
+            pg.get_by_role("button", name="▶ Cała piosenka").click()
+            pg.wait_for_timeout(6000)
+            bass = [(x[0], x[2]) for x in played if x[1] == 0x91]
+            pg.get_by_role("button", name="■ Stop").first.click()
+            pg.wait_for_timeout(300)
+            # 160 BPM, 5 beats: a bar lasts 1.875 s; in the vamp the bass plays D on 1 and A on 4 (Dm:3 Am7:2)
+            a_on_4 = [t for (t, n) in bass if n % 12 == 9]
+            d_on_1 = [t for (t, n) in bass if n % 12 == 2]
+            gaps = [round(a - d, 2) for d in d_on_1[:2] for a in a_on_4 if 0.8 < a - d < 1.4]
+            ok("5/4: the bass goes D on 1, A on 4 (3 beats later, 1.125 s)", any(abs(g - 1.125) < 0.1 for g in gaps), str(gaps[:4]))
+            pg.locator(".learn-btn").click()
+            until(pg, lambda: pg.locator(".nl-bar").count() > 0, 8000)
+            ok("Nauka in 5/4: vamp once (solo has the same chords), Most: 6 bars", pg.locator(".nl-bar").count() == 6, str(pg.locator(".nl-bar").count()))
+            pg.locator(".nl-nextbtn").click()
+            pg.wait_for_timeout(300)
+            ok("…the figure is the first odcinek to learn", "Vamp testowy" in pg.inner_text(".nl-what"), pg.inner_text(".nl-what"))
+            pg.screenshot(path=str(shots / "nauka-piec.png"))
+
+            # the vamp in five with the band at full tempo (as on rung 4): a fake pianist plays each change on time
+            pg.evaluate("""async () => { const s = await import('/js/store.js'); const r = s.data.modes.nauka.songs['pack:test-piec'];
+                r.chunks['fig:vamp'] = Object.assign(r.chunks['fig:vamp'] || {}, { rung: 4, streak: 0, fails: 0 }); s.save(true); }""")
+            pg.click(".nav-item[data-view=piosenki]")
+            pg.wait_for_timeout(300)
+            pg.locator(".learn-btn").click()
+            until(pg, lambda: pg.locator(".nl-bar").count() == 6, 6000)
+            pg.locator(".nl-bar[data-bar='0']").click()
+            pg.wait_for_timeout(200)
+            ok("W tempie in 5/4", "W tempie" in pg.inner_text(".nl-how"), pg.inner_text(".nl-how"))
+
+            def strike(notes, hold):
+                for n in notes:
+                    bus.note(True, n, 72, 72)
+                threading.Timer(hold, lambda: [bus.note(False, n, 0, 0) for n in notes]).start()
+
+            def band_attempt(shift=None):
+                pg.locator(".nl-play").click()
+                att = until(pg, lambda: pg.evaluate("() => (document.querySelector('.nl-run') || {dataset: {}}).dataset.attempt || null"), 15000)
+                tl = json.loads(att)
+                for k, c in enumerate(tl):
+                    t = c["start"] + (shift or {}).get(k, 0)
+                    threading.Timer(max(0.0, t - time.time()), strike, (c["notes"], max(0.1, (c["end"] - c["start"]) * 0.8))).start()
+                until(pg, lambda: pg.evaluate("() => !document.querySelector('.nl-run.on') && !!document.querySelector('.nl-verdict')"), 30000)
+                return tl, pg.inner_text(".nl-verdict")
+
+            tl, v = band_attempt()
+            ok("5/4: the band plays the vamp and a bar of the bridge after it", len(tl) >= 5 and tl[1]["start"] - tl[0]["start"] > 0, str(len(tl)))
+            ok("5/4: Bbm… on beat 4: Am7 comes 3 beats after Dm (160 BPM: 1.125 s)", abs((tl[1]["start"] - tl[0]["start"]) - 1.125) < 0.02, str(tl[1]["start"] - tl[0]["start"]))
+            ok("5/4: changes on time are clean", v.startswith("Czysto"), v)
+            tl, v = band_attempt(shift={1: 0.35})
+            ok("5/4: a late change on beat 4 is named", "Jeszcze nie" in v and "Dm → Am7" in v, v)
             b.close()
     finally:
         server.terminate()

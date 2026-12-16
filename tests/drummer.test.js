@@ -112,3 +112,27 @@ test('cha-cha-chá (2.14): bell on every beat, "cza-cza" on 4 and its "and", bas
     for (const [k, n] of held) assert.equal(n, 0, `chacha L${lv} ${k}`);
   }
 });
+
+test('jazz 5/4 (2.15): five beats on a grid of 20, swing family, a chord on beat 4 gets its bass and keys', async () => {
+  const g = GROOVE.jazz54;
+  assert.equal(g.beats, 5);
+  assert.equal(familyOf(g), 'swing');
+  for (const v of Object.values(g.drums)) assert.equal(v.length, g.grid);
+  const { makeKey } = await import('../web/js/theory.js');
+  const key = makeKey('E', -1, 'minor');
+  // Ebm for 3 beats, Bbm7 for 2 (bars 0.6 + 0.4), four times
+  const steps = [];
+  for (let i = 0; i < 4; i++) steps.push({ k: 'chord', d: 1, a: 0, q: 'min', bars: 0.6, lock: 1 }, { k: 'chord', d: 5, a: 0, q: 'm7', bars: 0.4, lock: 1 });
+  const c = jamCycle({ key, prog: { steps }, groove: g, tempo: 172, band: true, role: 'sluchaj', keysOwn: true, drummer: 3, fill: true, rng: seeded(2) });
+  assert.equal(c.bars, 4);
+  const beat = 60 / 172;
+  assert.ok(Math.abs(c.seconds - 4 * 5 * beat) < 1e-6);
+  assert.ok(Math.abs(c.chords[1].start - 3 * beat) < 1e-6, 'Bbm7 on beat 4');
+  const ons = (ch) => c.events.filter((e) => (e.m[0] & 0xf0) === 0x90 && (e.m[0] & 15) === ch);
+  const near = (list, t) => list.some((e) => Math.abs(e.t - t) < 0.06);
+  assert.ok(ons(1).some((e) => Math.abs(e.t - 3 * beat) < 0.06 && e.m[1] % 12 === 10), 'bass Bb on beat 4');
+  assert.ok(near(ons(2), 3 * beat), 'keys on beat 4');
+  const held = new Map();
+  for (const e of c.events) { const k = `${e.m[0] & 15}:${e.m[1]}`; held.set(k, (held.get(k) || 0) + ((e.m[0] & 0xf0) === 0x90 ? 1 : -1)); }
+  for (const [k, n] of held) assert.equal(n, 0, k);
+});

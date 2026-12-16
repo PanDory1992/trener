@@ -111,7 +111,9 @@ export function validate(input) {
   for (const [i, f] of (Array.isArray(p.figures) ? p.figures : []).entries()) {
     const where = `figura ${f && f.id ? `„${f.id}”` : i + 1}`;
     if (!f || !str(f.id) || !str(f.name)) errors.push(`${where}: potrzebne id i nazwa.`);
-    else if (!Number.isInteger(f.track) || f.track < 0) errors.push(`${where}: track to numer ścieżki w melodia.mid (od 0).`);
+    else if (f.section != null && !ids.has(f.section)) errors.push(`${where}: nie ma sekcji „${f.section}”.`);
+    else if (f.section == null && (!Number.isInteger(f.track) || f.track < 0)) errors.push(`${where}: track to numer ścieżki w melodia.mid (od 0), albo section: figura w sekcji.`);
+    else if (f.track != null && (!Number.isInteger(f.track) || f.track < 0)) errors.push(`${where}: track to numer ścieżki w melodia.mid (od 0).`);
     else if (!Number.isInteger(f.startBar) || f.startBar < 1 || !(f.bars > 0)) errors.push(`${where}: startBar od 1 i bars > 0.`);
   }
   if (p.figures && !Array.isArray(p.figures)) errors.push('figures: lista.');

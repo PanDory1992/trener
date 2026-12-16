@@ -215,12 +215,12 @@ test('context bars: your notes there do not count, an early change into the next
 });
 
 test('2.15 5/4: a vamp under the solo is learned once, a figure is its own odcinek and comes first, grading in five', () => {
-  const pack = { v: 1, slug: 'test-piec', artist: 'x', title: 'x', state: 'szkic', key: 'Eb minor', tempo: 172, meter: '5/4', style: 'jazz54',
+  const pack = { v: 1, slug: 'test-piec', artist: 'x', title: 'x', state: 'szkic', key: 'D minor', tempo: 172, meter: '5/4', style: 'jazz54',
     sections: [
-      { id: 'vamp', name: 'Vamp', chart: '| Ebm:3 Bbm7:2 | Ebm:3 Bbm7:2 | Ebm:3 Bbm7:2 | Ebm:3 Bbm7:2 |' },
-      { id: 'A', name: 'A', chart: '| Ebm:3 Bbm7:2 | Ebm:3 Bbm7:2 | Ebm:3 Bbm7:2 | Ebm:3 Bbm7:2 |' },
-      { id: 'B', name: 'Most', chart: '| Cbmaj7:3 Abm7:2 | Bbm7:3 Ebm7:2 | Abm7:3 Db7:2 | Gbmaj7 |' },
-      { id: 'solo', name: 'Solo', chart: '|  Ebm:3 Bbm7:2 | Ebm:3 Bbm7:2 | Ebm:3 Bbm7:2 | Ebm:3 Bbm7:2 |' },
+      { id: 'vamp', name: 'Vamp', chart: '| Dm:3 Am7:2 | Dm:3 Am7:2 | Dm:3 Am7:2 | Dm:3 Am7:2 |' },
+      { id: 'A', name: 'A', chart: '| Dm:3 Am7:2 | Dm:3 Am7:2 | Dm:3 Am7:2 | Dm:3 Am7:2 |' },
+      { id: 'B', name: 'Most', chart: '| Bbmaj7:3 Gm7:2 | Em7b5:3 A7:2 | Dm | Dm |' },
+      { id: 'solo', name: 'Solo', chart: '|  Dm:3 Am7:2 | Dm:3 Am7:2 | Dm:3 Am7:2 | Dm:3 Am7:2 |' },
     ],
     form: ['vamp', 'A', 'B', 'solo', 'A'],
     figures: [{ id: 'vamp', name: 'Vamp fortepianu', section: 'vamp', startBar: 1, bars: 2 }] };
@@ -233,12 +233,12 @@ test('2.15 5/4: a vamp under the solo is learned once, a figure is its own odcin
   assert.equal(L.chunkName(cks[0], m), 'Vamp fortepianu');
   const steps = L.planSession({ chunks: { 'B:1-4': { ...L.newChunkRec(), rung: 1 } } }, m, cks, { day: DAY });
   assert.equal(steps.find((s) => s.kind === 'learn').chunk, 'fig:vamp');
-  // a clean pass of the vamp at 172 in five: Bbm7 enters on beat 4
+  // a clean pass of the vamp at 172 in five: Am7 enters on beat 4
   const tl = timeline(m, cks[0].chords, { beatSec: 60 / 172, beats: 5 });
   assert.ok(Math.abs(tl[1].start - tl[0].start - 3 * 60 / 172) < 1e-9);
   const ok = L.grade(play(m, tl), tl, { beatSec: 60 / 172 });
   assert.ok(ok.clean, ok.tip);
   const late = L.grade(play(m, tl, { shift: { 1: 0.2 } }), tl, { beatSec: 60 / 172 });
   assert.equal(late.stops, 1);
-  assert.match(late.tip, /Ebm → Bbm7/);
+  assert.match(late.tip, /Dm → Am7/);
 });

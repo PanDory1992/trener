@@ -121,6 +121,7 @@ export function validate(input) {
   if (p.melody != null) {
     const m = p.melody;
     if (typeof m !== 'object' || !Number.isInteger(m.track) || m.track < 0) errors.push('melody: track to numer ścieżki w melodia.mid (od 0).');
+    else if (m.shift != null && !(Number.isInteger(m.shift) && Math.abs(m.shift) <= 24)) errors.push('melody: shift to liczba półtonów od −24 do 24.');
     else if (!m.sections || typeof m.sections !== 'object' || !Object.keys(m.sections).length) errors.push('melody: sections, np. {"A": 5} (takt, w którym sekcja zaczyna się w pliku).');
     else for (const [id, bar] of Object.entries(m.sections)) {
       if (!ids.has(id)) errors.push(`melody: nie ma sekcji „${id}”.`);

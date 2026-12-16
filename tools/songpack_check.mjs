@@ -13,6 +13,7 @@ import { analyzeFragment } from '../web/js/review.js';
 import { keyName } from '../web/js/theory.js';
 import { midiFacts } from './midi_facts.mjs';
 import { parseMidi } from '../web/js/arranger.js';
+import * as SL from '../web/js/songlearn.js';
 
 /** Bus events (note on / off) → notes [pitch, t, dur, vel] of one or more channels (0-based). */
 export function eventsToNotes(events, channels) {
@@ -64,7 +65,25 @@ export function runChecks(pack, { midiBytes = null } = {}) {
     const ok = an.key === want || (an.keyConf < 0.2 && an.keyAlt === want);
     out.push({ name: 'Tonacja', ok, detail: `paczka: ${want}, Przegląd słyszy: ${an.key}${an.keyConf < 0.2 ? ` albo ${an.keyAlt}` : ''}` });
   }
-  if (midiBytes) {
+  if (midiBytes && pack.melody) {
+    // 2.16: the file is the melody's source (often somebody's arrangement, with its own harmony and form): what we take
+    // from it is checked: the melody against the pack's chords on strong beats, and two hands within the limits
+    try {
+      const midi = parseMidi(midiBytes);
+      const model = SL.learnModel(pack);
+      const mel = SL.melodyFromMidi(model, midi, pack.melody);
+      const per = model.sections.filter((s) => pack.melody.sections[s.id]).map((s) => `${s.name}: ${mel.filter((n) => n[1] >= s.from * model.meter && n[1] < s.to * model.meter).length}`);
+      out.push({ name: 'Melodia', ok: mel.length > 0 && !per.some((x) => x.endsWith(': 0')), detail: `${mel.length} dźwięków (${per.join(', ')}), ścieżka ${pack.melody.track}` });
+      const fit = melodyFit(model, mel);
+      out.push({ name: 'Melodia a akordy', ok: fit.strong > 0 && fit.fit / fit.strong >= 0.6, detail: `${fit.fit} z ${fit.strong} mocnych dźwięków pasuje do akordu (${fit.strong ? Math.round((fit.fit / fit.strong) * 100) : 0}%)${fit.bad.length ? `; do odsłuchu: ${fit.bad.slice(0, 4).join(', ')}` : ''}` });
+      const h = SL.handsOf(model, mel, { bpm: pack.tempo });
+      out.push({ name: 'Ręce', ok: h.bad.length === 0, detail: h.bad.length ? h.bad.slice(0, 3).join('; ') : 'wersja na dwie ręce w granicach' });
+      const f = midiFacts(midiBytes, { melody: pack.melody.track, harmony: [] });
+      out.push({ name: 'MIDI', ok: null, detail: `plik służy tylko jako melodia (${f.meter}, ${f.bpm} BPM, ${Math.round(f.seconds)} s); harmonia i forma z paczki` });
+    } catch (e) {
+      out.push({ name: 'MIDI', ok: false, detail: `nie odczytałem melodii: ${e.message}` });
+    }
+  } else if (midiBytes) {
     try {
       const midi = parseMidi(midiBytes);
       const f = midiFacts(midiBytes, { melody: -1, harmony: midi.tracks.map((t, k) => (t.drums ? -1 : k)).filter((k) => k >= 0) });
@@ -80,6 +99,25 @@ export function runChecks(pack, { midiBytes = null } = {}) {
     }
   }
   return out;
+}
+
+/**
+ * The melody against the chords: notes on a beat lasting at least about half a beat must be a chord tone (with the
+ * ninth), an eleventh or thirteenth, or a blue note (♭3, ♭5, ♭7 of the chord). { strong, fit, bad }.
+ */
+export function melodyFit(model, mel) {
+  let strong = 0, fit = 0;
+  const bad = [];
+  for (const [p, b, d] of mel) {
+    const inBar = b % model.meter;
+    if (!(Math.abs(inBar - Math.round(inBar)) < 0.05 && d >= 0.45)) continue;
+    strong++;
+    const c = model.chords[SL.chordAtBeat(model, b)];
+    const iv = (((p - c.c.pc) % 12) + 12) % 12;
+    if (c.pcs.has(((p % 12) + 12) % 12) || [3, 5, 6, 9, 10].includes(iv)) fit++;
+    else bad.push(`takt ${Math.floor(b / model.meter) + 1}: ${SL.noteName(p)} nad ${c.text}`);
+  }
+  return { strong, fit, bad };
 }
 
 /** The report as markdown (the part of zrodla.md this tool owns). */

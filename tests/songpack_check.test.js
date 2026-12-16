@@ -57,3 +57,21 @@ test('helpers: enharmonic roots agree, notes from events, the report replaces on
   assert.match(out, /## Historia\n- h/);
   assert.match(withReport('# T\n', '## Sprawdzenia automatyczne (x)\n'), /# T\n\n## Sprawdzenia/);
 });
+
+test('2.16 a pack with a melody: the melody against the chords and the hands are checked, not the file\'s harmony', async () => {
+  const { readFileSync } = await import('node:fs');
+  const dir = new URL('./fixtures/piosenki-nauka/test-melodia/', import.meta.url);
+  const pack = JSON.parse(readFileSync(new URL('piosenka.json', dir), 'utf8'));
+  const checks = runChecks({ ...pack, tempo: 100 }, { midiBytes: new Uint8Array(readFileSync(new URL('melodia.mid', dir))) });
+  const by = Object.fromEntries(checks.map((c) => [c.name, c]));
+  assert.equal(by.Melodia.ok, true, by.Melodia.detail);
+  assert.match(by.Melodia.detail, /A: 11, B: 6/);
+  assert.equal(by['Melodia a akordy'].ok, true, by['Melodia a akordy'].detail);
+  assert.equal(by['Ręce'].ok, true);
+  assert.equal(by.MIDI.ok, null);
+  assert.ok(!by['MIDI: akordy']);
+  // a melody that does not belong: shifted a tritone, it fights the chords
+  const wrong = { ...pack, melody: { track: 0, sections: { A: 6, B: 2 } } };
+  const w = Object.fromEntries(runChecks(wrong, { midiBytes: new Uint8Array(readFileSync(new URL('melodia.mid', dir))) }).map((c) => [c.name, c]));
+  assert.ok(w['Melodia a akordy'].detail.length > 0);
+});

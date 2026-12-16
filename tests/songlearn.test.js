@@ -301,3 +301,15 @@ test('2.16 Koncert and the style surprise: the whole form, open only in tempo', 
   assert.ok(s && s !== 'pop');
   assert.equal(L.surpriseStyle('jazz54'), null);   // nothing else in five
 });
+
+test('2.16 melody.shift moves the file\'s melody into the pack\'s key', async () => {
+  const { parseMidi } = await import('../web/js/arranger.js');
+  const { validate } = await import('../web/js/songpack.js');
+  const dir = new URL('./fixtures/piosenki-nauka/test-melodia/', import.meta.url);
+  const pack = JSON.parse(readFileSync(new URL('piosenka.json', dir), 'utf8'));
+  const midi = parseMidi(readFileSync(new URL('melodia.mid', dir)));
+  const m = L.learnModel(pack);
+  const a = L.melodyFromMidi(m, midi, pack.melody), b = L.melodyFromMidi(m, midi, { ...pack.melody, shift: -2 });
+  assert.deepEqual(b.map((n) => n[0]), a.map((n) => n[0] - 2));
+  assert.match(validate({ ...pack, melody: { ...pack.melody, shift: 1.5 } }).errors.join(' '), /shift/);
+});

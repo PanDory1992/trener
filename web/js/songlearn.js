@@ -487,7 +487,8 @@ export function todayLine(steps, model, cks) {
 }
 
 // --- 2.16 (wydanie E, N2): the melody and two hands -----------------------------------------------------------------
-// pack.melody = { track, sections: { <section id>: <the bar where that section starts in melodia.mid, from 1> } }.
+// pack.melody = { track, sections: { <section id>: <the bar where that section starts in melodia.mid, from 1> }, shift? }
+// (shift: semitones from the file's key to the pack's, e.g. -2 for a file in E minor and a song in D minor).
 // The melody (one line, the highest note at each onset: arranger.skyline) is cut per section and laid on the model's
 // bars. Then the Aranżer makes the easy version for two hands (melody in the right, bass on 1 and 3 in the left).
 // Notes: { p, b (beats from the model's bar 0), d (beats), v, hand ('R' | 'L') }.
@@ -505,7 +506,7 @@ export function melodyFromMidi(model, midi, map) {
     const b0 = (sb - 1) * fileBar, len = (s.to - s.from) * fileBar;
     for (const [p, b, d, v] of line) {
       if (b < b0 - EPS || b >= b0 + len - EPS) continue;
-      out.push([p, s.from * model.meter + (b - b0) * (model.meter / fileBar), Math.min(d, b0 + len - b) * (model.meter / fileBar), v]);
+      out.push([p + (map.shift || 0), s.from * model.meter + (b - b0) * (model.meter / fileBar), Math.min(d, b0 + len - b) * (model.meter / fileBar), v]);
     }
   }
   return out.sort((x, y) => x[1] - y[1]);

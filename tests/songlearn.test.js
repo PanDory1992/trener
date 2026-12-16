@@ -242,3 +242,62 @@ test('2.15 5/4: a vamp under the solo is learned once, a figure is its own odcin
   assert.equal(late.stops, 1);
   assert.match(late.tip, /Dm → Am7/);
 });
+
+test('2.16 melody from the pack MIDI, two hands from the Aranżer, notes graded', async () => {
+  const { parseMidi } = await import('../web/js/arranger.js');
+  const { validate } = await import('../web/js/songpack.js');
+  const dir = new URL('./fixtures/piosenki-nauka/test-melodia/', import.meta.url);
+  const pack = JSON.parse(readFileSync(new URL('piosenka.json', dir), 'utf8'));
+  assert.deepEqual(validate(pack).errors, []);
+  assert.match(validate({ ...pack, melody: { track: 0, sections: { X: 1 } } }).errors.join(' '), /nie ma sekcji „X”/);
+  const midi = parseMidi(readFileSync(new URL('melodia.mid', dir)));
+  const m = L.learnModel(pack);
+  const mel = L.melodyFromMidi(m, midi, pack.melody);
+  // A from file bar 2 lands on model bar 0, B from file bar 6 on model bar 4; the pickup in file bar 1 is not in it
+  assert.equal(mel[0][0], 72);
+  assert.ok(Math.abs(mel[0][1]) < 1e-6);
+  assert.equal(mel.filter((n) => n[1] >= 16).length, 6);
+  assert.ok(!mel.some((n) => n[0] === 67 && n[1] < 0));
+  const h = L.handsOf(m, mel, { bpm: 100 });
+  assert.deepEqual(h.bad, []);
+  assert.ok(h.notes.some((n) => n.hand === 'L') && h.notes.filter((n) => n.hand === 'R').length === mel.length);
+  const right = L.notesIn(m, h.notes, 0, 4, 'prawa');
+  assert.ok(right.every((n) => n.hand === 'R') && right.length === 11);
+  const groups = L.noteGroups(m, L.notesIn(m, h.notes, 0, 1, 'obie'));
+  assert.ok(groups[0].ps.length >= 2, 'bass and melody together on 1');
+  assert.equal(L.groupJudge([groups[0].ps[0] + 12, ...groups[0].ps.slice(1)], groups[0].ps), 'ok', 'an octave higher counts');
+  assert.equal(L.groupJudge([61], groups[0].ps), 'wrong');
+  // grading: written notes at their times (100 BPM, beat 0.6 s)
+  const beat = 0.6, T0 = 50;
+  const exp = L.notesIn(m, h.notes, 0, 4, 'obie').map((n) => ({ p: n.p, t: T0 + n.b * beat, hand: n.hand, gci: L.chordAtBeat(m, n.b), bar: Math.floor(n.b / 4) }));
+  const perfect = exp.map((e) => ({ t: e.t, note: e.p }));
+  assert.ok(L.gradeNotes(perfect, exp, { beatSec: beat }).clean);
+  const missing = perfect.filter((x, k) => k !== 3);
+  const r1 = L.gradeNotes(missing, exp, { beatSec: beat });
+  assert.equal(r1.missed, 1);
+  assert.match(r1.tip, /^Brakuje .* w takcie 1\./);
+  const late = perfect.map((x, k) => (k === 5 ? { ...x, t: x.t + 0.2 } : x));
+  assert.match(L.gradeNotes(late, exp, { beatSec: beat }).tip, /później o 200 ms/);
+  const wrong = perfect.map((x, k) => (k === 0 ? { ...x, note: x.note + 1 } : x));
+  const r3 = L.gradeNotes(wrong, exp, { beatSec: beat });
+  assert.ok(!r3.clean && r3.wrong === 1 && r3.missed === 1);
+  assert.ok(r3.trouble.length >= 1 && r3.entries.length >= 3);
+});
+
+test('2.16 Koncert and the style surprise: the whole form, open only in tempo', () => {
+  const pack = JSON.parse(readFileSync(new URL('./fixtures/piosenki-nauka/test-melodia/piosenka.json', import.meta.url), 'utf8'));
+  const m = L.learnModel(pack);
+  const fc = L.formChords(pack, m);
+  // form A A B A: 4 + 4 + 4 + 4 chords
+  assert.equal(fc.length, 16);
+  assert.deepEqual(fc.slice(0, 5).map((x) => x.gci), [0, 1, 2, 3, 0]);
+  const cks = L.chunks(m);
+  const song = { chunks: { [cks[0].id]: { ...L.newChunkRec(), rung: 4 } } };
+  assert.equal(L.koncertOpen(song, cks), false);
+  song.chunks[cks[1].id] = { ...L.newChunkRec(), rung: 5, gold: true };
+  assert.equal(L.koncertOpen(song, cks), true);
+  assert.equal(L.allGold(song, cks), false);
+  const s = L.surpriseStyle('pop', () => 0.5);
+  assert.ok(s && s !== 'pop');
+  assert.equal(L.surpriseStyle('jazz54'), null);   // nothing else in five
+});

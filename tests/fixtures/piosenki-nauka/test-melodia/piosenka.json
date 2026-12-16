@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "slug": "test-melodia",
+  "artist": "Trener (test)",
+  "title": "Melodia testowa",
+  "composer": "wymyślona do testów",
+  "state": "szkic",
+  "key": "C major",
+  "tempo": 100,
+  "meter": "4/4",
+  "style": "pop",
+  "sections": [
+    { "id": "A", "name": "A", "chart": "| C | Am | F | G |" },
+    { "id": "B", "name": "B", "chart": "| F | G | C | C |" }
+  ],
+  "form": ["A", "A", "B", "A"],
+  "melody": { "track": 0, "sections": { "A": 2, "B": 6 } }
+}

@@ -254,7 +254,15 @@ export function mount(stage, ctx) {
   }
 
   loadKept();
-  loadTakes();
+  loadTakes().then(async () => {
+    // 2.16 Nauka → "Posłuchaj siebie": straight to then and now of that piece
+    const want = (ctx.preset || {}).thenNow;
+    if (!want || !alive) return;
+    let r;
+    try { r = await bus.getJSON('/api/takes'); } catch { return; }
+    const p = (r.pieces || []).find((x) => x.piece === want);
+    if (p && p.takes.length > 1) thenNow(p, p.takes[0].id, p.takes[p.takes.length - 1].id);
+  });
   loadDays().then(async () => {
     const p = ctx.preset || {};
     if (p.fragment) openFragment(p.fragment);

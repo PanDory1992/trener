@@ -11,7 +11,7 @@ export const BAND_MODES = [
 export function songBand({ key, steps, groove, tempo, mode = 'rytm', drummer = 3, barOffset = 0, lead = true, rng = Math.random, polish = true }) {
   const lap = jamCycle({
     key, prog: { steps }, groove, tempo, band: true, keysOwn: true,
-    role: mode === 'calosc' ? 'solo' : 'akordy',
+    role: mode === 'calosc' ? 'solo' : mode === 'perkusja' ? 'wszystko' : 'akordy',   // 2.16 perkusja: drums only (you play both hands)
     drummer, fill: true, crash: barOffset === 0, barOffset, rng, polish,
   });
   const ci = lead ? countIn(groove, tempo, true) : { events: [], seconds: 0 };

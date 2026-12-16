@@ -190,3 +190,14 @@
 [data-theme="warszawa"] .dl-f { background: #e0ad5c; }
 [data-theme="warszawa"] .dl-ff { background: #c97a4a; }
 [data-theme="warszawa"] .dl-fff { background: #b4524c; }
+
+/* 2.16 Nauka piosenki: the map as a street of lanterns. Unknown = an unlit lamp, on the way = a glowing wick, in tempo
+   = a lit lantern, golden = a candle flame on top. */
+[data-theme="warszawa"] .nl-bar { border-radius: 14px 14px 4px 4px; background: #15110d; border-color: #3a3024; color: #6e6352; }
+[data-theme="warszawa"] .nl-bar.st-warm { background: radial-gradient(ellipse at 50% 70%, rgba(224, 173, 92, calc(0.08 + var(--r, 0) * 0.012)), #15110d 75%); color: #b8a37e; border-color: #5a4a33; }
+[data-theme="warszawa"] .nl-bar.st-lit { background: radial-gradient(ellipse at 50% 60%, rgba(224, 173, 92, 0.55), rgba(94, 26, 29, 0.25) 80%); color: #f3e2bd; border-color: var(--brass); box-shadow: 0 0 14px rgba(224, 173, 92, 0.45); }
+[data-theme="warszawa"] .nl-bar.st-gold { background: radial-gradient(ellipse at 50% 55%, #ffe3a3, var(--candle) 55%, #8a5a22 100%); color: #2a1805; border-color: #f4cf86; box-shadow: 0 0 22px rgba(255, 200, 110, 0.7); }
+[data-theme="warszawa"] .nl-bar.st-gold::after { content: ''; position: absolute; left: 50%; top: -11px; width: 7px; height: 11px; margin-left: -3.5px; border-radius: 50% 50% 40% 40%; background: radial-gradient(ellipse at 50% 70%, #fff4cf, #ffb648 60%, transparent 70%); animation: nl-flame 1.6s ease-in-out infinite alternate; }
+@keyframes nl-flame { from { transform: scaleY(0.85) translateY(1px); opacity: 0.85; } to { transform: scaleY(1.1); opacity: 1; } }
+[data-theme="warszawa"] .nl-sec-name { font-family: var(--label); letter-spacing: 0.14em; color: var(--brass); }
+@media (prefers-reduced-motion: reduce) { [data-theme="warszawa"] .nl-bar.st-gold::after { animation: none; } }

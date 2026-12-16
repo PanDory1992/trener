@@ -73,7 +73,7 @@ def main():
         # --- the server: list, one pack, never outside the folder ----------------------------------------------
         code, body = get("/api/song-packs")
         lst = json.loads(body)["packs"]
-        ok("server lists the packs (and the broken one with its reason)", code == 200 and {p["slug"] for p in lst} == {"test-walczyk", "test-piatka", "test-piec", "zepsuta"}, str([p["slug"] for p in lst]))
+        ok("server lists the packs (and the broken one with its reason)", code == 200 and {p["slug"] for p in lst} == {"test-walczyk", "test-piatka", "test-piec", "test-melodia", "zepsuta"}, str([p["slug"] for p in lst]))
         code, body = get("/api/song-pack?slug=test-walczyk")
         ok("one pack as JSON", code == 200 and json.loads(body)["form"] == ["intro", "A", "A", "B", "A"])
         bad = [get(f"/api/song-pack?slug={s}")[0] for s in ("..%2Fsekret", "..", "%2E%2E", "nie-ma")] + [get("/api/song-pack-file?slug=test-walczyk&name=..%2F..%2Fsekret.txt")[0]]

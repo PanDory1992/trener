@@ -7,6 +7,9 @@
 // plays), no stop longer than half a beat.
 import { formSections, meterBeats } from './songpack.js';
 import { chordObj, degreeIn } from './songs.js';
+import { skyline, arrange, checkHands } from './arranger.js';
+import { GROOVES } from './grooves.js';
+import { familyOf } from './drummer.js';
 
 export const LEARN_V = 1;
 const pcOf = (n) => ((n % 12) + 12) % 12;
@@ -481,4 +484,159 @@ export function todayLine(steps, model, cks) {
   if (cold) parts.unshift(`na zimno ${cold === 1 ? 'jeden odcinek' : `${cold} odcinki`}`);
   if (!parts.length) parts.push('całość z zespołem');
   return `Dziś: ${parts.join(', ')}.`;
+}
+
+// --- 2.16 (wydanie E, N2): the melody and two hands -----------------------------------------------------------------
+// pack.melody = { track, sections: { <section id>: <the bar where that section starts in melodia.mid, from 1> } }.
+// The melody (one line, the highest note at each onset: arranger.skyline) is cut per section and laid on the model's
+// bars. Then the Aranżer makes the easy version for two hands (melody in the right, bass on 1 and 3 in the left).
+// Notes: { p, b (beats from the model's bar 0), d (beats), v, hand ('R' | 'L') }.
+
+/** The melody of the model's sections from a parsed MIDI (arranger.parseMidi): [[p, beat, beats, vel]]. */
+export function melodyFromMidi(model, midi, map) {
+  const tr = map && midi && midi.tracks ? midi.tracks[map.track] : null;
+  if (!tr) return [];
+  const fileBar = midi.meter ? (midi.meter[0] * 4) / midi.meter[1] : model.meter;
+  const line = skyline(tr.notes, midi.tpb);
+  const out = [];
+  for (const s of model.sections) {
+    const sb = map.sections ? map.sections[s.id] : null;
+    if (!(sb >= 1)) continue;
+    const b0 = (sb - 1) * fileBar, len = (s.to - s.from) * fileBar;
+    for (const [p, b, d, v] of line) {
+      if (b < b0 - EPS || b >= b0 + len - EPS) continue;
+      out.push([p, s.from * model.meter + (b - b0) * (model.meter / fileBar), Math.min(d, b0 + len - b) * (model.meter / fileBar), v]);
+    }
+  }
+  return out.sort((x, y) => x[1] - y[1]);
+}
+
+/** Chords of the model for the Aranżer: { b0, b1, root, tones, bassPc } in beats (tones without the added ninth). */
+export function arrangerChords(model) {
+  return model.chords.map((c) => {
+    const o = chordObj(c.c);
+    return { b0: c.start * model.meter, b1: (c.start + c.len) * model.meter, root: o.root.pc, tones: o.tones.map((t) => t.pc), bassPc: o.bassPc != null ? o.bassPc : o.root.pc };
+  });
+}
+
+/** Two hands, easy (Aranżer 'latwa'): [{ p, b, d, v, hand }] and the Aranżer's check (an empty list = playable). */
+export function handsOf(model, melody, { level = 'latwa', bpm = 100 } = {}) {
+  if (!melody.length) return { notes: [], bad: [] };
+  const a = arrange({ melody, chords: arrangerChords(model), barBeats: model.meter, bpm, end: model.bars * model.meter }, { level });
+  const notes = [...a.rh.map(([p, b, d, v]) => ({ p, b, d, v, hand: 'R' })), ...a.lh.map(([p, b, d, v]) => ({ p, b, d, v, hand: 'L' }))].sort((x, y) => x.b - y.b || x.p - y.p);
+  return { notes, bad: checkHands(a.notes) };
+}
+
+/** Notes of bars [from, to) for the hands you play ('obie' | 'prawa' | 'lewa'). */
+export function notesIn(model, notes, from, to, hands = 'obie') {
+  const want = hands === 'prawa' ? ['R'] : hands === 'lewa' ? ['L'] : ['R', 'L'];
+  return notes.filter((n) => want.includes(n.hand) && n.b >= from * model.meter - EPS && n.b < to * model.meter - EPS);
+}
+
+/** The chord (gci) sounding at a beat. */
+export function chordAtBeat(model, b) {
+  const bar = b / model.meter;
+  const c = model.chords.find((x) => bar >= x.start - EPS && bar < x.start + x.len - EPS);
+  return c ? c.gci : model.chords.length - 1;
+}
+
+/** Onsets together (within a sixteenth) for Prowadzę: [{ b, ps (pitches), gci }]. */
+export function noteGroups(model, notes) {
+  const out = [];
+  for (const n of [...notes].sort((a, b) => a.b - b.b)) {
+    const last = out[out.length - 1];
+    if (last && n.b - last.b < 0.12) { if (!last.ps.includes(n.p)) last.ps.push(n.p); continue; }
+    out.push({ b: n.b, ps: [n.p], gci: chordAtBeat(model, n.b) });
+  }
+  return out;
+}
+
+/** Prowadzę with notes: 'ok' (every written pitch class held), 'wrong' (a note not written), 'partial'. */
+export function groupJudge(held, ps) {
+  const want = new Set(ps.map(pcOf));
+  const got = new Set([...held].map(pcOf));
+  if ([...got].some((p) => !want.has(p))) return 'wrong';
+  return [...want].every((p) => got.has(p)) ? 'ok' : 'partial';
+}
+
+const HAND_WORD = { R: 'prawa', L: 'lewa' };
+
+/**
+ * One attempt of written notes with the band. expected: [{ p, t (bus seconds), hand, gci, bar }]; played: your
+ * onsets [{ t, note }]. Each written note is matched to the nearest unused key of the same pitch class within half a
+ * beat; nothing there = missed (a stop at that chord), later or earlier than 100 ms = late. A key nobody wrote, in the
+ * range of the hands you play, is wrong. Returns like grade(): { clean, wrong, late, stops, missed, entries, trouble, tip }.
+ */
+export function gradeNotes(played, expected, { beatSec = 0.5, latency = 0, tol = 0.1 } = {}) {
+  const res = { clean: false, wrong: 0, late: 0, stops: 0, missed: 0, offgrid: 0, entries: [], trouble: [], wrongNotes: [] };
+  if (!expected.length) return { ...res, tip: '' };
+  const hs = expected.filter((e) => e.hand === 'L'), rs = expected.filter((e) => e.hand === 'R');
+  const lo = Math.min(...expected.map((e) => e.p)) - 12, hi = Math.max(...expected.map((e) => e.p)) + 12;
+  const split = hs.length && rs.length ? Math.floor((Math.max(...hs.map((e) => e.p)) + Math.min(...rs.map((e) => e.p))) / 2) + 1 : null;
+  const inRange = (n) => n >= lo && n <= hi && (split == null || (hs.length ? true : n >= split - 12));
+  const t0 = expected[0].t, t1 = Math.max(...expected.map((e) => e.t));
+  const keys = played.map((n) => ({ t: n.t - latency, note: n.note, used: false }))
+    .filter((k) => k.t >= t0 - beatSec * 0.6 && k.t <= t1 + beatSec * 0.6 && inRange(k.note)).sort((a, b) => a.t - b.t);
+  const worst = new Map();
+  const mark = (gci, kind) => { const order = { ok: 0, late: 1, wrong: 2, stop: 3 }; if ((order[kind] || 0) >= (order[worst.get(gci)] || 0)) worst.set(gci, kind); };
+  let tip = '';
+  for (const e of [...expected].sort((a, b) => a.t - b.t)) {
+    let best = null;
+    for (const k of keys) if (!k.used && pcOf(k.note) === pcOf(e.p) && Math.abs(k.t - e.t) <= beatSec * 0.5 && (!best || Math.abs(k.t - e.t) < Math.abs(best.t - e.t))) best = k;
+    if (!best) {
+      res.missed++; res.stops++; mark(e.gci, 'stop');
+      if (!tip) tip = `Brakuje ${noteName(e.p)} (${HAND_WORD[e.hand]} ręka) w takcie ${e.bar + 1}.`;
+      continue;
+    }
+    best.used = true;
+    const dt = best.t - e.t;
+    if (Math.abs(dt) > tol) {
+      res.late++; mark(e.gci, 'late');
+      if (!tip) tip = `${noteName(e.p)} w takcie ${e.bar + 1} ${dt > 0 ? 'później' : 'wcześniej'} o ${fmtMs(dt)}.`;
+    } else mark(e.gci, 'ok');
+  }
+  for (const k of keys) {
+    if (k.used) continue;
+    // a key nobody wrote: the nearest written note in time says where
+    const near = expected.reduce((a, e) => (Math.abs(e.t - k.t) < Math.abs(a.t - k.t) ? e : a));
+    res.wrong++; mark(near.gci, 'wrong');
+    res.wrongNotes.push({ gci: near.gci, notes: [k.note] });
+    if (!tip || tip.startsWith(noteName(near.p))) tip = `${noteName(k.note)} zamiast ${noteName(near.p)} w takcie ${near.bar + 1}.`;
+  }
+  const order = [...new Set([...expected].sort((a, b) => a.t - b.t).map((e) => e.gci))];
+  for (const g of order) {
+    const kind = worst.get(g) || 'ok';
+    res.entries.push({ gci: g, kind, at: null });
+    if (kind !== 'ok') res.trouble.push({ gci: g, kind });
+  }
+  res.clean = res.wrong === 0 && res.missed === 0 && res.late === 0;
+  res.tip = res.clean ? 'Czysto.' : tip;
+  return res;
+}
+
+// --- 2.16 (N3): the whole form, Koncert, the style surprise ------------------------------------------------------
+/** The pack's whole form as the model's chords: [{ gci, len }] in the order of the recording (a repeat, or a section
+ * with the same chords as a learned one, plays the learned chords again). */
+export function formChords(pack, model) {
+  const sig = (s) => String(s).replace(/\s+/g, ' ').trim();
+  const bySig = new Map(model.sections.map((s, si) => [sig((formSections(pack).find((f) => f.sec.id === s.id) || {}).sec?.chart ?? ''), si]));
+  const out = [];
+  for (const f of formSections(pack)) {
+    const si = bySig.has(sig(f.sec.chart)) ? bySig.get(sig(f.sec.chart)) : model.sections.findIndex((s) => s.id === f.sec.id);
+    if (si < 0) continue;
+    for (const c of model.chords) if (c.si === si) out.push({ gci: c.gci, si, rel: c.start - model.sections[si].from });
+  }
+  return out;
+}
+
+/** Koncert opens when every odcinek can be played in tempo (rung 4 or more, or golden). */
+export const koncertOpen = (song, cks) => cks.length > 0 && cks.every((c) => { const r = song && song.chunks && song.chunks[c.id]; return !!r && (r.rung >= 4 || r.gold); });
+
+/** Every odcinek golden: the band once plays the song in another style (same meter, another family). */
+export const allGold = (song, cks) => cks.length > 0 && cks.every((c) => song && song.chunks && song.chunks[c.id] && song.chunks[c.id].gold);
+const SURPRISE = ['bossa', 'gospel', 'manouche', 'walc', 'chacha', 'funk', 'reggae', 'swing', 'neosoul', 'tango', 'jazzWalc', 'valseManouche'];
+export function surpriseStyle(groove, rng = Math.random) {
+  const g = GROOVES.find((x) => x.id === groove);
+  const list = SURPRISE.map((id) => GROOVES.find((x) => x.id === id)).filter((x) => x && g && x.beats === g.beats && x.grid / x.beats === g.grid / g.beats && x.id !== g.id && familyOf(x) !== familyOf(g));
+  return list.length ? list[Math.floor(rng() * list.length) % list.length].id : null;
 }

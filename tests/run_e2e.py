@@ -1,6 +1,6 @@
 """Wszystkie zestawy e2e Trenera naraz (12.12.2026).
 
-    python tests/run_e2e.py              wszystkie 30 zestawów, 7 naraz
+    python tests/run_e2e.py              wszystkie 31 zestawów, 7 naraz
     python tests/run_e2e.py --smoke      szybki zestaw dymny (poniżej minuty), na drobne poprawki
     python tests/run_e2e.py jam2 click   tylko te zestawy
     python tests/run_e2e.py -j 4         4 naraz (domyślnie 7)
@@ -30,7 +30,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SUITES = ["e2e", "odsluch", "phone", "scales", "loop", "loop_docelowe", "prio1", "redteam", "freeplay", "piosenki",
           "jam2", "prio2", "palce", "click", "settings_sync", "editor", "drummer", "songband", "pedal", "drill",
-          "improv", "nuty", "progresje", "teoria", "start", "chords", "sessions", "stop", "songpack", "nauka"]
+          "improv", "nuty", "progresje", "teoria", "start", "chords", "sessions", "stop", "songpack", "nauka", "nauka2"]
 # szybki zestaw dymny: serwer, zapis danych, kilka trybów, Stop; razem poniżej minuty
 SMOKE = ["scales", "settings_sync", "stop", "start", "pedal", "chords", "piosenki"]
 # przyspieszony czas (tylko w testach): zestaw -> ile razy szybciej gra zegar jego serwera, przeglądarki
@@ -41,7 +41,7 @@ FAST = {"e2e": 3, "loop": 3, "loop_docelowe": 3, "redteam": 3, "stop": 3, "impro
         # x2: fałszywy pianista gra „w tempie” i Trener ocenia czas, albo Trener sam przechodzi dalej, zanim
         # test odczyta ekran; przy x3 i 7 zestawach na 4 rdzeniach to bywało niestabilne
         "drill": 2, "teoria": 2, "editor": 2, "prio1": 2, "prio2": 2, "palce": 2, "jam2": 2,
-        "nuty": 2, "nauka": 2}
+        "nuty": 2, "nauka": 2, "nauka2": 2}
 # freeplay zostaje w prawdziwym czasie: rozpoznaje „równo / w tempie” z odstępów między nutami, a przy x2
 # pod pełnym obciążeniem co przebieg mylił się w innym miejscu
 PORT0 = 48110          # pierwsze porty zestawów: 48110/48111, 48112/48113, ... (daleko od 47800 / 47810 / 47900 / 47910)
@@ -173,7 +173,7 @@ def main(argv=None):
         except (AttributeError, ValueError):
             pass
     ap = argparse.ArgumentParser(description="Zestawy e2e Trenera równolegle")
-    ap.add_argument("suites", nargs="*", help="nazwy zestawów (domyślnie wszystkie 30)")
+    ap.add_argument("suites", nargs="*", help="nazwy zestawów (domyślnie wszystkie 31)")
     ap.add_argument("-j", "--jobs", type=int, default=7, help="ile zestawów naraz (domyślnie 7)")
     ap.add_argument("--smoke", action="store_true", help="szybki zestaw dymny: " + ", ".join(SMOKE))
     ap.add_argument("--out", default=str(Path(tempfile.gettempdir()) / "trener-e2e"), help="folder na kopie i logi")

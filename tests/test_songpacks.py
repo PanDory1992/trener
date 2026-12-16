@@ -27,7 +27,7 @@ for d in src.iterdir():
 
 packs = m.song_packs()
 slugs = [p["slug"] for p in packs]
-assert sorted(slugs) == ["test-piatka", "test-piec", "test-walczyk", "zepsuta"], packs
+assert sorted(slugs) == ["test-melodia", "test-piatka", "test-piec", "test-walczyk", "zepsuta"], packs
 assert "Zla Nazwa" not in slugs
 broken = next(p for p in packs if p["slug"] == "zepsuta")
 assert "JSON" in broken["error"], broken

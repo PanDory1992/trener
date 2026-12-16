@@ -117,6 +117,16 @@ export function validate(input) {
     else if (!Number.isInteger(f.startBar) || f.startBar < 1 || !(f.bars > 0)) errors.push(`${where}: startBar od 1 i bars > 0.`);
   }
   if (p.figures && !Array.isArray(p.figures)) errors.push('figures: lista.');
+  // 2.16: the melody in melodia.mid, section by section
+  if (p.melody != null) {
+    const m = p.melody;
+    if (typeof m !== 'object' || !Number.isInteger(m.track) || m.track < 0) errors.push('melody: track to numer ścieżki w melodia.mid (od 0).');
+    else if (!m.sections || typeof m.sections !== 'object' || !Object.keys(m.sections).length) errors.push('melody: sections, np. {"A": 5} (takt, w którym sekcja zaczyna się w pliku).');
+    else for (const [id, bar] of Object.entries(m.sections)) {
+      if (!ids.has(id)) errors.push(`melody: nie ma sekcji „${id}”.`);
+      else if (!Number.isInteger(bar) || bar < 1) errors.push(`melody: sekcja „${id}” zaczyna się w takcie od 1.`);
+    }
+  }
   if (p.ref && p.ref.seconds != null && !(p.ref.seconds > 0)) errors.push('ref.seconds: długość nagrania w sekundach.');
   return { ok: errors.length === 0, errors, warnings };
 }

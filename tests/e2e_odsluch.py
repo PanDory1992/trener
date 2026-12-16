@@ -103,6 +103,21 @@ def main():
             a = ((data.get("modes") or {}).get("odsluch") or {}).get("answers", {}).get("akcenty", {})
             ok("the answer is saved", a.get("pick") == "1" and a.get("verdict") in ("zmiana lepsza", "obecny lepszy") and a.get("sound") is True and a.get("note") == "hi-hat za glosny", str(a))
 
+            # 2.14: a new style to hear before a song uses it (cha-cha-chá for Sway)
+            card = pg.locator(".od-style[data-style=chacha]")
+            ok("a new style card: Cha-cha-chá for Sway", card.count() == 1 and "Cha-cha-chá" in card.inner_text() and "Sway" in card.inner_text())
+            played.clear()
+            card.get_by_role("button", name="▶ Posłuchaj").click()
+            pg.wait_for_timeout(3000)
+            bells = [x for x in played if x[1] == 0x99 and x[2] == 53]
+            ok("the style plays: the bell on the beat, bass and keys", len(bells) >= 4 and {0x91, 0x92} <= {x[1] for x in played}, str(len(bells)))
+            card.get_by_role("button", name="■ Posłuchaj").click()
+            card.get_by_role("button", name="Brzmi", exact=True).click()
+            pg.wait_for_timeout(1800)
+            data = json.loads(urllib.request.urlopen(BASE + "/api/data").read())
+            sv = ((data.get("modes") or {}).get("odsluch") or {}).get("styles", {}).get("chacha", {})
+            ok("the style verdict is saved", sv.get("verdict") == "brzmi", str(sv))
+
             pg.reload()
             pg.wait_for_timeout(1500)
             pg.click(".nav-item[data-view=mapa]")

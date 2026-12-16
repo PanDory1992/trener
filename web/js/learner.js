@@ -214,7 +214,7 @@ export function grooveTags(g) {
   if (g.swing) t.push('R3');
   if (g.id === 'manouche') t.push('A2', 'R3');
   if (g.id === 'valseManouche') t.push('A2');
-  if (['funk', 'purdie', 'neosoul', 'hiphop', 'disco', 'salsa', 'samba', 'bossa', 'afrobeat', 'reggae', 'rumbaManouche'].includes(g.id)) t.push('R4');
+  if (['funk', 'purdie', 'neosoul', 'hiphop', 'disco', 'salsa', 'chacha', 'samba', 'bossa', 'afrobeat', 'reggae', 'rumbaManouche'].includes(g.id)) t.push('R4');
   if (/^(5|7|9|11|13)\//.test(g.meter || '') || ['lesnoto', 'karsilama', 'cocek'].includes(g.id)) t.push('R6');
   return t;
 }

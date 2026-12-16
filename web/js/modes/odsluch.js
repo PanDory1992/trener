@@ -5,7 +5,8 @@
 import * as bus from '../bus.js';
 import * as store from '../store.js';
 import { el, fill } from '../ui.js';
-import { TESTS, pair } from '../listening.js';
+import { TESTS, pair, NEW_STYLES, styleDemo } from '../listening.js';
+import { GROOVE } from '../grooves.js';
 
 const PICKS = [['1', 'Lepiej 1'], ['same', 'Bez różnicy'], ['2', 'Lepiej 2']];
 
@@ -13,6 +14,7 @@ export function mount(stage, ctx) {
   const st = store.mode('odsluch');
   if (!st.answers) st.answers = {};
   if (!st.order) st.order = {};
+  if (!st.styles) st.styles = {};
   let i = Math.max(0, TESTS.findIndex((t) => !st.answers[t.id]));
   if (i < 0 || i >= TESTS.length) i = 0;
   let alive = true, timer = null, playing = null;
@@ -75,7 +77,32 @@ export function mount(stage, ctx) {
       el('div', { class: 'od-nav' },
         el('button', { class: 'btn ghost', disabled: i === 0, onclick: () => { if (playing) stop(); i--; render(); } }, '← Poprzednia'),
         el('button', { class: 'btn ghost', disabled: i === TESTS.length - 1, onclick: () => { if (playing) stop(); i++; render(); } }, 'Następna →')),
-      done === TESTS.length ? el('p', { class: 'od-end' }, 'Wszystkie pary ocenione. Daj znać Claude: odpowiedzi są zapisane w Trenerze i zdecydują, co zmienić w zespole.') : null);
+      done === TESTS.length ? el('p', { class: 'od-end' }, 'Wszystkie pary ocenione. Daj znać Claude: odpowiedzi są zapisane w Trenerze i zdecydują, co zmienić w zespole.') : null,
+      NEW_STYLES.map(styleCard));
+  }
+
+  // 2.14: a new style before a song uses it: listen once, say whether it sounds like the real thing
+  function styleCard(s) {
+    const a = st.styles[s.id] || {};
+    const on = playing === `style:${s.id}`;
+    const set = (k, v) => { st.styles[s.id] = { ...(st.styles[s.id] || {}), [k]: v, at: new Date().toISOString() }; store.save(); };
+    return el('section', { class: 'od-style', 'data-style': s.id },
+      el('h2', {}, `Nowy styl: ${GROOVE[s.groove] ? GROOVE[s.groove].name : s.groove}`, el('span', { class: 'muted' }, ` · do piosenki ${s.song}`)),
+      el('p', {}, s.ask),
+      el('div', { class: 'od-play' },
+        el('button', { class: 'btn big' + (on ? ' primary' : ''), onclick: () => (on ? stop() : playStyle(s)) }, on ? '■ Posłuchaj' : '▶ Posłuchaj'),
+        ...[['brzmi', 'Brzmi'], ['nie', 'Nie brzmi']].map(([v, label]) => el('button', { class: 'btn' + (a.verdict === v ? ' primary' : ''), onclick: () => { set('verdict', v); render(); } }, label))),
+      a.verdict ? el('textarea', { class: 'od-note', rows: 2, placeholder: a.verdict === 'nie' ? 'Co nie tak? (np. dzwonek za głośno, bas za wolno)' : 'Słowo od siebie (nie trzeba)', oninput: (e) => set('note', e.target.value) }, a.note || '') : null,
+      a.verdict ? el('p', { class: 'muted' }, a.verdict === 'brzmi' ? 'Zapisane. Styl zostaje w piosence.' : 'Zapisane. Claude poprawi styl i da znać, kiedy posłuchać jeszcze raz.') : null);
+  }
+  function playStyle(s) {
+    clearTimeout(timer);
+    bus.stop();
+    const d = styleDemo(s.id);
+    playing = `style:${s.id}`;
+    render();
+    bus.play(d.events, { lead: 0.3, label: `Odsłuch stylu: ${GROOVE[s.groove] ? GROOVE[s.groove].name : s.groove}` });
+    timer = setTimeout(() => { if (alive) { playing = null; render(); } }, (d.seconds + 0.3) * 1000);
   }
   render();
   // 2.9.5/2.9.6: Stop and Esc also cancel the second version, which waits on its own timer

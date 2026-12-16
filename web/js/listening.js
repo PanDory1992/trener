@@ -107,3 +107,27 @@ export function pair(id) {
   const b = toEvents(T.change(toNotes(a), { beat, beats, total: at }));
   return { a, b, seconds: at };
 }
+
+// 2.14: a new band style is heard before a song uses it (plan „Nauka piosenki”, ryzyko „nowy styl brzmi sztucznie”).
+// The band exactly as it will play the song (with the polish of 2.8), about 16 s, and one question.
+export const NEW_STYLES = [
+  { id: 'chacha', groove: 'chacha', prog: 'jazzMoll', key: ['D', 0, 'minor'], tempo: 120, song: 'Sway',
+    ask: 'Czy to brzmi jak cha-cha-chá z płyt lat 50.? Słuchaj dzwonka na każdą ćwierćnutę i „cza-cza” na czwórce.' },
+];
+
+/** One new style as bus events: { events, seconds }. */
+export function styleDemo(id) {
+  const T = NEW_STYLES.find((x) => x.id === id);
+  const key = makeKey(...T.key);
+  const prog = progFor(T.prog);
+  const rng = seeded(11);
+  const events = [];
+  let at = 0, prevVoicing = null;
+  for (let lap = 0; at < 15; lap++) {
+    const c = jamCycle({ key, prog, groove: T.groove, tempo: T.tempo, band: true, role: 'sluchaj', keysOwn: true, drummer: 3, fill: at + 8 >= 15, crash: lap > 0, barOffset: lap * 4, prevVoicing, rng });
+    events.push(...c.events.map((e) => ({ ...e, t: e.t + at })));
+    prevVoicing = c.chords[c.chords.length - 1].voicing;
+    at += c.seconds;
+  }
+  return { events: events.sort((x, y) => x.t - y.t), seconds: at };
+}

@@ -93,3 +93,22 @@ test('1.31: new styles play on every drummer level and keep their own pulse', as
   const vw = GROOVE.valseManouche.comp;
   assert.ok(vw.find(([s]) => s === 4)[3] > vw.find(([s]) => s === 0)[3]);
 });
+
+test('cha-cha-chá (2.14): bell on every beat, "cza-cza" on 4 and its "and", bass on 1 and 3, clave untouched by the drummer', () => {
+  const g = GROOVE.chacha;
+  assert.equal(familyOf(g), 'latin');
+  assert.deepEqual([...g.drums[53]].map((c, i) => (c !== '.' ? i : -1)).filter((i) => i >= 0), [0, 4, 8, 12]);
+  assert.deepEqual([...g.drums[43]].map((c, i) => (c !== '.' ? i : -1)).filter((i) => i >= 0), [12, 14]);
+  assert.deepEqual(g.bass.map(([s]) => s), [0, 8, 14]);
+  for (const v of Object.values(g.drums)) assert.equal(v.length, g.grid);
+  const cha = (lv) => phrase(g, lv, 4).map((b) => b.filter((h) => h.n === 37).map((h) => h.step).join(',')).join('|');
+  assert.equal(cha(4), cha(2));
+  const C = keyAt(2, 'minor');
+  const prog = PROGRESSIONS.find((p) => p.id === 'jazzMoll');
+  for (const lv of [1, 3]) {
+    const c = jamCycle({ key: C, prog, groove: g, tempo: 120, band: true, role: 'sluchaj', drummer: lv, fill: true, crash: true, rng: seeded(5) });
+    const held = new Map();
+    for (const e of c.events) { const k = `${e.m[0] & 15}:${e.m[1]}`; held.set(k, (held.get(k) || 0) + ((e.m[0] & 0xf0) === 0x90 ? 1 : -1)); }
+    for (const [k, n] of held) assert.equal(n, 0, `chacha L${lv} ${k}`);
+  }
+});

@@ -202,6 +202,12 @@ export const GROOVES = [
     drums: { 36: 'X..x........', 38: '....X...o...', 42: 'x...x...x...' },
     bass: [[0, 'R', 3], [3, 'R', 1], [4, '5', 4], [8, '5', 4]],
     comp: [[4, 3, 'C', 72], [8, 3, 'C', 58]] },
+  // 2.14 (wydanie C planu „Nauka piosenki”: Sway): cha-cha-chá z Hawany lat 50., wolniejszy brat mambo
+  { id: 'chacha', name: 'Cha-cha-chá', family: 'latin', meter: '4/4', beats: 4, grid: 16, tempo: 120, range: [100, 136], swing: 0, color: 'sevenths', suggest: { major: 'iiVI', minor: 'jazzMoll' },
+    why: 'Kuba lat 50. („Sway”, „Tea for Two cha-cha”): dzwonek gra każdą ćwierćnutę, güiro szura długo-krótko-krótko, a na czwórce i „i” po niej słychać „cza-cza” (stąd nazwa: 4-i-1 = cza-cza-czá). Bas na „raz” i na trójce, z krótkim dojściem na „i” po czwórce. Bez swingu, ósemki równe. Na fortepianie: akord na „raz”, na „i” po dwójce i krótko na 4-i.',
+    drums: { 36: 'x.......x.......', 53: 'X...x...X...x...', 42: 'x.oox.oox.oox.oo', 37: '............x.x.', 43: '............X.X.' },
+    bass: [[0, 'R', 6], [8, '5', 4], [14, 'R', 2]], bassAlt: [[0, 'R', 6], [8, '5', 4], [12, '5', 2], [14, 'app', 2]],
+    comp: [[0, 2, 'C', 66], [6, 2, 'C', 58], [12, 1, 'C', 62], [14, 1, 'C', 64]] },
 ];
 export const GROOVE = Object.fromEntries(GROOVES.map((g) => [g.id, g]));
 
@@ -458,7 +464,7 @@ export function countIn(groove, tempo, band) {
 const GROUPED = [
   ['Pop, rock, soul', ['pop', 'ballada', 'rock', 'poppunk', 'powerballad', 'folk', 'halftime', 'motown', 'disco', 'funk', 'neosoul', 'hiphop', 'gospel', 'country', 'rocknroll']],
   ['Jazz i blues', ['swing', 'bebop', 'manouche', 'valseManouche', 'rumbaManouche', 'jazz2', 'jazzBallada', 'jazzWalc', 'shuffle', 'purdie', 'slowblues', 'walc']],
-  ['Ze świata', ['bossa', 'samba', 'salsa', 'tango', 'reggae', 'afrobeat', 'mazurek', 'cocek', 'lesnoto', 'karsilama']],
+  ['Ze świata', ['bossa', 'samba', 'salsa', 'chacha', 'tango', 'reggae', 'afrobeat', 'mazurek', 'cocek', 'lesnoto', 'karsilama']],
 ];
 export const GROOVE_GROUPS = (() => {
   const listed = new Set(GROUPED.flatMap(([, ids]) => ids));

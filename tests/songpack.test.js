@@ -105,3 +105,25 @@ test('the band plays the whole form of a pack: bars, chords and time as the pack
   assert.deepEqual(q.steps.slice(0, 2).map((s) => s.bars), [0.75, 0.25]);
   assert.equal(songBand({ key: q.key, steps: q.steps, groove: 'swing', tempo: 140, lead: false, rng: () => 0.5 }).bars, P.formBars(load('test-piatka')));
 });
+
+// 2.14: Miki's real packs live only on the PC (CodexPedalModes/piosenki-nauka, never in this repo); when the folder
+// is there, every pack must pass the validator and cut into odcinki for Nauka. Skipped elsewhere (cloud, e2e copies).
+test('real packs on the PC: valid, and Nauka can learn them', async (t) => {
+  const { existsSync, readdirSync } = await import('node:fs');
+  const dir = new URL('../../piosenki-nauka/', import.meta.url);
+  if (!existsSync(dir)) { t.skip('no piosenki-nauka folder here'); return; }
+  const L = await import('../web/js/songlearn.js');
+  for (const slug of readdirSync(dir)) {
+    const f = new URL(`${slug}/piosenka.json`, dir);
+    if (!existsSync(f)) continue;
+    const pack = JSON.parse(readFileSync(f, 'utf8'));
+    const r = P.validate(pack);
+    assert.deepEqual(r.errors, [], slug);
+    assert.equal(pack.slug, slug);
+    const lc = P.lengthCheck(pack);
+    if (lc.ok != null) assert.ok(lc.ok, `${slug}: form ${Math.round(lc.expected)} s, recording ${lc.actual} s`);
+    const cks = L.chunks(L.learnModel(pack));
+    assert.ok(cks.length > 0, slug);
+    for (const c of cks) assert.ok(c.to - c.from >= 1 && c.to - c.from <= 6, `${slug} ${c.id}`);
+  }
+});

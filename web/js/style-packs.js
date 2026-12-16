@@ -38,7 +38,7 @@ export const STYLE_PACKS = [
     listen: ['Czardasz (Monti)', 'Hava Nagila', 'Mazurki Chopina'],
     tries: ['Wolny wstęp bez tempa, potem nagle szybko.', 'Mazurek: akcent na 2 albo 3, nie na 1.', 'Dominanta z małą noną: E7♭9 w a-moll.'] },
   { id: 'afrokuba', name: 'Afro-Kuba', line: 'Klawe, montuno i bas, który wyprzedza akord.',
-    grooves: ['salsa'], progs: ['oyeComo', 'dorycki', 'cadence'],
+    grooves: ['salsa', 'chacha'], progs: ['oyeComo', 'dorycki', 'cadence'],
     listen: ['Oye Como Va', 'El Cuarto de Tula', 'Chan Chan'],
     tries: ['Prawa: montuno, oktawy na przemian z akordem.', 'Bas na „i” po dwójce i na 4, nigdy na 1.', 'Klawe 2–3: zagraj ją sam jednym dźwiękiem.'] },
   { id: 'brazylia', name: 'Brazylia', line: 'Bossa i samba: miękkie septymy i synkopa jak gitara.',

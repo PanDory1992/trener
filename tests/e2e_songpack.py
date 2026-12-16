@@ -163,6 +163,14 @@ def main():
             secs = pg.locator(".sec-row .pick").all_inner_texts()
             ok("Piątka: Vamp, Vamp (2. raz), Most, Vamp (3. raz)", [s.split("\n")[0].strip() for s in secs] == ["Vamp", "Vamp (2. raz)", "Most", "Vamp (3. raz)"], str(secs))
             ok("Piątka: d-moll from the pack", "d-moll" in pg.inner_text(".key-row"))
+
+            # --- 2.14: a pack in Nauka: each section of the form once, in the pack's key and style -------------------
+            pg.locator(".learn-btn").click()
+            until(pg, lambda: pg.locator(".nl-bar").count() > 0, 8000)
+            ok("Nauka opens the pack: Vamp and Most once each (6 bars)", pg.locator(".nl-sec-name").all_inner_texts() == ["VAMP", "MOST"] or [t.lower() for t in pg.locator(".nl-sec-name").all_inner_texts()] == ["vamp", "most"], str(pg.locator(".nl-sec-name").all_inner_texts()))
+            ok("…6 bars on the map", pg.locator(".nl-bar").count() == 6, str(pg.locator(".nl-bar").count()))
+            ok("…the pack's title and the first step", "Piątka testowa" in pg.inner_text(".nl-head") and "Posłuchaj całości" in pg.inner_text(".nl-task"))
+            pg.screenshot(path=str(shots / "nauka-paczka.png"))
             b.close()
     finally:
         server.terminate()

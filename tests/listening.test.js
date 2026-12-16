@@ -36,3 +36,17 @@ test('the changes themselves: fewer keys hits, thinner keys chords, louder bass'
   const avg = (ns) => ns.reduce((s, n) => s + n.v, 0) / ns.length;
   assert.ok(avg(byCh(bl.b, 1)) > avg(byCh(bl.a, 1)) + 10);
 });
+
+test('2.14 a new style to hear first: cha-cha-chá in D minor, about 16 s, drums bass and keys, every note closed', async () => {
+  const { NEW_STYLES, styleDemo } = await import('../web/js/listening.js');
+  assert.ok(NEW_STYLES.some((s) => s.id === 'chacha'));
+  const d = styleDemo('chacha');
+  assert.ok(d.seconds >= 15 && d.seconds <= 24, String(d.seconds));
+  const chans = new Set(d.events.map((e) => e.m[0] & 15));
+  for (const ch of [9, 1, 2]) assert.ok(chans.has(ch), `channel ${ch + 1}`);
+  // the bell on every beat (53)
+  assert.ok(d.events.filter((e) => (e.m[0] & 0xf0) === 0x90 && e.m[0] % 16 === 9 && e.m[1] === 53).length >= 24);
+  const held = new Map();
+  for (const e of d.events) { const k = `${e.m[0] & 15}:${e.m[1]}`; held.set(k, (held.get(k) || 0) + ((e.m[0] & 0xf0) === 0x90 ? 1 : -1)); }
+  for (const [k, n] of held) assert.equal(n, 0, k);
+});

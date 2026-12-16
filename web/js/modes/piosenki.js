@@ -145,6 +145,15 @@ export function mount(stage, ctx) {
       el('button', { class: `pick small ${st.autoLights ? 'on' : ''}`, onclick: () => { st.autoLights = !st.autoLights; store.save(); renderCard(); } }, st.autoLights ? 'Światła: auto' : 'Światła: pełne'));
   }
 
+  /** 2.13: "Naucz się" opens Nauka piosenki on this song; once learning, how far (golden odcinki). */
+  function learnButton(song) {
+    const n = (store.mode('nauka').songs || {})[song.id];
+    const cs = n && n.chunks ? Object.values(n.chunks) : [];
+    const gold = cs.filter((c) => c.gold).length;
+    return el('button', { class: 'btn primary small learn-btn', title: 'Tryb Nauka: piosenka po kawałku, z planem na każdy dzień', onclick: () => ctx.go && ctx.go('nauka', { preset: { song: song.id } }) },
+      cs.length ? `Ucz się dalej${gold ? ` · złote: ${gold} z ${cs.length}` : ''}` : 'Naucz się');
+  }
+
   // --- list -----------------------------------------------------------------------------------------------------
   function renderList() {
     const sel = current();
@@ -505,6 +514,7 @@ export function mount(stage, ctx) {
     fill(card,
       el('div', { class: 'song-head' },
         el('h2', {}, song.title),
+        learnButton(song),
         song.isPack ? el('div', { class: 'pack-head' },
           el('span', { class: 'muted' }, song.pack.artist),
           el('span', { class: `pack-state s-${song.pack.state}`, title: 'Stan paczki: szkic → sprawdzona automatycznie → potwierdzona przez ciebie' }, STATE_NAMES[song.pack.state] || song.pack.state),

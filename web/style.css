@@ -1820,3 +1820,42 @@ body[data-view="granie"] .jam-board .jb-name { font-size: 40px; }
 .chk-chord.now { color: var(--accent); }
 .chk-unsure { font-size: 14px; color: var(--accent); }
 .chk-note { flex: 1 1 220px; min-width: 180px; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; }
+
+/* 2.13 Nauka piosenki: the map of bars (dark → warm → lit → gold), splinters as red lines, one task at a time */
+.nl-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.nl-today { font-size: 17px; color: var(--ink-2); margin: 4px 0 0; }
+.nl-map { display: flex; flex-wrap: wrap; gap: 14px 18px; margin: 10px 0 4px; }
+.nl-sec { display: flex; flex-direction: column; gap: 4px; }
+.nl-sec-name { font-size: 14px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.nl-bars { display: flex; gap: 3px; }
+.nl-bar { position: relative; min-width: 58px; height: 46px; padding: 0 6px; border: 1px solid var(--edge); border-radius: 6px; font: inherit; font-size: 14px; color: var(--ink-3); background: var(--sunk); cursor: pointer; transition: background .4s, box-shadow .4s, color .4s; }
+.nl-bar.first { margin-left: 6px; }
+.nl-bar.st-warm { color: var(--ink-2); background: color-mix(in srgb, var(--c-song) calc(8% + var(--r, 0) * 1%), var(--sunk)); }
+.nl-bar.st-warm.r1 { --r: 4; } .nl-bar.st-warm.r2 { --r: 10; } .nl-bar.st-warm.r3 { --r: 16; } .nl-bar.st-warm.r4 { --r: 24; }
+.nl-bar.st-lit { color: var(--ink); background: color-mix(in srgb, var(--c-song) 42%, var(--sunk)); box-shadow: 0 0 10px color-mix(in srgb, var(--c-song) 45%, transparent); }
+.nl-bar.st-gold { color: #2a1e05; background: linear-gradient(180deg, #ffe08a, #e0b44a); border-color: #f2c94c; box-shadow: 0 0 14px rgba(242, 201, 76, .55); }
+.nl-bar.cur { outline: 2px solid var(--accent); outline-offset: 1px; }
+.nl-bar.now { outline: 2px solid var(--ink); }
+.nl-bar.splinter::before { content: ''; position: absolute; left: calc(var(--sp, 0%) - 2px); top: -5px; bottom: -5px; width: 4px; border-radius: 2px; background: var(--bad); box-shadow: 0 0 6px var(--bad); }
+.nl-progress { margin: 2px 0 12px; font-size: 15px; }
+.nl-task { max-width: 760px; }
+.nl-step { font-size: 14px; }
+.nl-what { font-size: 24px; margin: 2px 0 4px; }
+.nl-how { font-size: 17px; color: var(--ink-2); margin: 0 0 8px; }
+.nl-run { display: flex; align-items: baseline; gap: 18px; min-height: 76px; }
+.nl-now { font-size: 60px; font-weight: 700; line-height: 1.1; color: var(--ink-3); }
+.nl-run.on .nl-now { color: var(--ink); }
+.nl-next { font-size: 20px; }
+.nl-say { min-height: 1.4em; margin: 2px 0; font-size: 16px; }
+.nl-say.bad { color: var(--bad); }
+.nl-verdict { margin: 8px 0; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--edge); font-size: 17px; }
+.nl-verdict.good { border-color: var(--good); }
+.nl-verdict.good b { color: var(--good); }
+.nl-verdict.try b { color: var(--warn); }
+.nl-extra { margin: 6px 0 0; color: var(--ink-2); }
+.nl-nextstep { font-size: 16px; color: var(--ink-2); }
+.nl-tempo { display: inline-flex; align-items: center; gap: 6px; }
+.nl-tempo b { min-width: 2.4em; text-align: center; }
+.learn-btn { margin-left: 4px; }
+body.compact .nl-bar { min-width: 14px; height: 18px; padding: 0; font-size: 0; }
+body.compact .nl-now { font-size: 44px; }

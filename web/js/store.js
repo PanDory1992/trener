@@ -12,6 +12,7 @@ export const MODES = {
   mapa: { title: 'Mapa', long: 'Mapa', color: 'var(--c-plan)', blurb: 'Co można: narzędzia, style, obok tego, co robisz.' },
   aranzer: { title: 'Aranżer', long: 'Aranżer', color: 'var(--c-jam)', blurb: 'Ulubiony utwór z pliku MIDI na twoje dwie ręce.' },
   odsluch: { title: 'Odsłuch zespołu', long: 'Odsłuch zespołu', color: 'var(--c-jam)', blurb: 'Osiem par na ślepo: co sprawia, że zespół brzmi lepiej.' },
+  nauka: { title: 'Nauka piosenki', long: 'Nauka piosenki', color: 'var(--c-song)', blurb: 'Jedna piosenka po kawałku: odcinki, drzazgi, sesja dnia i całość z zespołem.' },
   songcheck: { title: 'Sprawdź piosenkę', long: 'Sprawdź piosenkę', color: 'var(--c-jam)', blurb: 'Zespół gra przygotowaną piosenkę; mówisz, czy brzmi jak oryginał.' },
   pracownia: { title: 'Pracownia', long: 'Pracownia',  color: 'var(--c-jam)', blurb: 'Twój fragment w pętli, wolniej, jedną ręką, w innej tonacji.' },
   muzyka: { title: 'Moja muzyka', long: 'Moja muzyka', color: 'var(--c-plan)', blurb: 'Co zagrałeś, złapałeś i zachowałeś, z przeglądem harmonii.' },

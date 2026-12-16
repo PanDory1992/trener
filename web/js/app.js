@@ -44,12 +44,13 @@ import * as pracownia from './modes/pracownia.js';
 import * as aranzer from './modes/aranzer.js';
 import * as odsluch from './modes/odsluch.js';
 import * as songcheck from './modes/songcheck.js';
+import * as nauka from './modes/nauka.js';
 import { installChordUI, nameAttrs } from './chordui.js';
 import { DRILLS } from './modes/cwicz.js';
 import { healthIssues, healthSources } from './health.js';
 import { placesUsage } from './usage.js';
 
-const ENGINES = { start: { mount: startMount }, umiem: { mount: mountUmiem }, muzyka, granie, mapa, pracownia, aranzer, odsluch, songcheck, cwicz, echo, dynamika, akordy, docelowe, ucho, aksak, improv, wolne, kolo, jam, piosenki, palce, nuty, progresje, teoria };
+const ENGINES = { start: { mount: startMount }, umiem: { mount: mountUmiem }, muzyka, granie, mapa, pracownia, aranzer, odsluch, songcheck, nauka, cwicz, echo, dynamika, akordy, docelowe, ucho, aksak, improv, wolne, kolo, jam, piosenki, palce, nuty, progresje, teoria };
 const NAV = ['palce', 'echo', 'dynamika', 'akordy', 'docelowe', 'ucho', 'aksak', 'improv'];
 // 1.26 (W-26): the menu by what you want to do: play, understand, practise, listen
 const NAV_GROUPS = [

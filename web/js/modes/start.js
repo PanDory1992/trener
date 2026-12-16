@@ -27,7 +27,7 @@ import { MODES } from '../store.js';
 const DEBT_NAME = { echo: 'Echo', dynamika: 'Echo dynamiki', akordy: 'Siłownia', docelowe: 'Nuty docelowe', ucho: 'Ze słuchu', aksak: 'Aksak', improv: 'Improwizacja' };
 
 /** The views whose last use "Graj dalej" offers. */
-export const RESUMABLE = ['kolo', 'teoria', 'progresje', 'piosenki', 'jam', 'improv', 'echo'];
+export const RESUMABLE = ['kolo', 'teoria', 'progresje', 'piosenki', 'nauka', 'jam', 'improv', 'echo'];
 
 function goBtn(ctx, text, go, cls = 'btn') {
   const [view, preset] = go;
